@@ -1,13 +1,19 @@
 
+import { useState } from "react";
 import {
   BrowserRouter,
   Routes,
   Route,
+  Navigate,
+  Outlet,
 } from "react-router-dom";
 
 import DashboardLayout from "./components/layout/DashboardLayout";
 import Dashboard from "./pages/Dashboard";
 import Settings from "./pages/Settings";
+import Login from "./pages/auth/Login";
+import Register from "./pages/auth/Register";
+import { getAccessToken } from "./services/api";
 
 import "./App.css";
 
@@ -31,55 +37,107 @@ function NotFound() {
   );
 }
 
+function ProtectedRoutes({
+  isAuthenticated,
+}: {
+  isAuthenticated: boolean;
+}) {
+  return isAuthenticated ? (
+    <Outlet />
+  ) : (
+    <Navigate to="/login" replace />
+  );
+}
+
 export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => Boolean(getAccessToken())
+  );
+
+  const handleLogin = () => {
+    setIsAuthenticated(true);
+  };
+
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<DashboardLayout />}>
-          <Route index element={<Dashboard />} />
+        {/* Login */}
+        <Route
+          path="/login"
+          element={
+            isAuthenticated ? (
+              <Navigate to="/" replace />
+            ) : (
+              <Login onLogin={handleLogin} />
+            )
+          }
+        />
 
-          <Route
-            path="billing"
-            element={<PlaceholderPage title="Billing / POS" />}
-          />
+        {/* Create Account */}
+        <Route
+          path="/register"
+          element={
+            isAuthenticated ? (
+              <Navigate to="/" replace />
+            ) : (
+              <Register onLogin={handleLogin} />
+            )
+          }
+        />
 
-          <Route
-            path="products"
-            element={<PlaceholderPage title="Products Management" />}
-          />
+        {/* Protected Dashboard Routes */}
+        <Route
+          element={
+            <ProtectedRoutes isAuthenticated={isAuthenticated} />
+          }
+        >
+          <Route element={<DashboardLayout />}>
+            <Route index element={<Dashboard />} />
 
-          <Route
-            path="inventory"
-            element={<PlaceholderPage title="Inventory Management" />}
-          />
+            <Route
+              path="billing"
+              element={<PlaceholderPage title="Billing / POS" />}
+            />
 
-          <Route
-            path="customers"
-            element={<PlaceholderPage title="Customer Management" />}
-          />
+            <Route
+              path="products"
+              element={<PlaceholderPage title="Products Management" />}
+            />
 
-          <Route
-            path="suppliers"
-            element={<PlaceholderPage title="Supplier Management" />}
-          />
+            <Route
+              path="inventory"
+              element={<PlaceholderPage title="Inventory Management" />}
+            />
 
-          <Route
-            path="transactions"
-            element={<PlaceholderPage title="Transactions" />}
-          />
+            <Route
+              path="customers"
+              element={<PlaceholderPage title="Customer Management" />}
+            />
 
-          <Route
-            path="reports"
-            element={<PlaceholderPage title="Reports & Analytics" />}
-          />
+            <Route
+              path="suppliers"
+              element={<PlaceholderPage title="Supplier Management" />}
+            />
 
-          <Route
-            path="settings"
-            element={<Settings />}
-          />
+            <Route
+              path="transactions"
+              element={<PlaceholderPage title="Transactions" />}
+            />
 
-          <Route path="*" element={<NotFound />} />
+            <Route
+              path="reports"
+              element={<PlaceholderPage title="Reports & Analytics" />}
+            />
+
+            <Route
+              path="settings"
+              element={<Settings />}
+            />
+          </Route>
         </Route>
+
+        {/* 404 */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );
