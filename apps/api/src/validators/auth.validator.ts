@@ -1,0 +1,58 @@
+
+import { z } from "zod";
+
+export const registerSchema = z.object({
+  storeName: z
+    .string()
+    .trim()
+    .min(2, "Store name must contain at least 2 characters")
+    .max(100, "Store name cannot exceed 100 characters"),
+
+  ownerName: z
+    .string()
+    .trim()
+    .min(2, "Owner name must contain at least 2 characters")
+    .max(100, "Owner name cannot exceed 100 characters"),
+
+  email: z
+    .string()
+    .trim()
+    .email("Enter a valid email address")
+    .max(254)
+    .transform((value) => value.toLowerCase()),
+
+  password: z
+    .string()
+    .min(8, "Password must contain at least 8 characters")
+    .max(72, "Password cannot exceed 72 characters"),
+
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{10}$/, "Enter a valid 10-digit phone number")
+    .optional(),
+});
+
+export const loginSchema = z.object({
+  storeSlug: z
+    .string()
+    .trim()
+    .min(2, "Store identifier is required")
+    .max(60, "Invalid store identifier")
+    .transform((value) => value.toLowerCase()),
+
+  email: z
+    .string()
+    .trim()
+    .email("Enter a valid email address")
+    .max(254)
+    .transform((value) => value.toLowerCase()),
+
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .max(72, "Invalid credentials"),
+});
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;

@@ -1,0 +1,132 @@
+
+import type { Request, Response, NextFunction } from "express";
+import jwt from "jsonwebtoken";
+import { prisma } from "../lib/prisma.js";
+
+export interface AuthenticatedRequest extends Request {
+  auth?: {
+    userId: string;
+    storeId: string;
+    role: "OWNER" | "MANAGER" | "CASHIER" | "STAFF";
+  };
+}
+
+interface AccessTokenPayload {
+  userId: string;
+  storeId: string;
+  role: "OWNER" | "MANAGER" | "CASHIER" | "STAFF";
+}
+
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+
+  if (!secret || secret.length < 32) {
+    throw new Error("JWT_SECRET must contain at least 32 characters");
+  }
+
+  return secret;
+}
+
+export async function authenticate(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const authorization = req.headers.authorization;
+
+    if (!authorization?.startsWith("Bearer ")) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    const token = authorization.slice(7).trim();
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    const decoded = jwt.verify(token, getJwtSecret(), {
+      algorithms: ["HS256"],
+      issuer: "smart-dukaan-api",
+      audience: "smart-dukaan-app",
+    }) as AccessTokenPayload;
+
+    if (
+      !decoded.userId ||
+      !decoded.storeId ||
+      !["OWNER", "MANAGER", "CASHIER", "STAFF"].includes(decoded.role)
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid authentication token",
+      });
+    }
+
+    const user = await prisma.user.findFirst({
+      where: {
+        id: decoded.userId,
+        storeId: decoded.storeId,
+        isActive: true,
+        role: decoded.role,
+        store: {
+          status: "ACTIVE",
+        },
+      },
+      select: {
+        id: true,
+        storeId: true,
+        role: true,
+      },
+    });
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Account is inactive or no longer available",
+      });
+    }
+
+    req.auth = {
+      userId: user.id,
+      storeId: user.storeId,
+      role: user.role,
+    };
+
+    next();
+  } catch {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired authentication token",
+    });
+  }
+}
+
+export function authorize(...allowedRoles: AccessTokenPayload["role"][]) {
+  return (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    if (!allowedRoles.includes(req.auth.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "You do not have permission to access this resource",
+      });
+    }
+
+    next();
+  };
+}
