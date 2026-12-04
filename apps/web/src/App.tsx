@@ -13,7 +13,7 @@ import Dashboard from "./pages/Dashboard";
 import Settings from "./pages/Settings";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
-import { getAccessToken } from "./services/api";
+import { getAccessToken, clearAccessToken } from "./services/api";
 
 import "./App.css";
 
@@ -58,10 +58,14 @@ export default function App() {
     setIsAuthenticated(true);
   };
 
+  const handleLogout = () => {
+    clearAccessToken();
+    setIsAuthenticated(false);
+  };
+
   return (
     <BrowserRouter>
       <Routes>
-        {/* Login */}
         <Route
           path="/login"
           element={
@@ -73,7 +77,6 @@ export default function App() {
           }
         />
 
-        {/* Create Account */}
         <Route
           path="/register"
           element={
@@ -85,13 +88,14 @@ export default function App() {
           }
         />
 
-        {/* Protected Dashboard Routes */}
         <Route
           element={
             <ProtectedRoutes isAuthenticated={isAuthenticated} />
           }
         >
-          <Route element={<DashboardLayout />}>
+          <Route
+            element={<DashboardLayout onLogout={handleLogout} />}
+          >
             <Route index element={<Dashboard />} />
 
             <Route
@@ -136,7 +140,6 @@ export default function App() {
           </Route>
         </Route>
 
-        {/* 404 */}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

@@ -2,15 +2,20 @@
 import { Router } from "express";
 import { ZodError } from "zod";
 import jwt from "jsonwebtoken";
+import rateLimit from "express-rate-limit";
 
 import {
   registerSchema,
   loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } from "../validators/auth.validator.js";
 
 import {
   registerStore,
   loginUser,
+  requestPasswordReset,
+  resetPassword,
 } from "../services/auth.service.js";
 
 import {
@@ -19,9 +24,9 @@ import {
 } from "../middleware/auth.middleware.js";
 
 import { prisma } from "../lib/prisma.js";
-import rateLimit from "express-rate-limit";
 
 const router = Router();
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -33,12 +38,33 @@ const loginLimiter = rateLimit({
   },
 });
 
+const forgotPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 3,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many OTP requests. Please try again after 15 minutes.",
+  },
+});
+
+const resetPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many verification attempts. Please try again later.",
+  },
+});
+
 // REGISTER SHOP AND OWNER
 router.post("/register", async (req, res) => {
   try {
     const input = registerSchema.parse(req.body);
 
-    // Validate JWT configuration BEFORE creating the shop.
     const secret = process.env.JWT_SECRET;
 
     if (!secret || secret.length < 32) {
@@ -164,6 +190,114 @@ router.post("/login", loginLimiter, async (req, res) => {
     });
   }
 });
+
+// REQUEST PASSWORD RESET OTP
+router.post(
+  "/forgot-password",
+  forgotPasswordLimiter,
+  async (req, res) => {
+    try {
+      const input = forgotPasswordSchema.parse(req.body);
+
+      await requestPasswordReset(input);
+
+      // Same response whether the account exists or not.
+      return res.status(200).json({
+        success: true,
+        message:
+          "If an account matches those details, a password reset code will be sent to its registered email.",
+      });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          success: false,
+          message: "Validation failed",
+          errors: error.issues.map((issue) => ({
+            field: issue.path.join("."),
+            message: issue.message,
+          })),
+        });
+      }
+
+      if (error instanceof Error) {
+        if (error.message === "PASSWORD_RESET_EMAIL_FAILED") {
+          return res.status(503).json({
+            success: false,
+            message: "Unable to send the reset email. Please try again later.",
+          });
+        }
+
+        if (error.message === "OTP_HASH_SECRET_NOT_CONFIGURED") {
+          console.error("OTP_HASH_SECRET is not configured");
+
+          return res.status(500).json({
+            success: false,
+            message: "Password reset service is not configured",
+          });
+        }
+      }
+
+      console.error("Forgot password error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to process password reset request",
+      });
+    }
+  }
+);
+
+// VERIFY OTP AND RESET PASSWORD
+router.post(
+  "/reset-password",
+  resetPasswordLimiter,
+  async (req, res) => {
+    try {
+      const input = resetPasswordSchema.parse(req.body);
+
+      await resetPassword(input);
+
+      return res.status(200).json({
+        success: true,
+        message: "Password reset successfully. Please login with your new password.",
+      });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          success: false,
+          message: "Validation failed",
+          errors: error.issues.map((issue) => ({
+            field: issue.path.join("."),
+            message: issue.message,
+          })),
+        });
+      }
+
+      if (error instanceof Error) {
+        if (error.message === "OTP_ATTEMPTS_EXCEEDED") {
+          return res.status(429).json({
+            success: false,
+            message: "Too many incorrect OTP attempts. Request a new code.",
+          });
+        }
+
+        if (error.message === "INVALID_OR_EXPIRED_OTP") {
+          return res.status(400).json({
+            success: false,
+            message: "Invalid or expired OTP. Please request a new code.",
+          });
+        }
+      }
+
+      console.error("Reset password error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to reset password",
+      });
+    }
+  }
+);
 
 // CURRENT USER PROFILE
 router.get(

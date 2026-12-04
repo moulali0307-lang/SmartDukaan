@@ -1,12 +1,17 @@
 
-import { Bell, Search } from "lucide-react";
+import { Bell, Search, LogOut } from "lucide-react";
 
 interface HeaderProps {
   title: string;
   description: string;
+  onLogout: () => void;
 }
 
-export default function Header({ title, description }: HeaderProps) {
+export default function Header({
+  title,
+  description,
+  onLogout,
+}: HeaderProps) {
   return (
     <header className="topbar">
       <div>
@@ -24,6 +29,15 @@ export default function Header({ title, description }: HeaderProps) {
           aria-label="Notifications"
         >
           <Bell />
+        </button>
+
+        <button
+          className="icon-btn"
+          aria-label="Logout"
+          title="Logout"
+          onClick={onLogout}
+        >
+          <LogOut />
         </button>
 
         <button className="profile-btn" aria-label="User profile">

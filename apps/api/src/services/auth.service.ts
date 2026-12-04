@@ -1,14 +1,48 @@
 
 import bcrypt from "bcryptjs";
-import { randomBytes } from "node:crypto";
+import {
+  randomBytes,
+  randomInt,
+  createHmac,
+  timingSafeEqual,
+} from "node:crypto";
 import jwt from "jsonwebtoken";
 import { Prisma } from "../generated/prisma/index.js";
 import { prisma } from "../lib/prisma.js";
+
 import type {
   RegisterInput,
   LoginInput,
+  ForgotPasswordInput,
+  ResetPasswordInput,
 } from "../validators/auth.validator.js";
 
+import { sendPasswordResetEmail } from "./email.service.js";
+
+const OTP_EXPIRY_MINUTES = 10;
+const MAX_OTP_ATTEMPTS = 5;
+
+function hashOtp(otp: string): string {
+  const secret = process.env.OTP_HASH_SECRET;
+
+  if (!secret || secret.length < 32) {
+    throw new Error("OTP_HASH_SECRET_NOT_CONFIGURED");
+  }
+
+  return createHmac("sha256", secret).update(otp).digest("hex");
+}
+
+function otpMatches(otp: string, storedHash: string): boolean {
+  const suppliedHash = Buffer.from(hashOtp(otp), "hex");
+  const expectedHash = Buffer.from(storedHash, "hex");
+
+  return (
+    suppliedHash.length === expectedHash.length &&
+    timingSafeEqual(suppliedHash, expectedHash)
+  );
+}
+
+// REGISTER SHOP AND OWNER
 export async function registerStore(input: RegisterInput) {
   const email = input.email.toLowerCase();
   const passwordHash = await bcrypt.hash(input.password, 12);
@@ -125,7 +159,7 @@ export async function registerStore(input: RegisterInput) {
   }
 }
 
-
+// LOGIN
 export async function loginUser(input: LoginInput) {
   const email = input.email.toLowerCase();
   const storeSlug = input.storeSlug.toLowerCase();
@@ -204,4 +238,190 @@ export async function loginUser(input: LoginInput) {
     },
     store: user.store,
   };
+}
+
+// REQUEST PASSWORD RESET OTP
+export async function requestPasswordReset(
+  input: ForgotPasswordInput
+): Promise<void> {
+  const user = await prisma.user.findFirst({
+    where: {
+      email: input.email,
+      isActive: true,
+      store: {
+        slug: input.storeSlug,
+        status: "ACTIVE",
+      },
+    },
+    select: {
+      id: true,
+      email: true,
+    },
+  });
+
+  // Do not reveal whether an account exists.
+  if (!user) {
+    return;
+  }
+
+  const otp = randomInt(100000, 1000000).toString();
+  const otpHash = hashOtp(otp);
+
+  const expiresAt = new Date(
+    Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000
+  );
+
+  await prisma.$transaction(async (tx) => {
+    await tx.passwordResetOtp.updateMany({
+      where: {
+        userId: user.id,
+        usedAt: null,
+      },
+      data: {
+        usedAt: new Date(),
+      },
+    });
+
+    await tx.passwordResetOtp.create({
+      data: {
+        userId: user.id,
+        otpHash,
+        expiresAt,
+      },
+    });
+  });
+
+  try {
+    await sendPasswordResetEmail(user.email, otp);
+  } catch (error) {
+    await prisma.passwordResetOtp.updateMany({
+      where: {
+        userId: user.id,
+        otpHash,
+        usedAt: null,
+      },
+      data: {
+        usedAt: new Date(),
+      },
+    });
+
+    console.error("Password reset email could not be sent:", error);
+    throw new Error("PASSWORD_RESET_EMAIL_FAILED");
+  }
+}
+
+// VERIFY OTP AND RESET PASSWORD
+export async function resetPassword(
+  input: ResetPasswordInput
+): Promise<void> {
+  const user = await prisma.user.findFirst({
+    where: {
+      email: input.email,
+      isActive: true,
+      store: {
+        slug: input.storeSlug,
+        status: "ACTIVE",
+      },
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!user) {
+    throw new Error("INVALID_OR_EXPIRED_OTP");
+  }
+
+  const otpRecord = await prisma.passwordResetOtp.findFirst({
+    where: {
+      userId: user.id,
+      usedAt: null,
+      expiresAt: {
+        gt: new Date(),
+      },
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  if (!otpRecord) {
+    throw new Error("INVALID_OR_EXPIRED_OTP");
+  }
+
+  if (otpRecord.attempts >= MAX_OTP_ATTEMPTS) {
+    throw new Error("OTP_ATTEMPTS_EXCEEDED");
+  }
+
+  const matches = otpMatches(input.otp, otpRecord.otpHash);
+
+  if (!matches) {
+    const attemptUpdate = await prisma.passwordResetOtp.updateMany({
+      where: {
+        id: otpRecord.id,
+        attempts: otpRecord.attempts,
+        usedAt: null,
+        expiresAt: {
+          gt: new Date(),
+        },
+      },
+      data: {
+        attempts: {
+          increment: 1,
+        },
+      },
+    });
+
+    if (attemptUpdate.count === 0) {
+      throw new Error("INVALID_OR_EXPIRED_OTP");
+    }
+
+    if (otpRecord.attempts + 1 >= MAX_OTP_ATTEMPTS) {
+      throw new Error("OTP_ATTEMPTS_EXCEEDED");
+    }
+
+    throw new Error("INVALID_OR_EXPIRED_OTP");
+  }
+
+  const passwordHash = await bcrypt.hash(input.newPassword, 12);
+
+  await prisma.$transaction(async (tx) => {
+    const consumed = await tx.passwordResetOtp.updateMany({
+      where: {
+        id: otpRecord.id,
+        attempts: otpRecord.attempts,
+        usedAt: null,
+        expiresAt: {
+          gt: new Date(),
+        },
+      },
+      data: {
+        usedAt: new Date(),
+      },
+    });
+
+    if (consumed.count !== 1) {
+      throw new Error("INVALID_OR_EXPIRED_OTP");
+    }
+
+    await tx.user.update({
+      where: {
+        id: user.id,
+      },
+      data: {
+        passwordHash,
+      },
+    });
+
+    // Invalidate any other outstanding OTPs for this user.
+    await tx.passwordResetOtp.updateMany({
+      where: {
+        userId: user.id,
+        usedAt: null,
+      },
+      data: {
+        usedAt: new Date(),
+      },
+    });
+  });
 }

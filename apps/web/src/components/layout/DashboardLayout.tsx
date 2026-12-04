@@ -3,6 +3,10 @@ import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 
+interface DashboardLayoutProps {
+  onLogout: () => void;
+}
+
 const pageDetails: Record<
   string,
   { title: string; description: string }
@@ -45,7 +49,9 @@ const pageDetails: Record<
   },
 };
 
-export default function DashboardLayout() {
+export default function DashboardLayout({
+  onLogout,
+}: DashboardLayoutProps) {
   const location = useLocation();
 
   const page = pageDetails[location.pathname] ?? {
@@ -61,6 +67,7 @@ export default function DashboardLayout() {
         <Header
           title={page.title}
           description={page.description}
+          onLogout={onLogout}
         />
 
         <Outlet />
