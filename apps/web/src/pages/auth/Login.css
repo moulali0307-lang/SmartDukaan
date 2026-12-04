@@ -219,3 +219,45 @@
     font-size: 27px;
   }
 }
+
+.login-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -12px;
+  margin-bottom: 20px;
+}
+
+.login-text-button,
+.login-back-button {
+  border: none;
+  background: transparent;
+  color: #98763b;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.login-text-button:hover,
+.login-back-button:hover {
+  color: #173d2d;
+  text-decoration: underline;
+}
+
+.login-back-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 25px auto 0;
+}
+
+.login-success {
+  background: #edf8f0;
+  border: 1px solid #b9dfc2;
+  color: #21643a;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 17px;
+}
