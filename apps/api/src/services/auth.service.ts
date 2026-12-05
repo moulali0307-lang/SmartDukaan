@@ -413,7 +413,17 @@ export async function resetPassword(
       },
     });
 
-    // Invalidate any other outstanding OTPs for this user.
+    await tx.refreshSession.updateMany({
+      where: {
+        userId: user.id,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    });
+
+// Invalidate any other outstanding OTPs for this user.
     await tx.passwordResetOtp.updateMany({
       where: {
         userId: user.id,

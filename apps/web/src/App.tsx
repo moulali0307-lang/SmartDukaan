@@ -1,4 +1,5 @@
-﻿import Products from "./pages/Products";
+import Inventory from "./pages/Inventory";
+import Products from "./pages/Products";
 
 import { useState } from "react";
 import {
@@ -15,7 +16,7 @@ import Billing from "./pages/Billing";
 import Settings from "./pages/Settings";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
-import { getAccessToken, clearAccessToken } from "./services/api";
+import { getAccessToken, clearAccessToken, apiRequest } from "./services/api";
 
 import "./App.css";
 
@@ -60,9 +61,19 @@ export default function App() {
     setIsAuthenticated(true);
   };
 
-  const handleLogout = () => {
-    clearAccessToken();
-    setIsAuthenticated(false);
+  const handleLogout = async () => {
+    try {
+      await apiRequest("/api/auth/logout", {
+        method: "POST",
+      });
+
+      clearAccessToken();
+      setIsAuthenticated(false);
+    } catch {
+      window.alert(
+        "Unable to securely logout. Check your connection and try again."
+      );
+    }
   };
 
   return (
@@ -112,7 +123,7 @@ export default function App() {
 
             <Route
               path="inventory"
-              element={<PlaceholderPage title="Inventory Management" />}
+              element={<Inventory />}
             />
 
             <Route

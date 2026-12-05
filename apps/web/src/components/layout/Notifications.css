@@ -1,0 +1,136 @@
+.icon-btn[aria-label="Notifications"] {
+  position: relative;
+  overflow: visible;
+}
+
+.sd-notification-count {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: #dc2626;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sd-notification-panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.sd-notification-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 8px;
+}
+
+.sd-notification-summary small {
+  opacity: .7;
+}
+
+.sd-notification-list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.sd-notification-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--sd-border,#e2e8f0);
+  text-decoration: none;
+  color: inherit;
+}
+
+.sd-notification-item:hover {
+  background: rgba(100,116,139,.08);
+  border-radius: 8px;
+}
+
+.sd-notification-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+
+.sd-notification-icon.low {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.sd-notification-icon.out {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.sd-notification-content {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sd-notification-content strong {
+  font-size: 13px;
+}
+
+.sd-notification-content small {
+  font-size: 11px;
+  opacity: .75;
+}
+
+.sd-alert-low {
+  color: #d97706;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sd-alert-out {
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sd-notification-view {
+  display: block;
+  margin-top: 14px;
+  padding: 11px;
+  background: #15803d;
+  color: white;
+  border-radius: 8px;
+  text-align: center;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sd-notification-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 25px 10px;
+  text-align: center;
+}
+
+.sd-notification-empty p {
+  font-size: 12px;
+  opacity: .7;
+}
+
+.sd-header-panel:has(.sd-notification-panel) {
+  width: min(360px, calc(100vw - 32px));
+}

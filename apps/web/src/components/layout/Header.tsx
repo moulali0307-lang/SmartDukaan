@@ -1,4 +1,7 @@
-﻿import { useLanguage, type Language, type TranslationKey } from "../../i18n/language";
+import NotificationPanel from "./NotificationPanel";
+import { useNotifications } from "../../hooks/useNotifications";
+
+import { useLanguage, type Language, type TranslationKey } from "../../i18n/language";
 import { useTheme, setTheme, type Theme } from "../../hooks/useTheme";
 import { useState } from "react";
 import {
@@ -55,6 +58,7 @@ export default function Header({
     "profile" | "search" | "notifications" | null
   >(null);
 
+  const notifications = useNotifications(panel === "notifications");
   const theme = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const [query, setQuery] = useState("");
@@ -101,6 +105,13 @@ export default function Header({
           }
         >
           <Bell size={19} />
+          {(notifications.data?.total ?? 0) > 0 && (
+            <span className="sd-notification-count">
+              {(notifications.data?.total ?? 0) > 99
+                ? "99+"
+                : notifications.data?.total}
+            </span>
+          )}
         </button>
 
         <button
@@ -248,13 +259,10 @@ export default function Header({
             )}
 
             {panel === "notifications" && (
-              <div className="sd-header-empty">
-                <Bell size={26} />
-                <strong>{t("notifications")}</strong>
-                <p>
-                  Live notification service is not connected yet.
-                </p>
-              </div>
+              <NotificationPanel
+                state={notifications}
+                onClose={() => setPanel(null)}
+              />
             )}
           </div>
         )}

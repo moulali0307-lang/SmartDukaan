@@ -1,3 +1,9 @@
+import type { Request, Response } from "express";
+import {
+  createRefreshSession,
+  rotateRefreshSession,
+  revokeRefreshSession,
+} from "../services/refresh.service.js";
 
 import { Router } from "express";
 import { ZodError } from "zod";
@@ -26,6 +32,61 @@ import {
 import { prisma } from "../lib/prisma.js";
 
 const router = Router();
+
+const REFRESH_COOKIE = "sd_refresh";
+
+const refreshCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "strict" as const,
+  path: "/api/auth",
+};
+
+function trustedOrigin(req: Request): boolean {
+  const origins = (
+    process.env.WEB_ORIGIN || "http://localhost:5173"
+  ).split(",").map((origin) => origin.trim());
+
+  const origin = req.get("origin");
+
+  return Boolean(origin && origins.includes(origin));
+}
+
+function readRefreshCookie(req: Request): string {
+  const cookies = (req.headers.cookie || "").split(";");
+
+  for (const cookie of cookies) {
+    const value = cookie.trim();
+
+    if (value.startsWith(`${REFRESH_COOKIE}=`)) {
+      return value.slice(REFRESH_COOKIE.length + 1);
+    }
+  }
+
+  return "";
+}
+
+async function issueRefreshCookie(
+  res: Response,
+  userId: string
+) {
+  const session = await createRefreshSession(userId);
+
+  res.cookie(REFRESH_COOKIE, session.token, {
+    ...refreshCookieOptions,
+    expires: session.expiresAt,
+  });
+
+  res.setHeader("Cache-Control", "no-store");
+}
+
+const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+});
+
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -100,6 +161,10 @@ router.post("/register", async (req, res) => {
       }
     );
 
+    if (trustedOrigin(req)) {
+      await issueRefreshCookie(res, result.owner.id);
+    }
+
     return res.status(201).json({
       success: true,
       message: "Store registered successfully",
@@ -148,6 +213,10 @@ router.post("/login", loginLimiter, async (req, res) => {
   try {
     const input = loginSchema.parse(req.body);
     const result = await loginUser(input);
+
+    if (trustedOrigin(req)) {
+      await issueRefreshCookie(res, result.user.id);
+    }
 
     return res.status(200).json({
       success: true,
@@ -359,5 +428,103 @@ router.get(
     }
   }
 );
+
+
+router.post("/refresh", refreshLimiter, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  if (!trustedOrigin(req)) {
+    return res.status(403).json({
+      success: false,
+      message: "Untrusted request origin",
+    });
+  }
+
+  try {
+    const secret = process.env.JWT_SECRET;
+
+    if (!secret || secret.length < 32) {
+      return res.status(500).json({
+        success: false,
+        message: "Authentication service is not configured",
+      });
+    }
+
+    const session = await rotateRefreshSession(
+      readRefreshCookie(req)
+    );
+
+    if (!session) {
+      return res.status(401).json({
+        success: false,
+        message: "Session expired. Please sign in again.",
+      });
+    }
+
+    const accessToken = jwt.sign(
+      {
+        userId: session.userId,
+        storeId: session.storeId,
+        role: session.role,
+      },
+      secret,
+      {
+        algorithm: "HS256",
+        expiresIn: "15m",
+        issuer: "smart-dukaan-api",
+        audience: "smart-dukaan-app",
+      }
+    );
+
+    res.cookie(REFRESH_COOKIE, session.token, {
+      ...refreshCookieOptions,
+      expires: session.expiresAt,
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        accessToken,
+        tokenType: "Bearer",
+        expiresIn: 900,
+      },
+    });
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: "Unable to renew session",
+    });
+  }
+});
+
+router.post("/logout", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  if (!trustedOrigin(req)) {
+    return res.status(403).json({
+      success: false,
+      message: "Untrusted request origin",
+    });
+  }
+
+  try {
+    await revokeRefreshSession(readRefreshCookie(req));
+
+    res.clearCookie(
+      REFRESH_COOKIE,
+      refreshCookieOptions
+    );
+
+    return res.json({
+      success: true,
+      message: "Logged out successfully",
+    });
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: "Unable to revoke session",
+    });
+  }
+});
 
 export default router;

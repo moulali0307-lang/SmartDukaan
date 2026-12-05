@@ -1,4 +1,4 @@
-﻿import { prisma } from "../lib/prisma.js";
+import { prisma } from "../lib/prisma.js";
 
 import { Router } from "express";
 import type { Response } from "express";
@@ -102,7 +102,8 @@ router.post(
 
       if (
         clientErrors.includes(message) ||
-        message.startsWith("Insufficient stock for ")
+        message.startsWith("Insufficient stock for ") ||
+        message.startsWith("Invalid sale quantity for ")
       ) {
         return res.status(400).json({
           success: false,

@@ -1,4 +1,4 @@
-﻿
+
 import { Prisma } from "../generated/prisma/index.js";
 import { prisma } from "../lib/prisma.js";
 import type { CreateSaleInput } from "../validators/pos.validator.js";
@@ -179,6 +179,21 @@ export async function createSale(
 
     // Deduct stock safely inside the same transaction.
     for (const [productId, quantity] of quantities) {
+      const product = productMap.get(productId)!;
+
+      if (
+        quantity.lte(0) ||
+        quantity.decimalPlaces() > 3 ||
+        (
+          ["pcs", "dozen"].includes(product.unit) &&
+          !quantity.isInteger()
+        )
+      ) {
+        throw new Error(
+          `Invalid sale quantity for ${product.name}.`
+        );
+      }
+
       const result = await tx.product.updateMany({
         where: {
           id: productId,
@@ -192,11 +207,40 @@ export async function createSale(
       });
 
       if (result.count !== 1) {
-        throw new Error("Stock changed during checkout. Please try again.");
+        throw new Error(
+          "Stock changed during checkout. Please try again."
+        );
       }
+
+      const updatedProduct = await tx.product.findFirstOrThrow({
+        where: {
+          id: productId,
+          storeId,
+        },
+        select: {
+          stock: true,
+        },
+      });
+
+      const newStock = updatedProduct.stock;
+      const previousStock = newStock.plus(quantity);
+
+      await tx.stockMovement.create({
+        data: {
+          storeId,
+          productId,
+          userId,
+          type: "SALE",
+          quantity,
+          previousStock,
+          newStock,
+          reason: "POS sale",
+          reference: invoiceNumber,
+        },
+      });
     }
 
-    // Save sale, items and payment together.
+// Save sale, items and payment together.
     return tx.sale.create({
       data: {
         storeId,
