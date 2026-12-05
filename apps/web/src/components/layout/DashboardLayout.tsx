@@ -1,10 +1,32 @@
-
+﻿import { useLanguage, type TranslationKey } from "../../i18n/language";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
+import { apiRequest, ApiRequestError } from "../../services/api";
 
 interface DashboardLayoutProps {
   onLogout: () => void;
+}
+
+interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  store: {
+    id: string;
+    name: string;
+    slug: string;
+    currency: string;
+    country: string;
+  };
+}
+
+interface ProfileResponse {
+  success: boolean;
+  data: UserProfile;
+  message?: string;
 }
 
 const pageDetails: Record<
@@ -49,25 +71,103 @@ const pageDetails: Record<
   },
 };
 
+function getInitials(value: string): string {
+  const words = value.trim().split(/\s+/).filter(Boolean);
+
+  if (words.length === 0) return "U";
+
+  if (words.length === 1) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+
+  return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+}
+
 export default function DashboardLayout({
   onLogout,
 }: DashboardLayoutProps) {
   const location = useLocation();
+  const { t } = useLanguage();
+
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProfile() {
+      try {
+        const response = await apiRequest<ProfileResponse>("/api/auth/me");
+
+        if (active && response.success && response.data) {
+          setProfile(response.data);
+        }
+      } catch (error) {
+        if (error instanceof ApiRequestError && error.status === 401) {
+          onLogout();
+          return;
+        }
+
+        console.error("Unable to load user profile:", error);
+      }
+    }
+
+    loadProfile();
+
+    return () => {
+      active = false;
+    };
+  }, [onLogout]);
+
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
   const page = pageDetails[location.pathname] ?? {
     title: "Smart Dukaan",
     description: "Shop management",
   };
 
+  const pageKeys: Record<string, TranslationKey> = {
+    "/": "dashboard",
+    "/billing": "billing",
+    "/products": "products",
+    "/inventory": "inventory",
+    "/customers": "customers",
+    "/suppliers": "suppliers",
+    "/transactions": "transactions",
+    "/reports": "reports",
+    "/settings": "settings",
+  };
+
+  const pageKey = pageKeys[location.pathname];
+
+  const storeName = profile?.store?.name || "Smart Dukaan";
+  const userName = profile?.name || "User";
+  const userRole = profile?.role || "";
+  const shopInitials = getInitials(storeName);
+  const userInitials = getInitials(userName);
+
   return (
-    <div className="app">
-      <Sidebar />
+    <div className={`app ${sidebarOpen ? "sidebar-open" : ""}`}>
+      {sidebarOpen && (
+        <button className="mobile-overlay" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />
+      )}
+      <Sidebar
+        storeName={storeName}
+        userName={userName}
+        userRole={userRole}
+        shopInitials={shopInitials}
+        userInitials={userInitials}
+      />
 
       <main className="main">
-        <Header
-          title={page.title}
+        <Header onMenuToggle={() => setSidebarOpen(value => !value)}
+          title={pageKey ? t(pageKey) : page.title}
           description={page.description}
           onLogout={onLogout}
+          userInitials={userInitials}
         />
 
         <Outlet />
@@ -79,3 +179,5 @@ export default function DashboardLayout({
     </div>
   );
 }
+
+

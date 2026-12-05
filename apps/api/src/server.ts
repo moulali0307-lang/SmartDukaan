@@ -1,3 +1,4 @@
+﻿import productRoutes from "./routes/product.routes.js";
 
 import "dotenv/config";
 
@@ -6,12 +7,18 @@ import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import settingsRoutes from "./routes/settings.routes.js";
 import { prisma } from "./lib/prisma.js";
+import posRoutes from "./routes/pos.routes.js";
+import dashboardRoutes from "./routes/dashboard.routes.js";
 
 const PORT = Number(process.env.PORT) || 4000;
 
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/settings", settingsRoutes);
+app.use("/api/pos", posRoutes);
+app.use("/api/dashboard", dashboardRoutes);
+
+app.use("/api/products", productRoutes);
 
 const server = app.listen(PORT, () => {
   console.log(`Smart Dukaan API running at http://localhost:${PORT}`);
@@ -28,3 +35,4 @@ async function shutdown() {
 
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
+

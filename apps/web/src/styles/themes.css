@@ -1,0 +1,162 @@
+﻿:root {
+  --sd-bg: #f5f7fa;
+  --sd-surface: #ffffff;
+  --sd-surface-alt: #f1f5f9;
+  --sd-text: #172033;
+  --sd-muted: #64748b;
+  --sd-border: #e2e8f0;
+  --sd-accent: #087c59;
+}
+
+:root[data-theme="dark"] {
+  --sd-bg: #0f172a;
+  --sd-surface: #1e293b;
+  --sd-surface-alt: #273449;
+  --sd-text: #f1f5f9;
+  --sd-muted: #a8b5c8;
+  --sd-border: #334155;
+  --sd-accent: #34d399;
+  color-scheme: dark;
+}
+
+html[data-theme="dark"],
+html[data-theme="dark"] body,
+html[data-theme="dark"] #root,
+html[data-theme="dark"] .app,
+html[data-theme="dark"] .main {
+  background: var(--sd-bg);
+  color: var(--sd-text);
+}
+
+[data-theme="dark"] :is(
+  .sidebar,
+  .panel,
+  .sd-dashboard-panel,
+  .sd-settings-nav,
+  .sd-settings-content,
+  .sd-settings-form,
+  .sd-info-card,
+  .profile-dropdown,
+  .icon-btn,
+  .sd-date-button,
+  .sd-period-button,
+  .quick-action
+) {
+  background: var(--sd-surface);
+  color: var(--sd-text);
+  border-color: var(--sd-border);
+  box-shadow: none;
+}
+
+[data-theme="dark"] :is(
+  .sd-dashboard,
+  .sd-settings,
+  .sd-dashboard-heading h2,
+  .sd-panel-heading h3,
+  .sd-sales-summary strong,
+  .sd-stock-info strong,
+  .profile-dropdown-heading strong,
+  .profile-dropdown-item,
+  .sd-content-title h2,
+  .sd-section-heading h3,
+  .sd-field span,
+  .sd-toggle
+) {
+  color: var(--sd-text);
+}
+
+[data-theme="dark"] :is(
+  .nav-item,
+  .nav-label,
+  .brand span,
+  .shop-profile span,
+  .topbar p,
+  .sd-panel-heading p,
+  .sd-dashboard-heading p,
+  .sd-stock-info span,
+  .sd-chart-column,
+  .sd-chart-y-labels,
+  .sd-chart-caption,
+  .sd-header-empty,
+  footer
+) {
+  color: var(--sd-muted);
+}
+
+[data-theme="dark"] :is(
+  .nav-item.active,
+  .nav-item:hover,
+  .profile-dropdown-item:hover,
+  .sd-nav-button.selected,
+  .sd-nav-button:hover
+) {
+  background: #123b35;
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] :is(
+  input:not([type="checkbox"]),
+  select,
+  textarea
+) {
+  background: var(--sd-surface-alt);
+  border-color: var(--sd-border);
+  color: var(--sd-text);
+}
+
+[data-theme="dark"] :is(
+  .shop-profile,
+  .sd-stock-item,
+  .sd-chart-grid-lines span,
+  td,
+  th
+) {
+  border-color: var(--sd-border);
+}
+
+[data-theme="dark"] .sd-transactions-table th {
+  background: var(--sd-surface-alt);
+  color: var(--sd-muted);
+}
+
+[data-theme="dark"] .sd-transactions-table td {
+  color: var(--sd-text);
+  border-color: var(--sd-border);
+}
+
+[data-theme="dark"] .sd-transaction-amount {
+  color: var(--sd-text) !important;
+}
+
+[data-theme="dark"] .sd-invoice-id {
+  color: #93b4ff !important;
+}
+
+[data-theme="dark"] .sd-demo-notice {
+  background: #392b16;
+  color: #fcd38a;
+  border-color: #725522;
+}
+
+[data-theme="dark"] .profile-dropdown-divider {
+  background: var(--sd-border);
+}
+
+[data-theme="dark"] .sd-panel-link {
+  color: #93b4ff;
+}
+
+.sd-theme-picker {
+  display: grid;
+  gap: 8px;
+  padding: 10px 8px;
+}
+
+.sd-theme-picker select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  background: var(--sd-surface);
+  color: var(--sd-text);
+}

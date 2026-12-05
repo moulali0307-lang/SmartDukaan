@@ -1,49 +1,267 @@
-
-import { Bell, Search, LogOut } from "lucide-react";
+﻿import { useLanguage, type Language, type TranslationKey } from "../../i18n/language";
+import { useTheme, setTheme, type Theme } from "../../hooks/useTheme";
+import { useState } from "react";
+import {
+  Bell,
+  Search,
+  LogOut,
+  Menu,
+  Settings,
+  User,
+  X,
+} from "lucide-react";
+import { Link } from "react-router-dom";
 
 interface HeaderProps {
   title: string;
   description: string;
   onLogout: () => void;
+  userInitials: string;
+  onMenuToggle: () => void;
 }
+
+const moduleKeys: Record<string, TranslationKey> = {
+  "/": "dashboard",
+  "/billing": "billing",
+  "/products": "products",
+  "/inventory": "inventory",
+  "/customers": "customers",
+  "/suppliers": "suppliers",
+  "/transactions": "transactions",
+  "/reports": "reports",
+  "/settings": "settings",
+};
+
+const modules = [
+  { name: "Dashboard", path: "/" },
+  { name: "Billing / POS", path: "/billing" },
+  { name: "Products", path: "/products" },
+  { name: "Inventory", path: "/inventory" },
+  { name: "Customers", path: "/customers" },
+  { name: "Suppliers", path: "/suppliers" },
+  { name: "Transactions", path: "/transactions" },
+  { name: "Reports & Analytics", path: "/reports" },
+  { name: "Settings", path: "/settings" },
+];
 
 export default function Header({
   title,
   description,
   onLogout,
+  userInitials,
+  onMenuToggle,
 }: HeaderProps) {
+  const [panel, setPanel] = useState<
+    "profile" | "search" | "notifications" | null
+  >(null);
+
+  const theme = useTheme();
+  const { language, setLanguage, t } = useLanguage();
+  const [query, setQuery] = useState("");
+
+  const results = modules.filter((item) =>
+    item.name.toLowerCase().includes(query.toLowerCase()) || t(moduleKeys[item.path]).toLowerCase().includes(query.toLowerCase())
+  );
+
   return (
     <header className="topbar">
+      <button
+        className="icon-btn mobile-menu-btn"
+        aria-label="Toggle navigation"
+        onClick={onMenuToggle}
+      >
+        <Menu size={22} />
+      </button>
+
       <div>
         <h1>{title}</h1>
         <p>{description}</p>
       </div>
 
-      <div className="top-actions">
-        <button className="icon-btn" aria-label="Search">
-          <Search />
-        </button>
-
+      <div className="top-actions profile-menu-wrapper">
         <button
-          className="icon-btn notification"
-          aria-label="Notifications"
+          className="icon-btn"
+          aria-label="Search"
+          aria-expanded={panel === "search"}
+          onClick={() =>
+            setPanel(panel === "search" ? null : "search")
+          }
         >
-          <Bell />
+          <Search size={19} />
         </button>
 
         <button
           className="icon-btn"
-          aria-label="Logout"
-          title="Logout"
-          onClick={onLogout}
+          aria-label="Notifications"
+          aria-expanded={panel === "notifications"}
+          onClick={() =>
+            setPanel(
+              panel === "notifications" ? null : "notifications"
+            )
+          }
         >
-          <LogOut />
+          <Bell size={19} />
         </button>
 
-        <button className="profile-btn" aria-label="User profile">
-          SD
+        <button
+          className="profile-btn"
+          aria-label="User profile"
+          aria-expanded={panel === "profile"}
+          onClick={() =>
+            setPanel(panel === "profile" ? null : "profile")
+          }
+        >
+          {userInitials || "U"}
         </button>
+
+        {panel && (
+          <div
+            className="profile-dropdown sd-header-panel"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setPanel(null);
+            }}
+          >
+            <div className="sd-header-panel-title">
+              <strong>
+                {panel === "profile"
+                  ? t("account")
+                  : panel === "search"
+                    ? "Search modules"
+                    : t("notifications")}
+              </strong>
+
+              <button
+                className="icon-btn"
+                aria-label="Close panel"
+                onClick={() => setPanel(null)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {panel === "profile" && (
+              <>
+                <div className="profile-dropdown-heading">
+                  <div className="profile-dropdown-avatar">
+                    {userInitials || "U"}
+                  </div>
+                  <div>
+                    <strong>{t("account")}</strong>
+                    <span>Smart Dukaan</span>
+                  </div>
+                </div>
+
+                <Link
+                  to="/settings"
+                  className="profile-dropdown-item"
+                  onClick={() => setPanel(null)}
+                >
+                  <User size={17} />
+                  {t("profile")}
+                </Link>
+
+                <Link
+                  to="/settings"
+                  className="profile-dropdown-item"
+                  onClick={() => setPanel(null)}
+                >
+                  <Settings size={17} />
+                  {t("settings")}
+                </Link>
+
+                <div className="sd-theme-picker">
+  <label htmlFor="sd-header-theme">{t("appearance")}</label>
+  <select
+    id="sd-header-theme"
+    value={theme}
+    onChange={(event) =>
+      setTheme(event.target.value as Theme)
+    }
+  >
+    <option value="Light">{t("light")}</option>
+    <option value="Dark">{t("dark")}</option>
+    <option value="System">{t("system")}</option>
+  </select>
+</div>
+<div className="sd-theme-picker">
+  <label htmlFor="sd-language">
+    {t("language")}
+  </label>
+
+  <select
+    id="sd-language"
+    value={language}
+    onChange={(event) =>
+      setLanguage(event.target.value as Language)
+    }
+  >
+    <option value="en">English</option>
+    <option value="te">తెలుగు</option>
+    <option value="hi">हिन्दी</option>
+  </select>
+</div>
+<div className="profile-dropdown-divider" />
+
+                <button
+                  className="profile-dropdown-item logout-item"
+                  onClick={onLogout}
+                >
+                  <LogOut size={17} />
+                  {t("logout")}
+                </button>
+              </>
+            )}
+
+            {panel === "search" && (
+              <>
+                <input
+                  className="sd-module-search"
+                  placeholder="Search modules..."
+                  aria-label="Search modules"
+                  value={query}
+                  onChange={(event) =>
+                    setQuery(event.target.value)
+                  }
+                  autoFocus
+                />
+
+                {results.map((item) => (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className="profile-dropdown-item"
+                    onClick={() => {
+                      setPanel(null);
+                      setQuery("");
+                    }}
+                  >
+                    {t(moduleKeys[item.path])}
+                  </Link>
+                ))}
+
+                {results.length === 0 && (
+                  <p className="sd-header-empty">
+                    No matching modules.
+                  </p>
+                )}
+              </>
+            )}
+
+            {panel === "notifications" && (
+              <div className="sd-header-empty">
+                <Bell size={26} />
+                <strong>{t("notifications")}</strong>
+                <p>
+                  Live notification service is not connected yet.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );
 }
+
+
+

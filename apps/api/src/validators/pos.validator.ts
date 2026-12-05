@@ -1,0 +1,26 @@
+
+import { z } from "zod";
+
+export const createSaleSchema = z.object({
+  customerId: z.string().trim().min(1).nullable().optional(),
+
+  items: z.array(
+    z.object({
+      productId: z.string().trim().min(1),
+      quantity: z.coerce.number().positive().max(1000000),
+    }).strict()
+  ).min(1).max(100),
+
+  discountAmount: z.coerce.number().min(0).default(0),
+
+  paymentMethod: z.enum(["CASH", "UPI", "CARD"]),
+
+  notes: z.string().trim().max(500).nullable().optional(),
+}).strict();
+
+export const productSearchSchema = z.object({
+  search: z.string().trim().max(100).optional(),
+}).strict();
+
+export type CreateSaleInput = z.infer<typeof createSaleSchema>;
+

@@ -1,4 +1,4 @@
-
+﻿
 * {
   box-sizing: border-box;
 }
@@ -452,3 +452,314 @@ footer {
     font-size: 20px;
   }
 }
+
+/* Today's CSS Updates */
+
+
+/* Profile Dropdown */
+.profile-menu-wrapper {
+  position: relative;
+}
+
+.profile-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: #087c59;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+.profile-btn:hover {
+  background: #06694b;
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 245px;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid #e5ebe7;
+  border-radius: 14px;
+  box-shadow: 0 12px 35px rgba(20, 40, 30, 0.14);
+  z-index: 1000;
+}
+
+.profile-dropdown-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 8px;
+}
+
+.profile-dropdown-avatar {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #e6f4ed;
+  color: #087c59;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.profile-dropdown-heading strong,
+.profile-dropdown-heading span {
+  display: block;
+}
+
+.profile-dropdown-heading strong {
+  color: #203229;
+  font-size: 13px;
+}
+
+.profile-dropdown-heading span {
+  margin-top: 4px;
+  color: #85918a;
+  font-size: 11px;
+}
+
+.profile-dropdown-divider {
+  height: 1px;
+  margin: 7px 0;
+  background: #edf0ee;
+}
+
+.profile-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #43534a;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-dropdown-item:hover {
+  background: #f1f7f3;
+  color: #087c59;
+}
+
+.profile-dropdown-item.logout-item {
+  color: #dc4545;
+}
+
+.profile-dropdown-item.logout-item:hover {
+  background: #fff1f1;
+}
+
+@media (max-width: 600px) {
+  .profile-dropdown {
+    right: 0;
+    width: 225px;
+  }
+}
+
+
+/* Phase 1 - Common Application Layout Fix */
+
+.main {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  max-width: none;
+  margin: 0;
+  align-self: stretch;
+}
+
+
+/* Phase 1.2 - Responsive Navigation */
+
+.mobile-menu-btn,
+.mobile-overlay {
+  display: none;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 24px 16px;
+}
+
+.brand-logo,
+.avatar {
+  flex-shrink: 0;
+}
+
+.brand h2 {
+  overflow-wrap: anywhere;
+}
+
+.nav-item {
+  transition: background 150ms, color 150ms;
+}
+
+.nav-item:hover {
+  background: #f0f7f4;
+  color: #087c59;
+}
+
+.topbar {
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.top-actions {
+  flex-shrink: 0;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #087c59;
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+
+  .mobile-menu-btn {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .sidebar {
+    display: flex;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(280px, 85vw);
+    height: 100dvh;
+    z-index: 1200;
+    transform: translateX(-100%);
+    transition: transform 200ms ease;
+    visibility: hidden;
+  }
+
+  .sidebar-open .sidebar {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .mobile-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    border: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 1100;
+  }
+
+  .main {
+    padding: 20px;
+  }
+
+  .topbar > div:first-of-type {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 600px) {
+
+  .main {
+    padding: 14px;
+  }
+
+  .topbar {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .topbar h1 {
+    font-size: 20px;
+  }
+
+  .topbar p {
+    font-size: 11px;
+  }
+
+  .top-actions {
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+
+
+/* Phase 1.3 - Header Panels */
+
+.sd-header-panel {
+  width: min(320px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.sd-header-panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 12px;
+  font-size: 14px;
+}
+
+.sd-header-panel-title .icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+.sd-module-search {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dce5df;
+  border-radius: 9px;
+  margin-bottom: 10px;
+  outline-color: #087c59;
+}
+
+.sd-header-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 12px;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.sd-header-empty p {
+  margin: 0;
+}
+

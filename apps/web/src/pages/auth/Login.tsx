@@ -1,3 +1,5 @@
+﻿import LanguageSelector from "../../components/ui/LanguageSelector";
+import { useText } from "../../i18n/language";
 
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -48,6 +50,7 @@ type AuthView = "login" | "forgot" | "reset";
 
 export default function Login({ onLogin }: LoginProps) {
   const navigate = useNavigate();
+  const tr = useText();
 
   const [view, setView] = useState<AuthView>("login");
   const [storeSlug, setStoreSlug] = useState("");
@@ -202,6 +205,7 @@ export default function Login({ onLogin }: LoginProps) {
 
       <section className="login-form-panel">
         <div className="login-form-container">
+          <LanguageSelector />
           <div className="login-mobile-brand">
             <Store size={27} />
             <span>SMART <strong>DUKAAN</strong></span>
@@ -209,14 +213,14 @@ export default function Login({ onLogin }: LoginProps) {
 
           {view === "login" && (
             <>
-              <span className="login-welcome">WELCOME BACK</span>
-              <h2>Sign in to your account</h2>
+              <span className="login-welcome">{tr("WELCOME BACK", "\u0C38\u0C4D\u0C35\u0C3E\u0C17\u0C24\u0C02", "\u0938\u094D\u0935\u093E\u0917\u0924 \u0939\u0948")}</span>
+              <h2>{tr("Sign in to your account", "\u0C2E\u0C40 \u0C16\u0C3E\u0C24\u0C3E\u0C32\u0C4B \u0C32\u0C3E\u0C17\u0C3F\u0C28\u0C4D", "\u0905\u092A\u0928\u0947 \u0916\u093E\u0924\u0947 \u092E\u0947\u0902 \u0932\u0949\u0917\u093F\u0928 \u0915\u0930\u0947\u0902")}</h2>
               <p className="login-subtitle">
                 Enter your store and account details to continue.
               </p>
 
               <form onSubmit={handleSubmit}>
-                <label htmlFor="storeSlug">Store ID / Slug</label>
+                <label htmlFor="storeSlug">{tr("Store ID / Slug", "\u0C38\u0C4D\u0C1F\u0C4B\u0C30\u0C4D ID / Slug", "\u0938\u094D\u091F\u094B\u0930 ID / Slug")}</label>
                 <div className="login-input-wrap">
                   <Building2 size={18} />
                   <input
@@ -228,7 +232,7 @@ export default function Login({ onLogin }: LoginProps) {
                   />
                 </div>
 
-                <label htmlFor="email">Email address</label>
+                <label htmlFor="email">{tr("Email address", "\u0C08\u0C2E\u0C46\u0C2F\u0C3F\u0C32\u0C4D", "\u0908\u092E\u0947\u0932")}</label>
                 <div className="login-input-wrap">
                   <Mail size={18} />
                   <input
@@ -242,7 +246,7 @@ export default function Login({ onLogin }: LoginProps) {
                   />
                 </div>
 
-                <label htmlFor="password">Password</label>
+                <label htmlFor="password">{tr("Password", "\u0C2A\u0C3E\u0C38\u0C4D\u0C35\u0C30\u0C4D\u0C21\u0C4D", "\u092A\u093E\u0938\u0935\u0930\u094D\u0921")}</label>
                 <div className="login-input-wrap">
                   <LockKeyhole size={18} />
                   <input
@@ -282,13 +286,13 @@ export default function Login({ onLogin }: LoginProps) {
                   className="login-submit"
                   disabled={loading}
                 >
-                  {loading ? "Signing in..." : "Sign in to Smart Dukaan"}
+                  {loading ? "Signing in..." : tr("Sign in to Smart Dukaan", "\u0C32\u0C3E\u0C17\u0C3F\u0C28\u0C4D", "\u0932\u0949\u0917\u093F\u0928")}
                 </button>
               </form>
 
               <p className="login-help">
                 New to Smart Dukaan?{" "}
-                <a href="/register">Create an account</a>
+                <a href="/register">{tr("Create an account", "\u0C16\u0C3E\u0C24\u0C3E \u0C38\u0C43\u0C37\u0C4D\u0C1F\u0C3F\u0C02\u0C1A\u0C02\u0C21\u0C3F", "\u0916\u093E\u0924\u093E \u092C\u0928\u093E\u090F\u0902")}</a>
               </p>
 
               <p className="login-help">
@@ -300,14 +304,14 @@ export default function Login({ onLogin }: LoginProps) {
           {view === "forgot" && (
             <>
               <span className="login-welcome">ACCOUNT RECOVERY</span>
-              <h2>Forgot your password?</h2>
+              <h2>{tr("Forgot your password?", "\u0C2A\u0C3E\u0C38\u0C4D\u0C35\u0C30\u0C4D\u0C21\u0C4D \u0C2E\u0C30\u0C4D\u0C1A\u0C3F\u0C2A\u0C4B\u0C2F\u0C3E\u0C30\u0C3E?", "\u092A\u093E\u0938\u0935\u0930\u094D\u0921 \u092D\u0942\u0932 \u0917\u090F?")}</h2>
               <p className="login-subtitle">
                 Enter your store and registered email. We'll send a six-digit
                 reset code if your account matches.
               </p>
 
               <form onSubmit={handleForgotPassword}>
-                <label htmlFor="forgotStoreSlug">Store ID / Slug</label>
+                <label htmlFor="forgotStoreSlug">{tr("Store ID / Slug", "\u0C38\u0C4D\u0C1F\u0C4B\u0C30\u0C4D ID / Slug", "\u0938\u094D\u091F\u094B\u0930 ID / Slug")}</label>
                 <div className="login-input-wrap">
                   <Building2 size={18} />
                   <input
@@ -319,7 +323,7 @@ export default function Login({ onLogin }: LoginProps) {
                   />
                 </div>
 
-                <label htmlFor="forgotEmail">Registered email address</label>
+                <label htmlFor="forgotEmail">{tr("Registered email address", "\u0C28\u0C2E\u0C4B\u0C26\u0C41 \u0C1A\u0C47\u0C38\u0C3F\u0C28 \u0C08\u0C2E\u0C46\u0C2F\u0C3F\u0C32\u0C4D", "\u092A\u0902\u091C\u0940\u0915\u0943\u0924 \u0908\u092E\u0947\u0932")}</label>
                 <div className="login-input-wrap">
                   <Mail size={18} />
                   <input
@@ -365,7 +369,7 @@ export default function Login({ onLogin }: LoginProps) {
               {success && <div className="login-success">{success}</div>}
 
               <form onSubmit={handleResetPassword}>
-                <label htmlFor="resetOtp">Six-digit OTP</label>
+                <label htmlFor="resetOtp">{tr("Six-digit OTP", "6 \u0C05\u0C02\u0C15\u0C46\u0C32 OTP", "6 \u0905\u0902\u0915\u094B\u0902 \u0915\u093E OTP")}</label>
                 <div className="login-input-wrap">
                   <KeyRound size={18} />
                   <input
@@ -384,7 +388,7 @@ export default function Login({ onLogin }: LoginProps) {
                   />
                 </div>
 
-                <label htmlFor="newPassword">New password</label>
+                <label htmlFor="newPassword">{tr("New password", "\u0C15\u0C4A\u0C24\u0C4D\u0C24 \u0C2A\u0C3E\u0C38\u0C4D\u0C35\u0C30\u0C4D\u0C21\u0C4D", "\u0928\u092F\u093E \u092A\u093E\u0938\u0935\u0930\u094D\u0921")}</label>
                 <div className="login-input-wrap">
                   <LockKeyhole size={18} />
                   <input
@@ -449,3 +453,5 @@ export default function Login({ onLogin }: LoginProps) {
     </main>
   );
 }
+
+

@@ -1,3 +1,6 @@
+﻿import { useSettingsText } from "../i18n/settings";
+import { useLanguage, type Language } from "../i18n/language";
+import { useTheme, setTheme, type Theme } from "../hooks/useTheme";
 import { useEffect, useState } from "react";
 import {
   Store,
@@ -61,6 +64,7 @@ const defaultSettings: Record<string, string> = {
 };
 
 export default function Settings() {
+  const st = useSettingsText();
   const [active, setActive] = useState<SettingSection>("store");
   const [search, setSearch] = useState("");
   const [settings, setSettings] = useState(defaultSettings);
@@ -98,7 +102,7 @@ export default function Settings() {
   };
 
   const filteredSections = sections.filter((section) =>
-    section.name.toLowerCase().includes(search.toLowerCase())
+    section.name.toLowerCase().includes(search.toLowerCase()) || st(section.name).toLowerCase().includes(search.toLowerCase())
   );
 
   const inputField = (
@@ -108,11 +112,11 @@ export default function Settings() {
     type = "text"
   ) => (
     <label className="sd-field" key={key}>
-      <span>{label}</span>
+      <span>{st(label)}</span>
       <input
         type={type}
         value={settings[key] ?? ""}
-        placeholder={placeholder}
+        placeholder={st(placeholder)}
         onChange={(e) => update(key, e.target.value)}
       />
     </label>
@@ -124,7 +128,7 @@ export default function Settings() {
     options: string[]
   ) => (
     <label className="sd-field" key={key}>
-      <span>{label}</span>
+      <span>{st(label)}</span>
       <select
         value={settings[key] ?? ""}
         onChange={(e) => update(key, e.target.value)}
@@ -140,7 +144,7 @@ export default function Settings() {
 
   const toggleField = (label: string, key: string) => (
     <label className="sd-toggle" key={key}>
-      <span>{label}</span>
+      <span>{st(label)}</span>
       <input
         type="checkbox"
         checked={settings[key] === "true"}
@@ -151,13 +155,16 @@ export default function Settings() {
     </label>
   );
 
+  const currentTheme = useTheme();
+  const { language, setLanguage, t } = useLanguage();
+
   const renderSection = () => {
     switch (active) {
       case "store":
         return (
           <>
             <div className="sd-section-heading">
-              <h3>Store Information</h3>
+              <h3>{st("Store Information")}</h3>
               <p>Manage your shop profile and business details.</p>
             </div>
             <div className="sd-form-grid">
@@ -175,7 +182,7 @@ export default function Settings() {
         return (
           <>
             <div className="sd-section-heading">
-              <h3>Users & Staff</h3>
+              <h3>{st("Users & Staff")}</h3>
               <p>Manage access to your Smart Dukaan account.</p>
             </div>
             <div className="sd-info-card">
@@ -193,14 +200,14 @@ export default function Settings() {
         return (
           <>
             <div className="sd-section-heading">
-              <h3>Billing & POS</h3>
+              <h3>{st("Billing & POS")}</h3>
               <p>Configure invoices, taxes and accepted payment methods.</p>
             </div>
             <div className="sd-form-grid">
               {inputField("Invoice Prefix", "invoicePrefix", "SD")}
               {inputField("Default Tax Rate (%)", "taxRate", "0", "number")}
             </div>
-            <div className="sd-subheading">Payment Methods</div>
+            <div className="sd-subheading">{st("Payment Methods")}</div>
             {toggleField("Cash Payments", "paymentCash")}
             {toggleField("UPI Payments", "paymentUPI")}
             {toggleField("Card Payments", "paymentCard")}
@@ -217,7 +224,7 @@ export default function Settings() {
         return (
           <>
             <div className="sd-section-heading">
-              <h3>Notifications</h3>
+              <h3>{st("Notifications")}</h3>
               <p>Choose which business alerts you want to enable.</p>
             </div>
             {toggleField("Low Stock Alerts", "lowStock")}
@@ -231,7 +238,7 @@ export default function Settings() {
         return (
           <>
             <div className="sd-section-heading">
-              <h3>Security & Privacy</h3>
+              <h3>{st("Security & Privacy")}</h3>
               <p>Manage your account protection.</p>
             </div>
             <div className="sd-info-card">
@@ -249,7 +256,7 @@ export default function Settings() {
         return (
           <>
             <div className="sd-section-heading">
-              <h3>Backup & Export</h3>
+              <h3>{st("Backup & Export")}</h3>
               <p>Configure your data backup preferences.</p>
             </div>
             {toggleField("Enable Automatic Backup Preference", "autoBackup")}
@@ -268,10 +275,24 @@ export default function Settings() {
         return (
           <>
             <div className="sd-section-heading">
-              <h3>Appearance</h3>
+              <h3>{st("Appearance")}</h3>
               <p>Customize your application experience.</p>
             </div>
-            {selectField("Application Theme", "theme", ["Light", "Dark"])}
+            <label className="sd-field">
+  <span>{st("Application Theme")}</span>
+  <select
+    value={currentTheme}
+    onChange={(event) => {
+      const value = event.target.value as Theme;
+      setTheme(value);
+      update("theme", value);
+    }}
+  >
+    <option value="Light">{t("light")}</option>
+    <option value="Dark">{t("dark")}</option>
+    <option value="System">{t("system")}</option>
+  </select>
+</label>
           </>
         );
 
@@ -279,12 +300,33 @@ export default function Settings() {
         return (
           <>
             <div className="sd-section-heading">
-              <h3>Regional Settings</h3>
+              <h3>{st("Regional Settings")}</h3>
               <p>Configure your country and regional preferences.</p>
             </div>
             {selectField("Country", "country", ["India", "United States", "United Kingdom", "United Arab Emirates", "Australia", "Canada"])}
             {selectField("Currency", "currency", ["INR", "USD", "GBP", "AED", "AUD", "CAD"])}
-            {selectField("Language", "language", ["English", "Telugu", "Hindi"])}
+            <label className="sd-field">
+  <span>{t("language")}</span>
+  <select
+    value={language}
+    onChange={(event) => {
+      const value = event.target.value as Language;
+      setLanguage(value);
+
+      const names = {
+        en: "English",
+        te: "Telugu",
+        hi: "Hindi",
+      };
+
+      update("language", names[value]);
+    }}
+  >
+    <option value="en">English</option>
+    <option value="te">{"\u0C24\u0C46\u0C32\u0C41\u0C17\u0C41"}</option>
+    <option value="hi">{"\u0939\u093F\u0928\u094D\u0926\u0940"}</option>
+  </select>
+</label>
             {selectField("Date Format", "dateFormat", ["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"])}
           </>
         );
@@ -297,12 +339,12 @@ export default function Settings() {
     <div className="sd-settings">
       <div className="sd-settings-top">
         <div>
-          <h2>Application Settings</h2>
+          <h2>{st("Application Settings")}</h2>
           <p>Manage your store, preferences and account configuration.</p>
         </div>
         <button className="sd-save-button" onClick={saveSettings}>
           <Save size={17} />
-          Save Changes
+          {st("Save Changes")}
         </button>
       </div>
 
@@ -320,7 +362,7 @@ export default function Settings() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search settings..."
+              placeholder={st("Search settings...")}
             />
           </div>
 
@@ -335,12 +377,12 @@ export default function Settings() {
                   onClick={() => setActive(section.id)}
                 >
                   <Icon size={19} />
-                  <span>{section.name}</span>
+                  <span>{st(section.name)}</span>
                 </button>
               );
             })}
             {filteredSections.length === 0 && (
-              <p className="sd-empty">No settings found.</p>
+              <p className="sd-empty">{st("No settings found.")}</p>
             )}
           </div>
         </aside>
@@ -348,8 +390,8 @@ export default function Settings() {
         <section className="sd-settings-content">
           <div className="sd-content-title">
             <div>
-              <span>SETTINGS / {activeSection?.name.toUpperCase()}</span>
-              <h2>{activeSection?.name}</h2>
+              <span>{t("settings").toUpperCase()} / {activeSection ? st(activeSection.name).toUpperCase() : ""}</span>
+              <h2>{activeSection ? st(activeSection.name) : ""}</h2>
               <p>{activeSection?.description}</p>
             </div>
           </div>
@@ -362,7 +404,7 @@ export default function Settings() {
             <span>Changes are stored locally in this browser.</span>
             <button className="sd-save-button" onClick={saveSettings}>
               <Save size={16} />
-              Save Changes
+              {st("Save Changes")}
             </button>
           </div>
         </section>
@@ -370,3 +412,6 @@ export default function Settings() {
     </div>
   );
 }
+
+
+

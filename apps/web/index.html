@@ -1,13 +1,38 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <head>
+<script id="sd-theme-init">
+  try {
+    const theme =
+      localStorage.getItem("smart-dukaan-theme") || "System";
+
+    const dark =
+      theme === "Dark" ||
+      (theme === "System" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+    document.documentElement.dataset.theme =
+      dark ? "dark" : "light";
+
+    document.documentElement.style.colorScheme =
+      dark ? "dark" : "light";
+
+    document.documentElement.style.backgroundColor =
+      dark ? "#0f172a" : "#f5f7fa";
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.documentElement.style.backgroundColor = "";
+    });
+  } catch {}
+</script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>web</title>
+    <title>Smart Dukaan</title>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
+

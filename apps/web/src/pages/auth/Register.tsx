@@ -1,3 +1,5 @@
+﻿import LanguageSelector from "../../components/ui/LanguageSelector";
+import { useText } from "../../i18n/language";
 
 import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
@@ -33,6 +35,7 @@ interface RegisterProps {
 
 export default function Register({ onLogin }: RegisterProps) {
   const navigate = useNavigate();
+  const tr = useText();
 
   const [storeName, setStoreName] = useState("");
   const [ownerName, setOwnerName] = useState("");
@@ -118,19 +121,20 @@ export default function Register({ onLogin }: RegisterProps) {
 
       <section className="login-form-panel">
         <div className="login-form-container">
+          <LanguageSelector />
           <div className="login-mobile-brand">
             <Store size={27} />
             <span>SMART <strong>DUKAAN</strong></span>
           </div>
 
-          <span className="login-welcome">CREATE YOUR ACCOUNT</span>
-          <h2>Register your store</h2>
+          <span className="login-welcome">{tr("CREATE YOUR ACCOUNT", "\u0C16\u0C3E\u0C24\u0C3E \u0C38\u0C43\u0C37\u0C4D\u0C1F\u0C3F\u0C02\u0C1A\u0C02\u0C21\u0C3F", "\u0916\u093E\u0924\u093E \u092C\u0928\u093E\u090F\u0902")}</span>
+          <h2>{tr("Register your store", "\u0C2E\u0C40 \u0C26\u0C41\u0C15\u0C3E\u0C23\u0C02 \u0C28\u0C2E\u0C4B\u0C26\u0C41", "\u0905\u092A\u0928\u0940 \u0926\u0941\u0915\u093E\u0928 \u092A\u0902\u091C\u0940\u0915\u0943\u0924 \u0915\u0930\u0947\u0902")}</h2>
           <p className="login-subtitle">
             Enter your store and owner details to get started.
           </p>
 
           <form onSubmit={handleSubmit}>
-            <label htmlFor="storeName">Store name</label>
+            <label htmlFor="storeName">{tr("Store name", "\u0C26\u0C41\u0C15\u0C3E\u0C23\u0C02 \u0C2A\u0C47\u0C30\u0C41", "\u0926\u0941\u0915\u093E\u0928 \u0915\u093E \u0928\u093E\u092E")}</label>
             <div className="login-input-wrap">
               <Building2 size={18} />
               <input
@@ -144,7 +148,7 @@ export default function Register({ onLogin }: RegisterProps) {
               />
             </div>
 
-            <label htmlFor="ownerName">Owner full name</label>
+            <label htmlFor="ownerName">{tr("Owner full name", "\u0C2F\u0C1C\u0C2E\u0C3E\u0C28\u0C3F \u0C2A\u0C47\u0C30\u0C41", "\u092E\u093E\u0932\u093F\u0915 \u0915\u093E \u0928\u093E\u092E")}</label>
             <div className="login-input-wrap">
               <User size={18} />
               <input
@@ -158,7 +162,7 @@ export default function Register({ onLogin }: RegisterProps) {
               />
             </div>
 
-            <label htmlFor="registerEmail">Email address</label>
+            <label htmlFor="registerEmail">{tr("Email address", "\u0C08\u0C2E\u0C46\u0C2F\u0C3F\u0C32\u0C4D", "\u0908\u092E\u0947\u0932")}</label>
             <div className="login-input-wrap">
               <Mail size={18} />
               <input
@@ -232,16 +236,18 @@ export default function Register({ onLogin }: RegisterProps) {
               className="login-submit"
               disabled={loading}
             >
-              {loading ? "Creating account..." : "Create Store Account"}
+              {loading ? "Creating account..." : tr("Create Store Account", "\u0C16\u0C3E\u0C24\u0C3E \u0C38\u0C43\u0C37\u0C4D\u0C1F\u0C3F\u0C02\u0C1A\u0C02\u0C21\u0C3F", "\u0916\u093E\u0924\u093E \u092C\u0928\u093E\u090F\u0902")}
             </button>
           </form>
 
           <p className="login-help">
             Already have an account?{" "}
-            <Link to="/login">Sign in</Link>
+            <Link to="/login">{tr("Sign in", "\u0C32\u0C3E\u0C17\u0C3F\u0C28\u0C4D", "\u0932\u0949\u0917\u093F\u0928")}</Link>
           </p>
         </div>
       </section>
     </main>
   );
 }
+
+

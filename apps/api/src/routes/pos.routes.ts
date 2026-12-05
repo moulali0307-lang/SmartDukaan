@@ -1,0 +1,176 @@
+﻿import { prisma } from "../lib/prisma.js";
+
+import { Router } from "express";
+import type { Response } from "express";
+
+import {
+  authenticate,
+  authorize,
+  type AuthenticatedRequest,
+} from "../middleware/auth.middleware.js";
+
+import {
+  createSaleSchema,
+  productSearchSchema,
+} from "../validators/pos.validator.js";
+
+import {
+  createSale,
+  searchProducts,
+} from "../services/pos.service.js";
+
+const router = Router();
+
+router.use(authenticate);
+
+// Search products for POS billing.
+router.get(
+  "/products",
+  authorize("OWNER", "MANAGER", "CASHIER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const parsed = productSearchSchema.safeParse(req.query);
+
+      if (!parsed.success) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid product search",
+          errors: parsed.error.flatten(),
+        });
+      }
+
+      const products = await searchProducts(
+        req.auth!.storeId,
+        parsed.data.search
+      );
+
+      return res.json({
+        success: true,
+        data: products,
+      });
+    } catch (error) {
+      console.error("POS product search error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to search products",
+      });
+    }
+  }
+);
+
+// Create a sale and generate an invoice.
+router.post(
+  "/sales",
+  authorize("OWNER", "MANAGER", "CASHIER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const parsed = createSaleSchema.safeParse(req.body);
+
+      if (!parsed.success) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid sale details",
+          errors: parsed.error.flatten(),
+        });
+      }
+
+      const sale = await createSale(
+        req.auth!.storeId,
+        req.auth!.userId,
+        parsed.data
+      );
+
+      return res.status(201).json({
+        success: true,
+        message: "Sale completed successfully",
+        data: sale,
+      });
+    } catch (error) {
+      console.error("POS sale creation error:", error);
+
+      const message =
+        error instanceof Error ? error.message : "";
+
+      const clientErrors = [
+        "Selected payment method is disabled.",
+        "One or more products are unavailable.",
+        "Selected customer is unavailable.",
+        "Discount cannot exceed the subtotal.",
+        "Stock changed during checkout. Please try again.",
+      ];
+
+      if (
+        clientErrors.includes(message) ||
+        message.startsWith("Insufficient stock for ")
+      ) {
+        return res.status(400).json({
+          success: false,
+          message,
+        });
+      }
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to complete sale",
+      });
+    }
+  }
+);
+
+
+router.get(
+  "/config",
+  authorize("OWNER", "MANAGER", "CASHIER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const store = await prisma.store.findUnique({
+        where: { id: req.auth!.storeId },
+        select: {
+          currency: true,
+          settings: {
+            select: {
+              taxEnabled: true,
+              taxPercentage: true,
+              paymentCash: true,
+              paymentUPI: true,
+              paymentCard: true
+            }
+          }
+        }
+      });
+
+      if (!store || !store.settings) {
+        return res.status(404).json({
+          success: false,
+          message: "Store billing settings not found"
+        });
+      }
+
+      return res.json({
+        success: true,
+        data: {
+          currency: store.currency,
+          taxEnabled: store.settings.taxEnabled,
+          taxRate: store.settings.taxEnabled
+            ? Number(store.settings.taxPercentage)
+            : 0,
+          paymentCash: store.settings.paymentCash,
+          paymentUPI: store.settings.paymentUPI,
+          paymentCard: store.settings.paymentCard
+        }
+      });
+    } catch (error) {
+      console.error("POS configuration error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to load billing configuration"
+      });
+    }
+  }
+);
+
+export default router;
+
+

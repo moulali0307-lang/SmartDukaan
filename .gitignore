@@ -8,3 +8,26 @@ build/
 .next/
 coverage/
 .DS_Store
+
+# Accidental local files
+/ersmusicSmartDukaan
+/s = Get-Content -Raw
+/sPath
+/sPath -Value -Encoding utf8
+/websrcApp.css*
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and builds
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+*.zip
+
+# Generated Prisma client
+/apps/api/src/generated/prisma/
+

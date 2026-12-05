@@ -261,3 +261,74 @@
   line-height: 1.5;
   margin-bottom: 17px;
 }
+
+/* Phase 1.5.3 - Authentication Preferences */
+
+.sd-auth-language {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.sd-auth-language label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sd-auth-language select {
+  min-width: 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--sd-border);
+  border-radius: 9px;
+  background: var(--sd-surface);
+  color: var(--sd-text);
+}
+
+[data-theme="dark"] .login-page,
+[data-theme="dark"] .login-form-panel {
+  background: var(--sd-bg);
+  color: var(--sd-text);
+}
+
+[data-theme="dark"] .login-form-container,
+[data-theme="dark"] .login-form-container h2,
+[data-theme="dark"] .login-form-container label,
+[data-theme="dark"] .login-mobile-brand {
+  color: var(--sd-text);
+}
+
+[data-theme="dark"] .login-input-wrap {
+  background: var(--sd-surface-alt);
+  border-color: var(--sd-border);
+  color: var(--sd-muted);
+}
+
+[data-theme="dark"] .login-input-wrap input {
+  background: transparent;
+  color: var(--sd-text);
+}
+
+[data-theme="dark"] .login-subtitle,
+[data-theme="dark"] .login-help,
+[data-theme="dark"] .login-password-toggle {
+  color: var(--sd-muted);
+}
+
+[data-theme="dark"] .login-help a,
+[data-theme="dark"] .login-text-button,
+[data-theme="dark"] .login-back-button {
+  color: #6ee7b7;
+}
+
+@media (max-width: 600px) {
+  .sd-auth-language {
+    margin-bottom: 18px;
+  }
+
+  .sd-auth-language select {
+    max-width: 160px;
+  }
+}
+

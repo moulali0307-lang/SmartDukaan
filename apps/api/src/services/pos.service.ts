@@ -1,0 +1,235 @@
+﻿
+import { Prisma } from "../generated/prisma/index.js";
+import { prisma } from "../lib/prisma.js";
+import type { CreateSaleInput } from "../validators/pos.validator.js";
+
+export async function searchProducts(
+  storeId: string,
+  search?: string
+) {
+  return prisma.product.findMany({
+    where: {
+      storeId,
+      isActive: true,
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search, mode: "insensitive" } },
+              { sku: { contains: search, mode: "insensitive" } },
+              { barcode: { contains: search, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    },
+    select: {
+      id: true,
+      name: true,
+      sku: true,
+      barcode: true,
+      sellingPrice: true,
+      stock: true,
+      unit: true,
+    },
+    orderBy: { name: "asc" },
+    take: 30,
+  });
+}
+
+export async function createSale(
+  storeId: string,
+  userId: string,
+  input: CreateSaleInput
+) {
+  return prisma.$transaction(async (tx) => {
+    // Combine repeated products in the cart.
+    const quantities = new Map<string, Prisma.Decimal>();
+
+    for (const item of input.items) {
+      const quantity = new Prisma.Decimal(item.quantity);
+      const previous = quantities.get(item.productId);
+
+      quantities.set(
+        item.productId,
+        previous ? previous.add(quantity) : quantity
+      );
+    }
+
+    const productIds = [...quantities.keys()];
+
+    // Only products belonging to this store can be billed.
+    const products = await tx.product.findMany({
+      where: {
+        id: { in: productIds },
+        storeId,
+        isActive: true,
+      },
+    });
+
+    if (products.length !== productIds.length) {
+      throw new Error("One or more products are unavailable.");
+    }
+
+    const productMap = new Map(
+      products.map((product) => [product.id, product])
+    );
+
+    let subtotal = new Prisma.Decimal(0);
+
+    const saleItems = productIds.map((productId) => {
+      const product = productMap.get(productId)!;
+      const quantity = quantities.get(productId)!;
+
+      if (product.stock.lessThan(quantity)) {
+        throw new Error(`Insufficient stock for ${product.name}.`);
+      }
+
+      const lineTotal = product.sellingPrice
+        .mul(quantity)
+        .toDecimalPlaces(2);
+
+      subtotal = subtotal.add(lineTotal);
+
+      return {
+        productId: product.id,
+        productName: product.name,
+        sku: product.sku,
+        quantity,
+        unit: product.unit,
+        unitPrice: product.sellingPrice,
+        discountAmount: new Prisma.Decimal(0),
+        lineTotal,
+      };
+    });
+
+    subtotal = subtotal.toDecimalPlaces(2);
+
+    const discountAmount = new Prisma.Decimal(
+      input.discountAmount
+    ).toDecimalPlaces(2);
+
+    if (discountAmount.greaterThan(subtotal)) {
+      throw new Error("Discount cannot exceed the subtotal.");
+    }
+
+    // Get store tax settings and allocate an invoice number.
+    const settings = await tx.storeSetting.upsert({
+      where: { storeId },
+      create: { storeId },
+      update: { invoiceCounter: { increment: 1 } },
+      select: {
+        taxEnabled: true,
+        paymentCash: true,
+        paymentUPI: true,
+        paymentCard: true,
+        taxPercentage: true,
+        invoicePrefix: true,
+        invoiceCounter: true,
+      },
+    });
+
+    
+    const allowedPayments = {
+      CASH: settings.paymentCash,
+      UPI: settings.paymentUPI,
+      CARD: settings.paymentCard
+    };
+
+    if (!allowedPayments[input.paymentMethod]) {
+      throw new Error(
+        "Selected payment method is disabled."
+      );
+    }
+
+    const taxableAmount = subtotal.sub(discountAmount);
+
+    const taxAmount = settings.taxEnabled
+      ? taxableAmount
+          .mul(settings.taxPercentage)
+          .div(100)
+          .toDecimalPlaces(2)
+      : new Prisma.Decimal(0);
+
+    const totalAmount = taxableAmount
+      .add(taxAmount)
+      .toDecimalPlaces(2);
+
+    const invoiceNumber =
+      `${settings.invoicePrefix}-${String(settings.invoiceCounter).padStart(6, "0")}`;
+
+    // Validate the customer belongs to this store.
+    let customer: { name: string; phone: string | null } | null = null;
+
+    if (input.customerId) {
+      customer = await tx.customer.findFirst({
+        where: {
+          id: input.customerId,
+          storeId,
+          isActive: true,
+        },
+        select: {
+          name: true,
+          phone: true,
+        },
+      });
+
+      if (!customer) {
+        throw new Error("Selected customer is unavailable.");
+      }
+    }
+
+    // Deduct stock safely inside the same transaction.
+    for (const [productId, quantity] of quantities) {
+      const result = await tx.product.updateMany({
+        where: {
+          id: productId,
+          storeId,
+          isActive: true,
+          stock: { gte: quantity },
+        },
+        data: {
+          stock: { decrement: quantity },
+        },
+      });
+
+      if (result.count !== 1) {
+        throw new Error("Stock changed during checkout. Please try again.");
+      }
+    }
+
+    // Save sale, items and payment together.
+    return tx.sale.create({
+      data: {
+        storeId,
+        userId,
+        customerId: input.customerId ?? null,
+        invoiceNumber,
+        customerName: customer?.name ?? null,
+        customerPhone: customer?.phone ?? null,
+        subtotal,
+        discountAmount,
+        taxRate: settings.taxEnabled
+          ? settings.taxPercentage
+          : new Prisma.Decimal(0),
+        taxAmount,
+        totalAmount,
+        notes: input.notes ?? null,
+
+        items: {
+          create: saleItems,
+        },
+
+        payments: {
+          create: {
+            method: input.paymentMethod,
+            amount: totalAmount,
+          },
+        },
+      },
+      include: {
+        items: true,
+        payments: true,
+      },
+    });
+  });
+}
+

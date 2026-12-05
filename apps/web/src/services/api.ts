@@ -2,6 +2,16 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:4000";
 
+export class ApiRequestError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = status;
+  }
+}
+
 export function getAccessToken(): string | null {
   return localStorage.getItem("smart-dukaan-token");
 }
@@ -32,7 +42,10 @@ export async function apiRequest<T>(
   const result = await response.json();
 
   if (!response.ok) {
-    throw new Error(result.message || "Something went wrong");
+    throw new ApiRequestError(
+      result.message || "Something went wrong",
+      response.status
+    );
   }
 
   return result as T;

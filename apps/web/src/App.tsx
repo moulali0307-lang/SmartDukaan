@@ -1,3 +1,4 @@
+﻿import Products from "./pages/Products";
 
 import { useState } from "react";
 import {
@@ -10,6 +11,7 @@ import {
 
 import DashboardLayout from "./components/layout/DashboardLayout";
 import Dashboard from "./pages/Dashboard";
+import Billing from "./pages/Billing";
 import Settings from "./pages/Settings";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
@@ -100,12 +102,12 @@ export default function App() {
 
             <Route
               path="billing"
-              element={<PlaceholderPage title="Billing / POS" />}
+              element={<Billing />}
             />
 
             <Route
               path="products"
-              element={<PlaceholderPage title="Products Management" />}
+              element={<Products />}
             />
 
             <Route
@@ -145,3 +147,5 @@ export default function App() {
     </BrowserRouter>
   );
 }
+
+
