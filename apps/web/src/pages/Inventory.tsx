@@ -1,3 +1,4 @@
+import InventoryExport from "./InventoryExport";
 import StockHistory from "./StockHistory";
 import InventoryStockTable from "./InventoryStockTable";
 import { useEffect, useState } from "react";
@@ -121,14 +122,14 @@ export default function Inventory() {
           </p>
         </div>
 
-        <button
+        <div className="sd-inventory-header-actions"><InventoryExport /><button
           className="sd-inventory-refresh"
           disabled={loading}
           onClick={() => setRefresh((n) => n + 1)}
         >
           <RefreshCw size={17} />
           Refresh
-        </button>
+        </button></div>
       </div>
 
       {loading && (

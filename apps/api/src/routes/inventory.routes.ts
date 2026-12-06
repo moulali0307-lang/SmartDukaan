@@ -300,4 +300,80 @@ router.post(
   }
 );
 
+
+router.get(
+  "/export",
+  authorize("OWNER"),
+  async (req: AuthenticatedRequest, res) => {
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    try {
+      const products = await prisma.product.findMany({
+        where: {
+          storeId: req.auth.storeId,
+          isActive: true,
+        },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          barcode: true,
+          unit: true,
+          stock: true,
+          minStock: true,
+          purchasePrice: true,
+          sellingPrice: true,
+        },
+        orderBy: [
+          { name: "asc" },
+          { id: "asc" },
+        ],
+        take: 10001,
+      });
+
+      if (products.length > 10000) {
+        return res.status(400).json({
+          success: false,
+          message: "Export exceeds 10000 products",
+        });
+      }
+
+      const data = products.map((product) => ({
+        ...product,
+        stock: product.stock.toString(),
+        minStock: product.minStock.toString(),
+        purchasePrice: product.purchasePrice.toFixed(2),
+        sellingPrice: product.sellingPrice.toFixed(2),
+        stockValue: product.stock
+          .mul(product.purchasePrice)
+          .toFixed(2),
+        status: product.stock.lte(0)
+          ? "OUT_OF_STOCK"
+          : product.stock.lte(product.minStock)
+            ? "LOW_STOCK"
+            : "IN_STOCK",
+      }));
+
+      res.setHeader("Cache-Control", "no-store");
+
+      return res.json({
+        success: true,
+        data,
+      });
+    } catch (error) {
+      console.error("Inventory export error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to export inventory",
+      });
+    }
+  }
+);
+
 export default router;

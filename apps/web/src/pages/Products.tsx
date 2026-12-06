@@ -1,4 +1,6 @@
-﻿import { useEffect, useState } from "react";
+import ProductStatusButton from "./ProductStatusButton";
+import ProductEditForm from "./ProductEditForm";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Package, Plus, Search, X } from "lucide-react";
 import { apiRequest } from "../services/api";
@@ -14,11 +16,24 @@ interface Product {
   stock: string | number;
   minStock: string | number;
   unit: string;
+  isActive: boolean;
 }
 
 interface ProductResponse {
   success: boolean;
   data: Product[];
+  summary: {
+    totalProducts: number;
+    activeProducts: number;
+    inactiveProducts: number;
+  };
+  pagination: {
+    page: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
 }
 
 const initialForm = {
@@ -35,6 +50,7 @@ const initialForm = {
 
 export default function Products() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -44,6 +60,17 @@ export default function Products() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(initialForm);
   const [refresh, setRefresh] = useState(0);
+  const [status, setStatus] =
+    useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+
+  const [page, setPage] = useState(1);
+
+  const [summary, setSummary] =
+    useState<ProductResponse["summary"] | null>(null);
+
+  const [pagination, setPagination] =
+    useState<ProductResponse["pagination"] | null>(null);
+
 
   useEffect(() => {
     let active = true;
@@ -53,11 +80,27 @@ export default function Products() {
     const timer = window.setTimeout(async () => {
       try {
         const response = await apiRequest<ProductResponse>(
-          "/api/products?search=" +
-          encodeURIComponent(search.trim())
+          "/api/products/manage?search=" +
+          encodeURIComponent(search.trim()) +
+          "&status=" + status +
+          "&page=" + page +
+          "&limit=50"
         );
 
-        if (active) setProducts(response.data);
+        if (active) {
+          setSummary(response.summary);
+          setPagination(response.pagination);
+
+          if (
+            page > 1 &&
+            page > Math.max(1, response.pagination.totalPages)
+          ) {
+            setProducts([]);
+            setPage(Math.max(1, response.pagination.totalPages));
+          } else {
+            setProducts(response.data);
+          }
+        }
       } catch (err) {
         if (active) {
           setProducts([]);
@@ -74,7 +117,7 @@ export default function Products() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [search, refresh]);
+  }, [search, refresh, status, page]);
 
   function update(key: keyof typeof initialForm, value: string) {
     setForm(previous => ({ ...previous, [key]: value }));
@@ -108,6 +151,8 @@ export default function Products() {
       setForm(initialForm);
       setShowForm(false);
       setSearch("");
+      setStatus("ALL");
+      setPage(1);
       setRefresh(value => value + 1);
     } catch (err) {
       setFormError(err instanceof Error
@@ -149,7 +194,7 @@ export default function Products() {
         </div>
 
         <button
-          className="sd-product-primary"
+          className="sd-product-primary" disabled={editingProduct !== null}
           onClick={() => {
             setFormError("");
             setSuccess("");
@@ -166,6 +211,28 @@ export default function Products() {
         </p>
       )}
 
+      {summary && !error && !loading && (
+        <div className="sd-product-summary">
+          <div className="sd-product-summary-card total">
+            <Package size={24} />
+            <p>Total Products</p>
+            <strong>{summary.totalProducts}</strong>
+          </div>
+
+          <div className="sd-product-summary-card active">
+            <Package size={24} />
+            <p>Active Products</p>
+            <strong>{summary.activeProducts}</strong>
+          </div>
+
+          <div className="sd-product-summary-card inactive">
+            <Package size={24} />
+            <p>Inactive Products</p>
+            <strong>{summary.inactiveProducts}</strong>
+          </div>
+        </div>
+      )}
+
       <div className="sd-products-panel">
         <div className="sd-products-search">
           <Search size={20} />
@@ -174,8 +241,40 @@ export default function Products() {
             placeholder="Search product, SKU or barcode..."
             value={search}
             maxLength={100}
-            onChange={event => setSearch(event.target.value)}
+            onChange={event => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
           />
+        </div>
+
+        <div className="sd-product-filters">
+          {(["ALL", "ACTIVE", "INACTIVE"] as const).map(value => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={status === value}
+              className={status === value ? "selected" : ""}
+              onClick={() => {
+                setStatus(value);
+                setPage(1);
+              }}
+            >
+              {value === "ALL"
+                ? "All Products"
+                : value === "ACTIVE"
+                  ? "Active"
+                  : "Inactive"}
+            </button>
+          ))}
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => setRefresh(value => value + 1)}
+          >
+            Refresh
+          </button>
         </div>
 
         {loading ? (
@@ -199,6 +298,7 @@ export default function Products() {
                   <th>Selling Price</th>
                   <th>Stock</th>
                   <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -213,7 +313,11 @@ export default function Products() {
                     <td>{Number(product.sellingPrice).toFixed(2)}</td>
                     <td>{product.stock} {product.unit}</td>
                     <td>
-                      {Number(product.stock) === 0 ? (
+                      {!product.isActive ? (
+                        <span className="sd-product-inactive">
+                          Inactive
+                        </span>
+                      ) : Number(product.stock) === 0 ? (
                         <span className="sd-stock-low">Out of stock</span>
                       ) : Number(product.stock) <= Number(product.minStock) ? (
                         <span className="sd-stock-low">Low stock</span>
@@ -221,14 +325,76 @@ export default function Products() {
                         <span className="sd-stock-good">In stock</span>
                       )}
                     </td>
-                  </tr>
+                  
+<td><div className="sd-product-row-actions">
+  <button
+    type="button"
+    className="sd-product-edit-btn"
+    disabled={!product.isActive || showForm || saving || editingProduct !== null}
+    onClick={() => {
+      setSuccess("");
+      setEditingProduct(product);
+    }}
+  >
+    Edit
+  </button>
+<ProductStatusButton
+  key={`${product.id}-${product.isActive}-${refresh}`}
+  product={product}
+  onChanged={() => {
+    setSuccess("Product status updated successfully.");
+    setRefresh(value => value + 1);
+  }}
+/>
+</div>
+</td>
+</tr>
                 ))}
               </tbody>
             </table>
-            <p>Showing {products.length} products (maximum 100 per search).</p>
+            {pagination && (
+              <div className="sd-product-pagination">
+                <span>
+                  {pagination.total} products |
+                  Page {page} of {Math.max(1, pagination.totalPages)}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={!pagination.hasPreviousPage || loading}
+                  onClick={() => setPage(value => Math.max(1, value - 1))}
+                >
+                  Previous
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!pagination.hasNextPage || loading}
+                  onClick={() => setPage(value => value + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
+
+      {editingProduct && (
+  <ProductEditForm
+    key={editingProduct.id}
+    product={editingProduct}
+    onClose={() => {
+      setEditingProduct(null);
+      setRefresh(value => value + 1);
+    }}
+    onSuccess={() => {
+      setEditingProduct(null);
+      setSuccess("Product updated successfully.");
+      setRefresh(value => value + 1);
+    }}
+  />
+)}
 
       {showForm && (
         <div className="sd-product-overlay">
