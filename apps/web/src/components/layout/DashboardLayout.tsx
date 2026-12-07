@@ -1,4 +1,4 @@
-﻿import { useLanguage, type TranslationKey } from "../../i18n/language";
+import { useLanguage, type TranslationKey } from "../../i18n/language";
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
@@ -44,6 +44,14 @@ const pageDetails: Record<
   "/products": {
     title: "Products",
     description: "Manage your products and pricing.",
+  },
+  "/product-requests": {
+    title: "Product Requests",
+    description: "Review and approve product registration requests.",
+  },
+  "/my-product-requests": {
+    title: "My Product Requests",
+    description: "Track your submitted product registration requests.",
   },
   "/inventory": {
     title: "Inventory",
@@ -163,14 +171,16 @@ export default function DashboardLayout({
       />
 
       <main className="main">
-        <Header onMenuToggle={() => setSidebarOpen(value => !value)}
+        <Header
+          userRole={userRole}
+          storeId={profile?.store.id} onMenuToggle={() => setSidebarOpen(value => !value)}
           title={pageKey ? t(pageKey) : page.title}
           description={page.description}
           onLogout={onLogout}
           userInitials={userInitials}
         />
 
-        <Outlet />
+        <Outlet context={{ userRole, storeId: profile?.store.id }} />
 
         <footer>
           {"© 2026 Smart Dukaan. Built for smarter businesses."}

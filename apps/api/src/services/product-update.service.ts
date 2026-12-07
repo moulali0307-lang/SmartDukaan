@@ -33,13 +33,30 @@ export async function updateProduct(
       throw new Error("Whole minimum stock required");
     }
 
-    const updated = await tx.product.updateMany({
+    if (input.categoryId !== undefined && input.categoryId !== null) {
+      const category = await tx.category.findFirst({
+        where: {
+          id: input.categoryId,
+          storeId,
+          isActive: true,
+        },
+        select: { id: true },
+      });
+
+      if (!category) {
+        throw new Error("Invalid or inactive category");
+      }
+    }
+
+const updated = await tx.product.updateMany({
       where: {
         id: productId,
         storeId,
         isActive: true,
       },
       data: {
+        ...(input.categoryId !== undefined
+          ? { categoryId: input.categoryId } : {}),
         ...(input.name !== undefined
           ? { name: input.name } : {}),
 
@@ -73,5 +90,5 @@ export async function updateProduct(
         storeId,
       },
     });
-  });
+  }, { isolationLevel: "Serializable" });
 }

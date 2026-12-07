@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const updateProductSchema = z.object({
+  categoryId: z.string().trim().min(1).max(100).nullable().optional(),
   name: z.string().trim().min(2).max(150).optional(),
 
   sku: z.string().trim().min(1).max(100)

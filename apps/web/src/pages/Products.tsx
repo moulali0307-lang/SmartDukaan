@@ -1,10 +1,14 @@
+import BarcodeScanner from "../components/scanner/BarcodeScanner";
+import CategoryFilter from "../components/products/CategoryFilter";
+import CategoryManagement from "./CategoryManagement";
 import ProductStatusButton from "./ProductStatusButton";
 import ProductEditForm from "./ProductEditForm";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Package, Plus, Search, X } from "lucide-react";
 import { apiRequest } from "../services/api";
 import "./Products.css";
+import CategorySelect from "../components/products/CategorySelect";
 
 interface Product {
   id: string;
@@ -17,6 +21,8 @@ interface Product {
   minStock: string | number;
   unit: string;
   isActive: boolean;
+  categoryId?: string | null;
+  category?: { id: string; name: string; isActive: boolean } | null;
 }
 
 interface ProductResponse {
@@ -58,12 +64,19 @@ export default function Products() {
   const [formError, setFormError] = useState("");
   const [success, setSuccess] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
+  const [showCategories, setShowCategories] = useState(false);
   const [form, setForm] = useState(initialForm);
   const [refresh, setRefresh] = useState(0);
+  const submitLock = useRef(false);
+  const [blocked, setBlocked] = useState(false);
+  const [categoryId, setCategoryId] = useState<string | null>(null);
   const [status, setStatus] =
     useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
 
   const [page, setPage] = useState(1);
+  const [categoryFilter, setCategoryFilter] =
+    useState<string>("ALL");
 
   const [summary, setSummary] =
     useState<ProductResponse["summary"] | null>(null);
@@ -84,9 +97,13 @@ export default function Products() {
           encodeURIComponent(search.trim()) +
           "&status=" + status +
           "&page=" + page +
+          "&category=" + encodeURIComponent(categoryFilter) +
           "&limit=50"
         );
 
+        if (!response.success || !Array.isArray(response.data) || !response.summary || !response.pagination) {
+          throw new Error("Invalid product response");
+        }
         if (active) {
           setSummary(response.summary);
           setPagination(response.pagination);
@@ -104,6 +121,8 @@ export default function Products() {
       } catch (err) {
         if (active) {
           setProducts([]);
+          setSummary(null);
+          setPagination(null);
           setError(err instanceof Error
             ? err.message
             : "Unable to load products.");
@@ -117,7 +136,7 @@ export default function Products() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [search, refresh, status, page]);
+  }, [search, refresh, status, page, categoryFilter]);
 
   function update(key: keyof typeof initialForm, value: string) {
     setForm(previous => ({ ...previous, [key]: value }));
@@ -125,17 +144,39 @@ export default function Products() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (saving) return;
+    if (submitLock.current || blocked) return;
+    const validNumber = (value: string, places: number, max: number) =>
+      new RegExp("^\\d+(\\.\\d{1," + places + "})?$").test(value) &&
+      Number.isFinite(Number(value)) && Number(value) <= max;
+    if (form.name.trim().length < 2 || form.name.trim().length > 150 ||
+        form.sku.trim().length > 100 || form.barcode.trim().length > 100 ||
+        form.description.trim().length > 500 ||
+        !validNumber(form.purchasePrice, 2, 9999999999.99) ||
+        !validNumber(form.sellingPrice, 2, 9999999999.99) ||
+        !validNumber(form.stock, 3, 999999999.999) ||
+        !validNumber(form.minStock, 3, 999999999.999)) {
+      setFormError("Check product details, prices and stock quantities.");
+      return;
+    }
+    if (["pcs", "dozen"].includes(form.unit) &&
+        (!Number.isInteger(Number(form.stock)) || !Number.isInteger(Number(form.minStock)))) {
+      setFormError("Pieces and dozens require whole stock quantities.");
+      return;
+    }
+    if (Number(form.sellingPrice) < Number(form.purchasePrice) &&
+        !window.confirm("Selling price is below purchase price. Continue?")) return;
+    submitLock.current = true;
 
     setSaving(true);
     setFormError("");
     setSuccess("");
 
     try {
-      await apiRequest("/api/products", {
+      const response = await apiRequest<{ success: boolean }>("/api/products", {
         method: "POST",
         body: JSON.stringify({
           name: form.name.trim(),
+          categoryId,
           sku: form.sku.trim() || null,
           barcode: form.barcode.trim() || null,
           description: form.description.trim() || null,
@@ -147,18 +188,21 @@ export default function Products() {
         })
       });
 
+      if (!response.success) throw new Error("Product creation not confirmed");
       setSuccess("Product added successfully.");
+      setCategoryId(null);
       setForm(initialForm);
-      setShowForm(false);
+      setShowScanner(false), setShowForm(false);
       setSearch("");
+      setCategoryFilter("ALL");
       setStatus("ALL");
       setPage(1);
       setRefresh(value => value + 1);
     } catch (err) {
-      setFormError(err instanceof Error
-        ? err.message
-        : "Unable to add product.");
+      setBlocked(true);
+      setFormError((err instanceof Error ? err.message : "Unable to add product.") + " Close this form and verify the product list before retrying.");
     } finally {
+      submitLock.current = false;
       setSaving(false);
     }
   }
@@ -177,6 +221,8 @@ export default function Products() {
           type={type}
           value={form[key]}
           required={required}
+          disabled={saving || blocked}
+          maxLength={type === "text" ? (key === "name" ? 150 : key === "description" ? 500 : 100) : undefined}
           min={type === "number" ? 0 : undefined}
           step={type === "number" ? step : undefined}
           onChange={event => update(key, event.target.value)}
@@ -193,9 +239,21 @@ export default function Products() {
           <p>Manage products, prices and available stock.</p>
         </div>
 
-        <button
-          className="sd-product-primary" disabled={editingProduct !== null}
+        <div className="sd-products-heading-actions">
+  <button
+    type="button"
+    className="sd-manage-categories-btn"
+    disabled={showForm || showCategories || saving || editingProduct !== null}
+    onClick={() => setShowCategories(true)}
+  >
+    Manage Categories
+  </button>
+<button
+          type="button" className="sd-product-primary" disabled={showForm || showCategories || saving || editingProduct !== null}
           onClick={() => {
+            setForm(initialForm);
+            setCategoryId(null);
+            setBlocked(false);
             setFormError("");
             setSuccess("");
             setShowForm(true);
@@ -203,6 +261,7 @@ export default function Products() {
         >
           <Plus size={18} /> Add Product
         </button>
+</div>
       </div>
 
       {success && (
@@ -247,6 +306,16 @@ export default function Products() {
             }}
           />
         </div>
+
+        <CategoryFilter
+          value={categoryFilter}
+          refresh={refresh}
+          disabled={saving}
+          onChange={(value) => {
+            setCategoryFilter(value);
+            setPage(1);
+          }}
+        />
 
         <div className="sd-product-filters">
           {(["ALL", "ACTIVE", "INACTIVE"] as const).map(value => (
@@ -293,6 +362,7 @@ export default function Products() {
               <thead>
                 <tr>
                   <th>Product</th>
+                  <th>Category</th>
                   <th>Barcode</th>
                   <th>Purchase Price</th>
                   <th>Selling Price</th>
@@ -308,6 +378,7 @@ export default function Products() {
                       <strong>{product.name}</strong>
                       <small>{product.sku || "-"}</small>
                     </td>
+                    <td>{product.category?.name ?? (product.categoryId ? "Category unavailable" : "Uncategorized")}</td>
                     <td>{product.barcode || "-"}</td>
                     <td>{Number(product.purchasePrice).toFixed(2)}</td>
                     <td>{Number(product.sellingPrice).toFixed(2)}</td>
@@ -330,7 +401,7 @@ export default function Products() {
   <button
     type="button"
     className="sd-product-edit-btn"
-    disabled={!product.isActive || showForm || saving || editingProduct !== null}
+    disabled={!product.isActive || showForm || showCategories || saving || editingProduct !== null}
     onClick={() => {
       setSuccess("");
       setEditingProduct(product);
@@ -338,14 +409,14 @@ export default function Products() {
   >
     Edit
   </button>
-<ProductStatusButton
+{!showForm && !showCategories && !editingProduct && <ProductStatusButton
   key={`${product.id}-${product.isActive}-${refresh}`}
   product={product}
   onChanged={() => {
     setSuccess("Product status updated successfully.");
     setRefresh(value => value + 1);
   }}
-/>
+/>}
 </div>
 </td>
 </tr>
@@ -396,6 +467,25 @@ export default function Products() {
   />
 )}
 
+      {showCategories && (
+  <CategoryManagement
+    onClose={() => {
+      setShowCategories(false);
+      setRefresh(value => value + 1);
+    }}
+  />
+)}
+
+      {showForm && showScanner && (
+        <BarcodeScanner
+          onScan={(barcode) => {
+            update("barcode", barcode);
+            setShowScanner(false);
+          }}
+          onClose={() => setShowScanner(false)}
+        />
+      )}
+
       {showForm && (
         <div className="sd-product-overlay">
           <section
@@ -410,7 +500,10 @@ export default function Products() {
                 type="button"
                 aria-label="Close"
                 disabled={saving}
-                onClick={() => setShowForm(false)}
+                onClick={() => {
+                  setShowScanner(false);
+                  setShowForm(false);
+                }}
               >
                 <X size={22} />
               </button>
@@ -419,8 +512,20 @@ export default function Products() {
             <form onSubmit={handleSubmit}>
               <div className="sd-product-form-grid">
                 {field("Product Name", "name", "text", true)}
+                <CategorySelect value={categoryId} onChange={setCategoryId} disabled={saving || blocked} />
                 {field("SKU", "sku")}
-                {field("Barcode", "barcode")}
+                <div className="sd-product-barcode-field">
+                  {field("Barcode", "barcode")}
+
+                  <button
+                    type="button"
+                    className="sd-product-scan-btn"
+                    disabled={saving}
+                    onClick={() => setShowScanner(true)}
+                  >
+                    Scan Barcode
+                  </button>
+                </div>
                 {field("Description", "description")}
                 {field("Purchase Price", "purchasePrice", "number", true)}
                 {field("Selling Price", "sellingPrice", "number", true)}
@@ -430,6 +535,7 @@ export default function Products() {
                 <label className="sd-product-field">
                   <span>Unit</span>
                   <select
+                    disabled={saving || blocked}
                     value={form.unit}
                     onChange={event => update("unit", event.target.value)}
                   >
@@ -454,7 +560,10 @@ export default function Products() {
                   type="button"
                   className="sd-product-secondary"
                   disabled={saving}
-                  onClick={() => setShowForm(false)}
+                  onClick={() => {
+                  setShowScanner(false);
+                  setShowForm(false);
+                }}
                 >
                   Cancel
                 </button>
@@ -462,7 +571,7 @@ export default function Products() {
                 <button
                   type="submit"
                   className="sd-product-primary"
-                  disabled={saving}
+                  disabled={saving || blocked}
                 >
                   {saving ? "Saving..." : "Save Product"}
                 </button>

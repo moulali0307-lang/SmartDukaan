@@ -1,4 +1,6 @@
+import ProductRequestNotifications from "./ProductRequestNotifications";
 import NotificationPanel from "./NotificationPanel";
+import { useProductRequestNotifications } from "../../hooks/useProductRequestNotifications";
 import { useNotifications } from "../../hooks/useNotifications";
 
 import { useLanguage, type Language, type TranslationKey } from "../../i18n/language";
@@ -16,6 +18,8 @@ import {
 import { Link } from "react-router-dom";
 
 interface HeaderProps {
+  userRole: string;
+  storeId: string | undefined;
   title: string;
   description: string;
   onLogout: () => void;
@@ -53,12 +57,28 @@ export default function Header({
   onLogout,
   userInitials,
   onMenuToggle,
+  userRole,
+  storeId,
 }: HeaderProps) {
   const [panel, setPanel] = useState<
     "profile" | "search" | "notifications" | null
   >(null);
 
   const notifications = useNotifications(panel === "notifications");
+
+  const productRequests = useProductRequestNotifications(
+    panel === "notifications",
+    userRole,
+    storeId
+  );
+
+  const notificationTotal =
+    (
+      userRole === "OWNER" || userRole === "MANAGER"
+        ? notifications.data?.total ?? 0
+        : 0
+    ) +
+    (productRequests.data?.total ?? 0);
   const theme = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const [query, setQuery] = useState("");
@@ -105,11 +125,11 @@ export default function Header({
           }
         >
           <Bell size={19} />
-          {(notifications.data?.total ?? 0) > 0 && (
+          {notificationTotal > 0 && (
             <span className="sd-notification-count">
-              {(notifications.data?.total ?? 0) > 99
+              {notificationTotal > 99
                 ? "99+"
-                : notifications.data?.total}
+                : notificationTotal}
             </span>
           )}
         </button>
@@ -259,10 +279,27 @@ export default function Header({
             )}
 
             {panel === "notifications" && (
-              <NotificationPanel
-                state={notifications}
-                onClose={() => setPanel(null)}
-              />
+              <>
+  <ProductRequestNotifications
+    state={productRequests}
+    onClose={() => setPanel(null)}
+  />
+
+  {(userRole === "OWNER" ||
+    userRole === "MANAGER") && (
+    <NotificationPanel
+      state={notifications}
+      onClose={() => setPanel(null)}
+    />
+  )}
+
+  {userRole !== "OWNER" &&
+    userRole !== "MANAGER" && (
+    <p className="sd-header-empty">
+      No notifications available for your role.
+    </p>
+  )}
+</>
             )}
           </div>
         )}

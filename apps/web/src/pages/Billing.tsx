@@ -1,4 +1,9 @@
-﻿import { useEffect, useState, useRef } from "react";
+import { Link as RequestHistoryLink } from "react-router-dom";
+import ProductRequestForm from "./ProductRequestForm";
+import UnknownBarcodeRegistration from "./UnknownBarcodeRegistration";
+import { useOutletContext } from "react-router-dom";
+import BarcodeScanner from "../components/scanner/BarcodeScanner";
+import { useEffect, useState, useRef } from "react";
 import {
   Search,
   Package,
@@ -11,7 +16,7 @@ import {
   Smartphone,
   CreditCard
 } from "lucide-react";
-import { apiRequest } from "../services/api";
+import { apiRequest, ApiRequestError } from "../services/api";
 import { useText } from "../i18n/language";
 import "./Billing.css";
 
@@ -82,6 +87,22 @@ function quantityStep(unit: string) {
 }
 
 export default function Billing() {
+  const { userRole } = useOutletContext<{
+    userRole: string;
+    storeId?: string;
+  }>();
+
+  const canRegisterProduct = userRole === "OWNER";
+
+  const canRequestProduct =
+    userRole === "CASHIER" || userRole === "MANAGER";
+
+  const [requestBarcode, setRequestBarcode] =
+    useState<string | null>(null);
+
+  const [requestNotice, setRequestNotice] =
+    useState<string | null>(null);
+
   const tr = useText();
 
   const [search, setSearch] = useState("");
@@ -102,6 +123,31 @@ export default function Billing() {
   const [refresh, setRefresh] = useState(0);
   const [checkoutBlocked, setCheckoutBlocked] = useState(false);
   const checkoutLock = useRef(false);
+
+  const [showScanner, setShowScanner] = useState(false);
+  const [scanLoading, setScanLoading] = useState(false);
+  const scanLock = useRef(false);
+
+  const [registrationNotice, setRegistrationNotice] =
+    useState<{
+      message: string;
+      added: boolean;
+    } | null>(null);
+
+  const [registrationBarcode, setRegistrationBarcode] =
+    useState<string | null>(null);
+
+  const [unknownBarcode, setUnknownBarcode] =
+    useState<string | null>(null);
+  const billingActive = useRef(false);
+
+  useEffect(() => {
+    billingActive.current = true;
+
+    return () => {
+      billingActive.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -207,7 +253,10 @@ export default function Billing() {
       }[paymentMethod]
     : false;
 
-  const canCheckout =
+  const canCheckout = requestBarcode === null &&
+    registrationBarcode === null &&
+    !scanLoading &&
+    !showScanner &&
     cart.length > 0 &&
     validDiscount &&
     config !== null &&
@@ -217,7 +266,13 @@ export default function Billing() {
     !checkoutBlocked;
 
   async function completeSale() {
-    if (!canCheckout || checkoutLock.current) return;
+    if (requestBarcode !== null) return;
+    if (
+      !canCheckout ||
+      checkoutLock.current ||
+      scanLock.current ||
+      registrationBarcode !== null
+    ) return;
 
     const confirmed = window.confirm(
       "Confirm payment received by " +
@@ -273,8 +328,113 @@ export default function Billing() {
     }
   }
 
-  function addProduct(product: Product) {
-    if (checkoutLock.current || checkoutBlocked) return;
+  async function handleBarcodeScan(
+    rawBarcode: string,
+    newlyRegistered = false
+  ) {
+    if (requestBarcode !== null) return;
+    if (
+      scanLock.current ||
+      checkoutLock.current ||
+      checkoutBlocked
+    ) return;
+
+    const barcode = rawBarcode.trim();
+    setUnknownBarcode(null);
+    setCartError("");
+
+    if (!barcode || barcode.length > 100) {
+      setCartError("Invalid barcode.");
+      return;
+    }
+
+    scanLock.current = true;
+    setScanLoading(true);
+
+    try {
+      const response = await apiRequest<{
+        success: boolean;
+        data: Product;
+      }>(
+        "/api/pos/barcode?barcode=" +
+        encodeURIComponent(barcode)
+      );
+
+      if (!billingActive.current) return;
+
+      if (
+        !response.success ||
+        !response.data ||
+        response.data.barcode !== barcode
+      ) {
+        throw new Error("Barcode could not be identified.");
+      }
+
+      if (checkoutLock.current) return;
+
+      const added = addProduct(response.data);
+
+      if (newlyRegistered) {
+        setRegistrationNotice({
+          added,
+          message: added
+            ? response.data.name +
+              " registered successfully and added to the bill."
+            : response.data.name +
+              " registered successfully but could not be added to the bill."
+        });
+      }
+    } catch (err) {
+      if (billingActive.current) {
+        if (newlyRegistered) {
+          setRegistrationNotice({
+            added: false,
+            message:
+              "Product saved, but automatic lookup failed. Search for the product manually."
+          });
+
+          setCartError(
+            err instanceof Error
+              ? err.message
+              : "Unable to retrieve registered product."
+          );
+
+          return;
+        }
+
+        if (
+          err instanceof ApiRequestError &&
+          err.status === 404 &&
+          err.message === "Barcode not registered in this store."
+        ) {
+          setUnknownBarcode(barcode);
+          setShowScanner(false);
+          setCartError("");
+          return;
+        }
+
+        setCartError(
+          err instanceof Error
+            ? err.message
+            : "Unable to identify barcode."
+        );
+      }
+    } finally {
+      scanLock.current = false;
+
+      if (billingActive.current) {
+        setScanLoading(false);
+      }
+    }
+  }
+
+  function addProduct(product: Product): boolean {
+    if (requestBarcode !== null) return false;
+    if (
+      (registrationBarcode !== null || showScanner) &&
+      !scanLock.current
+    ) return false;
+    if (checkoutLock.current || checkoutBlocked) return false;
     setCartError("");
 
     const existing = cart.find(
@@ -296,12 +456,12 @@ export default function Billing() {
       setCartError(
         "Insufficient stock for " + product.name
       );
-      return;
+      return false;
     }
 
     if (!existing && cart.length >= 100) {
       setCartError("Maximum 100 products per bill.");
-      return;
+      return false;
     }
 
     setCart(previous =>
@@ -316,10 +476,18 @@ export default function Billing() {
             { ...product, quantity: nextQuantity }
           ]
     );
+    return true;
   }
 
-  function updateQuantity(id: string, quantity: number) {
-    if (checkoutLock.current || checkoutBlocked) return;
+function updateQuantity(id: string, quantity: number) {
+    if (requestBarcode !== null) return;
+    if (
+      checkoutLock.current ||
+      checkoutBlocked ||
+      scanLock.current ||
+      showScanner ||
+      registrationBarcode !== null
+    ) return;
     setCartError("");
 
     const item = cart.find(product => product.id === id);
@@ -356,7 +524,14 @@ export default function Billing() {
   }
 
   function removeProduct(id: string) {
-    if (checkoutLock.current || checkoutBlocked) return;
+    if (requestBarcode !== null) return;
+    if (
+      checkoutLock.current ||
+      checkoutBlocked ||
+      scanLock.current ||
+      showScanner ||
+      registrationBarcode !== null
+    ) return;
     setCart(previous =>
       previous.filter(item => item.id !== id)
     );
@@ -364,7 +539,14 @@ export default function Billing() {
   }
 
   function clearCart() {
-    if (checkoutLock.current || checkoutBlocked) return;
+    if (requestBarcode !== null) return;
+    if (
+      checkoutLock.current ||
+      checkoutBlocked ||
+      scanLock.current ||
+      showScanner ||
+      registrationBarcode !== null
+    ) return;
     if (!window.confirm("Clear the current bill?")) return;
 
     setCart([]);
@@ -373,7 +555,263 @@ export default function Billing() {
   }
 
   return (
-    <section className="sd-pos">
+    <section
+  className="sd-pos"
+  onClickCapture={(event) => {
+    if (requestBarcode === null) return;
+
+    const target = event.target;
+
+    if (
+      target instanceof Element &&
+      target.closest(".sd-request-overlay")
+    ) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+  }}
+  onKeyDownCapture={(event) => {
+    if (requestBarcode === null) return;
+
+    const target = event.target;
+
+    if (
+      target instanceof Element &&
+      target.closest(".sd-request-overlay")
+    ) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+  }}
+>
+
+  {canRequestProduct &&
+        requestBarcode === null &&
+        registrationBarcode === null &&
+        !showScanner && (
+          <div className="sd-pos-request-navigation">
+            <RequestHistoryLink
+              to="/my-product-requests"
+              className="sd-pos-request-history"
+              onClick={event => {
+                if (
+                  saving ||
+                  scanLock.current ||
+                  checkoutLock.current ||
+                  checkoutBlocked
+                ) {
+                  event.preventDefault();
+                  return;
+                }
+
+                if (
+                  cart.length > 0 &&
+                  !window.confirm(
+                    "Leaving Billing may clear your cart. Continue?"
+                  )
+                ) {
+                  event.preventDefault();
+                }
+              }}
+            >
+              My Product Requests
+            </RequestHistoryLink>
+          </div>
+        )}
+
+{canRequestProduct && requestBarcode !== null && (
+    <ProductRequestForm
+      key={requestBarcode}
+      barcode={requestBarcode}
+      onClose={() => setRequestBarcode(null)}
+      onSubmitted={(barcode) => {
+        if (!billingActive.current) return;
+
+        setRequestBarcode(null);
+        setUnknownBarcode(null);
+        setRequestNotice(
+          "Request submitted for barcode " +
+          barcode +
+          ". Waiting for owner approval."
+        );
+      }}
+    />
+  )}
+
+  {requestNotice && (
+    <div className="sd-pos-request-notice" role="status">
+      <div>
+        <strong>Product Request Submitted</strong>
+        <p>{requestNotice}</p>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setRequestNotice(null)}
+      >
+        Dismiss
+      </button>
+    </div>
+  )}
+
+
+      {registrationNotice && (
+        <div
+          className={
+            "sd-registration-notice " +
+            (registrationNotice.added
+              ? "success"
+              : "warning")
+          }
+          role="status"
+        >
+          <div>
+            <strong>
+              {registrationNotice.added
+                ? "Product Registered"
+                : "Registration Update"}
+            </strong>
+
+            <p>{registrationNotice.message}</p>
+          </div>
+
+          <button
+            type="button"
+            aria-label="Dismiss registration message"
+            onClick={() => setRegistrationNotice(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {canRegisterProduct && registrationBarcode !== null && (
+        <UnknownBarcodeRegistration
+          key={registrationBarcode}
+          barcode={registrationBarcode}
+          onClose={() => {
+            setRegistrationBarcode(null);
+          }}
+          onRegistered={(barcode) => {
+            setRegistrationBarcode(null);
+            setUnknownBarcode(null);
+            setRegistrationNotice({
+              added: false,
+              message: "Product saved. Checking cart addition..."
+            });
+
+            void handleBarcodeScan(barcode, true);
+          }}
+        />
+      )}
+
+      {unknownBarcode !== null && (
+        <div className="sd-unknown-barcode" role="alert">
+          <h3>Product Not Available</h3>
+
+          <p>Scanned barcode:</p>
+          <strong>{unknownBarcode}</strong>
+
+          <p>
+            No active product matches this barcode.
+            {canRegisterProduct
+              ? "You can register this product after checking its details."
+              : "Ask the store owner to check or register it."}
+          </p>
+
+          <div className="sd-unknown-barcode-actions">
+
+  {canRequestProduct && unknownBarcode && (
+    <button
+      type="button"
+      className="sd-pos-request-btn"
+      disabled={
+        scanLoading ||
+        saving ||
+        checkoutBlocked ||
+        requestBarcode !== null ||
+        registrationBarcode !== null
+      }
+      onClick={() => {
+        if (
+          scanLock.current ||
+          checkoutLock.current ||
+          checkoutBlocked
+        ) return;
+
+        setRequestNotice(null);
+        setRequestBarcode(unknownBarcode);
+      }}
+    >
+      Request Product Registration
+    </button>
+  )}
+
+
+            {canRegisterProduct && (
+              <button
+                type="button"
+                disabled={
+                  scanLoading ||
+                  saving ||
+                  checkoutBlocked ||
+                  registrationBarcode !== null
+                }
+                onClick={() => {
+                  if (
+                    scanLock.current ||
+                    checkoutLock.current ||
+                    !canRegisterProduct
+                  ) return;
+
+                  setRegistrationBarcode(unknownBarcode);
+                }}
+              >
+                Register New Product
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={
+                scanLoading ||
+                saving ||
+                checkoutBlocked ||
+                registrationBarcode !== null
+              }
+              onClick={() => {
+                setUnknownBarcode(null);
+                setShowScanner(true);
+              }}
+            >
+              Scan Again
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setUnknownBarcode(null)}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+      {showScanner && (
+        <BarcodeScanner
+          continuous={true}
+          onScan={handleBarcodeScan}
+          onClose={() => {
+            if (!scanLock.current) {
+              setShowScanner(false);
+            }
+          }}
+        />
+      )}
+
+      {scanLoading && (
+        <div className="sd-pos-scan-loading" role="status">
+          Identifying product and retrieving saved price...
+        </div>
+      )}
       <div className="sd-pos-heading">
         <h2>
           {tr(
@@ -398,7 +836,22 @@ export default function Billing() {
               placeholder="Search product, SKU or barcode..."
               aria-label="Search products"
             />
-            <ScanBarcode size={22} />
+            <button
+              type="button"
+              className="sd-pos-scan-button"
+              title="Scan product barcode"
+              aria-label="Scan product barcode"
+              disabled={
+                saving ||
+                checkoutBlocked ||
+                scanLoading ||
+                showScanner
+              }
+              onClick={() => setShowScanner(true)}
+            >
+              <ScanBarcode size={22} />
+              <span>Scan</span>
+            </button>
           </div>
 
           <h3>Products</h3>
@@ -443,7 +896,11 @@ export default function Billing() {
                       Number(product.stock) <
                       quantityStep(product.unit)
                     }
-                    onClick={() => addProduct(product)}
+                    onClick={() => {
+                      if (!scanLock.current) {
+                        addProduct(product);
+                      }
+                    }}
                   >
                     <Plus size={16} />
                     {Number(product.stock) <

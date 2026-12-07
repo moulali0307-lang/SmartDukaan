@@ -2,9 +2,34 @@ const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 const TOKEN_KEY = "smart-dukaan-token";
+const SESSION_KEY = "smart-dukaan-session-id";
+
+export function getSharedSessionId(): string | null {
+  return localStorage.getItem(SESSION_KEY);
+}
+
+function rotateSharedSession(): void {
+  localStorage.setItem(
+    SESSION_KEY,
+    crypto.randomUUID()
+  );
+}
 
 let refreshPromise: Promise<string> | null = null;
 let sessionVersion = 0;
+
+export function getSessionVersion(): number {
+  return sessionVersion;
+}
+
+function assertSessionVersion(version: number): void {
+  if (version !== sessionVersion) {
+    throw new ApiRequestError(
+      "Account session changed",
+      409
+    );
+  }
+}
 
 export class ApiRequestError extends Error {
   status: number;
@@ -21,14 +46,36 @@ export function getAccessToken(): string | null {
 }
 
 export function saveAccessToken(token: string): void {
+  rotateSharedSession();
   sessionVersion++;
   localStorage.setItem(TOKEN_KEY, token);
 }
 
 export function clearAccessToken(): void {
+  rotateSharedSession();
   sessionVersion++;
   localStorage.removeItem(TOKEN_KEY);
 }
+
+function expireCurrentSession(
+  version: number,
+  sharedSession: string | null
+): void {
+  assertSessionVersion(version);
+
+  if (sharedSession !== getSharedSessionId()) {
+    throw new ApiRequestError(
+      "Account session changed",
+      409
+    );
+  }
+
+  clearAccessToken();
+
+  window.location.replace("/login");
+}
+
+const AUTH_REFRESH_LOCK = "smart-dukaan-auth-refresh";
 
 async function renewAccessToken(): Promise<string> {
   if (refreshPromise) {
@@ -36,22 +83,65 @@ async function renewAccessToken(): Promise<string> {
   }
 
   const version = sessionVersion;
+  const sharedSession = getSharedSessionId();
+  const previousToken = getAccessToken();
 
-  refreshPromise = (async () => {
+  function assertRefreshSession(): void {
+    assertSessionVersion(version);
+
+    if (sharedSession !== getSharedSessionId()) {
+      throw new ApiRequestError(
+        "Account session changed",
+        409
+      );
+    }
+
+    if (!getAccessToken()) {
+      throw new ApiRequestError(
+        "Session ended",
+        401
+      );
+    }
+  }
+
+  async function performRefresh(): Promise<string> {
+    assertRefreshSession();
+
+    const latestToken = getAccessToken();
+
+    if (
+      latestToken &&
+      latestToken !== previousToken
+    ) {
+      return latestToken;
+    }
+
     const response = await fetch(
       `${API_BASE_URL}/api/auth/refresh`,
       {
         method: "POST",
         credentials: "include",
+        cache: "no-store",
         headers: {
           "Content-Type": "application/json",
         },
       }
     );
 
+    assertRefreshSession();
+
     const result = await response.json().catch(() => null);
 
+    assertRefreshSession();
+
     if (!response.ok) {
+      if (response.status === 401) {
+        expireCurrentSession(
+          version,
+          sharedSession
+        );
+      }
+
       throw new ApiRequestError(
         result?.message || "Unable to renew session",
         response.status
@@ -67,21 +157,41 @@ async function renewAccessToken(): Promise<string> {
       );
     }
 
-    if (version !== sessionVersion) {
-      throw new ApiRequestError(
-        "Account session changed",
-        409
-      );
+    assertRefreshSession();
+
+    localStorage.setItem(TOKEN_KEY, token);
+
+    return token;
+  }
+
+  async function coordinatedRefresh(): Promise<string> {
+    if (!navigator.locks) {
+      return performRefresh();
     }
 
-    saveAccessToken(token);
-    return token;
-  })().finally(() => {
-    refreshPromise = null;
-  });
+    return navigator.locks.request(
+      AUTH_REFRESH_LOCK,
+      { mode: "exclusive" },
+      async () => {
+        assertRefreshSession();
+        return performRefresh();
+      }
+    );
+  }
 
-  return refreshPromise;
+  const pending = coordinatedRefresh();
+
+  refreshPromise = pending;
+
+  try {
+    return await pending;
+  } finally {
+    if (refreshPromise === pending) {
+      refreshPromise = null;
+    }
+  }
 }
+
 
 export async function apiRequest<T>(
   endpoint: string,
@@ -101,8 +211,29 @@ export async function apiRequest<T>(
   );
 
   const originalToken = getAccessToken();
+  const requestSessionVersion = sessionVersion;
+  const requestSharedSession = getSharedSessionId();
+
+  function assertRequestSession(): void {
+    if (!isPublic) {
+      assertSessionVersion(requestSessionVersion);
+
+      if (
+        requestSharedSession !== getSharedSessionId()
+      ) {
+        throw new ApiRequestError(
+          "Account changed in another browser tab",
+          409
+        );
+      }
+    }
+
+    options.signal?.throwIfAborted();
+  }
 
   async function send(token: string | null) {
+    assertRequestSession();
+
     const headers = new Headers(options.headers);
 
     if (!headers.has("Content-Type")) {
@@ -122,6 +253,8 @@ export async function apiRequest<T>(
 
   let response = await send(originalToken);
 
+  assertRequestSession();
+
   if (
     response.status === 401 &&
     !isPublic &&
@@ -138,7 +271,11 @@ export async function apiRequest<T>(
         ? currentToken
         : await renewAccessToken();
 
+    assertRequestSession();
+
     response = await send(renewedToken);
+
+    assertRequestSession();
   }
 
   const result = await response.json().catch(() => null);
@@ -149,6 +286,8 @@ export async function apiRequest<T>(
       response.status
     );
   }
+
+  assertRequestSession();
 
   return result as T;
 }

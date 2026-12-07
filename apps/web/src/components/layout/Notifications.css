@@ -134,3 +134,121 @@
 .sd-header-panel:has(.sd-notification-panel) {
   width: min(360px, calc(100vw - 32px));
 }
+.sd-request-notifications {
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #172554;
+}
+
+.sd-request-notifications-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  color: #1d4ed8;
+  font-size: 14px;
+}
+
+.sd-request-count {
+  margin-left: auto;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sd-request-notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.sd-request-notification-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #dbeafe;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.sd-request-notification-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.sd-request-notification-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+
+.sd-request-notification-content strong {
+  font-size: 13px;
+}
+
+.sd-request-notification-content small {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.sd-request-pending {
+  width: fit-content;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.sd-request-notification-empty {
+  font-size: 13px;
+  color: #64748b;
+}
+
+[data-theme="dark"] .sd-request-notifications {
+  background: #172554;
+  border-color: #1e40af;
+  color: #dbeafe;
+}
+
+[data-theme="dark"] .sd-request-notifications-heading {
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .sd-request-notification-item {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .sd-request-notification-icon {
+  background: #1e3a8a;
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .sd-request-notification-content small,
+[data-theme="dark"] .sd-request-notification-empty {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .sd-request-pending {
+  background: #451a03;
+  color: #fcd34d;
+}

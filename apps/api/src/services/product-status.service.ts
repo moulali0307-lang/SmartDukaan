@@ -15,6 +15,7 @@ export async function updateProductStatus(
         id: true,
         name: true,
         stock: true,
+        categoryId: true,
         isActive: true,
       },
     });
@@ -33,7 +34,22 @@ export async function updateProductStatus(
       );
     }
 
-    const result = await tx.product.updateMany({
+    if (isActive && product.categoryId) {
+      const category = await tx.category.findFirst({
+        where: {
+          id: product.categoryId,
+          storeId,
+          isActive: true,
+        },
+        select: { id: true },
+      });
+
+      if (!category) {
+        throw new Error("Invalid or inactive category");
+      }
+    }
+
+const result = await tx.product.updateMany({
       where: {
         id: productId,
         storeId,
@@ -60,8 +76,9 @@ export async function updateProductStatus(
         id: true,
         name: true,
         stock: true,
+        categoryId: true,
         isActive: true,
       },
     });
-  });
+  }, { isolationLevel: "Serializable" });
 }

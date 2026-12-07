@@ -1,4 +1,4 @@
-﻿import { prisma } from "../lib/prisma.js";
+import { prisma } from "../lib/prisma.js";
 import type { CreateProductInput } from "../validators/product.validator.js";
 
 export async function listProducts(
@@ -28,10 +28,27 @@ export async function createProduct(
   storeId: string,
   input: CreateProductInput
 ) {
-  return prisma.product.create({
+  return prisma.$transaction(async (tx) => {
+    if (input.categoryId) {
+      const category = await tx.category.findFirst({
+        where: {
+          id: input.categoryId,
+          storeId,
+          isActive: true,
+        },
+        select: { id: true },
+      });
+
+      if (!category) {
+        throw new Error("Invalid or inactive category");
+      }
+    }
+
+    return tx.product.create({
     data: {
       storeId,
       name: input.name,
+      categoryId: input.categoryId ?? null,
       sku: input.sku ?? null,
       barcode: input.barcode ?? null,
       description: input.description ?? null,
@@ -42,4 +59,5 @@ export async function createProduct(
       unit: input.unit
     }
   });
+  }, { isolationLevel: "Serializable" });
 }

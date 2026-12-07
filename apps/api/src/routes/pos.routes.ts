@@ -172,6 +172,79 @@ router.get(
   }
 );
 
+// Exact barcode lookup for POS.
+router.get(
+  "/barcode",
+  authorize("OWNER", "MANAGER", "CASHIER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.auth) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      const barcode =
+        typeof req.query.barcode === "string"
+          ? req.query.barcode.trim()
+          : "";
+
+      if (!barcode || barcode.length > 100) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid barcode"
+        });
+      }
+
+      const product = await prisma.product.findFirst({
+        where: {
+          storeId: req.auth.storeId,
+          barcode
+        },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          barcode: true,
+          sellingPrice: true,
+          stock: true,
+          unit: true, isActive: true
+        }
+      });
+
+      res.setHeader("Cache-Control", "no-store");
+
+      if (!product) {
+        return res.status(404).json({
+          success: false,
+          code: "BARCODE_NOT_REGISTERED", message: "Barcode not registered in this store."
+        });
+      }
+
+      if (!product.isActive) {
+        return res.status(409).json({
+          success: false,
+          code: "BARCODE_INACTIVE",
+          message: "This product is inactive. Contact the store owner."
+        });
+      }
+
+      return res.json({
+        success: true,
+        data: product
+      });
+    } catch (error) {
+      console.error("POS barcode lookup error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to identify barcode."
+      });
+    }
+  }
+);
+
 export default router;
 
 

@@ -101,7 +101,27 @@ router.post(
         });
       }
 
-      console.error("Product creation error:", error);
+      if (
+        error instanceof Error &&
+        error.message === "Invalid or inactive category"
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: error.message,
+        });
+      }
+
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2034"
+      ) {
+        return res.status(409).json({
+          success: false,
+          message: "Product or category changed. Refresh and try again.",
+        });
+      }
+
+console.error("Product creation error:", error);
 
       return res.status(500).json({
         success: false,
@@ -188,7 +208,27 @@ router.patch(
         });
       }
 
-      console.error("Product update error:", error);
+      if (
+        error instanceof Error &&
+        error.message === "Invalid or inactive category"
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: error.message,
+        });
+      }
+
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2034"
+      ) {
+        return res.status(409).json({
+          success: false,
+          message: "Product or category changed. Refresh and try again.",
+        });
+      }
+
+console.error("Product update error:", error);
 
       return res.status(500).json({
         success: false,
@@ -282,7 +322,27 @@ router.patch(
         });
       }
 
-      console.error("Product status error:", error);
+      if (
+        error instanceof Error &&
+        error.message === "Invalid or inactive category"
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: error.message,
+        });
+      }
+
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2034"
+      ) {
+        return res.status(409).json({
+          success: false,
+          message: "Product or category changed. Refresh and try again.",
+        });
+      }
+
+console.error("Product status error:", error);
 
       return res.status(500).json({
         success: false,
@@ -294,6 +354,7 @@ router.patch(
 
 
 const manageProductsSchema = z.object({
+  category: z.string().trim().min(1).max(100).default("ALL"),
   search: z.string().trim().max(100).optional(),
 
   status: z.enum([
@@ -329,11 +390,24 @@ router.get(
       });
     }
 
-    const { search, status, page, limit } = parsed.data;
+    const { search, status, page, limit, category } = parsed.data;
     const storeId = req.auth.storeId;
 
     try {
-      const baseWhere = {
+      const categoryWhere: Prisma.ProductWhereInput =
+        category === "ALL"
+          ? {}
+          : category === "UNCATEGORIZED"
+            ? { categoryId: null }
+            : {
+                categoryId: category,
+                category: {
+                  is: { storeId },
+                },
+              };
+
+      const baseWhere: Prisma.ProductWhereInput = {
+        ...categoryWhere,
         storeId,
         ...(search ? {
           OR: [
@@ -380,6 +454,14 @@ router.get(
             sku: true,
             barcode: true,
             description: true,
+            categoryId: true,
+            category: {
+              select: {
+                id: true,
+                name: true,
+                isActive: true,
+              },
+            },
             purchasePrice: true,
             sellingPrice: true,
             stock: true,

@@ -1,0 +1,275 @@
+﻿.sd-scanner-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(15, 23, 42, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.sd-scanner-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #ffffff;
+  color: #172033;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
+}
+
+.sd-scanner-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.sd-scanner-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  margin: 0;
+}
+
+.sd-scanner-header p {
+  color: #64748b;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+.sd-scanner-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sd-scanner-preview {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #080d15;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.sd-scanner-preview video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sd-scanner-frame {
+  position: absolute;
+  inset: 25% 10%;
+  border: 3px solid #22c55e;
+  border-radius: 12px;
+  box-shadow: 0 0 0 500px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sd-scanner-frame span {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  height: 2px;
+  background: #4ade80;
+  box-shadow: 0 0 12px #22c55e;
+  animation: sd-scanner-line 2s linear infinite alternate;
+}
+
+@keyframes sd-scanner-line {
+  from { top: 8%; }
+  to { top: 92%; }
+}
+
+.sd-scanner-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.sd-scanner-error {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+.sd-scanner-error button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #dc2626;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.sd-scanner-footer {
+  text-align: center;
+  color: #64748b;
+  font-size: 12px;
+  margin-top: 16px;
+}
+
+[data-theme="dark"] .sd-scanner-modal {
+  background: #172033;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .sd-scanner-header p,
+[data-theme="dark"] .sd-scanner-footer {
+  color: #94a3b8;
+}
+
+@media (max-width: 600px) {
+  .sd-scanner-modal {
+    padding: 16px;
+  }
+
+  .sd-scanner-header h2 {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-scanner-frame span {
+    animation: none;
+    top: 50%;
+  }
+}
+
+.sd-scanner-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.sd-scanner-controls label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sd-scanner-controls select {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #dbe2ea;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #172033;
+  font-size: 14px;
+}
+
+.sd-scanner-controls select:disabled {
+  opacity: 0.6;
+}
+
+[data-theme="dark"] .sd-scanner-controls select {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+
+.sd-scanner-torch {
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sd-scanner-torch[aria-pressed="true"] {
+  background: #facc15;
+  color: #172033;
+  border-color: #eab308;
+}
+
+.sd-scanner-torch:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
+.sd-continuous-controls {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sd-continuous-status {
+  padding: 12px;
+  border-radius: 9px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.sd-last-barcode {
+  font-size: 13px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.sd-continuous-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sd-continuous-actions button {
+  padding: 12px;
+  border: none;
+  border-radius: 9px;
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sd-continuous-actions button:first-child {
+  background: #475569;
+}
+
+.sd-continuous-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sd-continuous-controls small {
+  font-size: 12px;
+  text-align: center;
+  color: #64748b;
+}
+
+[data-theme="dark"] .sd-continuous-status {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+[data-theme="dark"] .sd-continuous-controls small {
+  color: #94a3b8;
+}
+

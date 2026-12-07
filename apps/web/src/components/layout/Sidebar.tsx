@@ -1,4 +1,4 @@
-﻿import { useLanguage } from "../../i18n/language";
+import { useLanguage } from "../../i18n/language";
 
 import {
   LayoutDashboard,
@@ -10,6 +10,8 @@ import {
   Settings,
   Truck,
   Warehouse,
+  ClipboardList,
+  ClipboardCheck,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
@@ -39,7 +41,34 @@ export default function Sidebar({
   shopInitials,
   userInitials,
 }: SidebarProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+
+  const canReviewRequests = userRole === "OWNER";
+
+  const canViewMyRequests = [
+    "OWNER",
+    "MANAGER",
+    "CASHIER"
+  ].includes(userRole);
+
+  const requestLabels = {
+    en: {
+      review: "Product Requests",
+      mine: "My Requests"
+    },
+    te: {
+      review: "\u0c09\u0c24\u0c4d\u0c2a\u0c24\u0c4d\u0c24\u0c3f \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28\u0c32\u0c41",
+      mine: "\u0c28\u0c3e \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28\u0c32\u0c41"
+    },
+    hi: {
+      review: "\u0909\u0924\u094d\u092a\u093e\u0926 \u0905\u0928\u0941\u0930\u094b\u0927",
+      mine: "\u092e\u0947\u0930\u0947 \u0905\u0928\u0941\u0930\u094b\u0927"
+    }
+  };
+
+  const labels =
+    requestLabels[language as keyof typeof requestLabels] ??
+    requestLabels.en;
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -70,6 +99,31 @@ export default function Sidebar({
             </NavLink>
           );
         })}
+
+        {canReviewRequests && (
+          <NavLink
+            to="/product-requests"
+            className={({ isActive }) =>
+              isActive ? "nav-item active" : "nav-item"
+            }
+          >
+            <ClipboardList size={18} />
+            <span>{labels.review}</span>
+          </NavLink>
+        )}
+
+        {canViewMyRequests && (
+          <NavLink
+            to="/my-product-requests"
+            className={({ isActive }) =>
+              isActive ? "nav-item active" : "nav-item"
+            }
+          >
+            <ClipboardCheck size={18} />
+            <span>{labels.mine}</span>
+          </NavLink>
+        )}
+
       </nav>
 
       <div className="sidebar-bottom">

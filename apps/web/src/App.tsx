@@ -1,7 +1,9 @@
+import MyProductRequests from "./pages/MyProductRequests";
+import ProductRequests from "./pages/ProductRequests";
 import Inventory from "./pages/Inventory";
 import Products from "./pages/Products";
 
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -16,7 +18,12 @@ import Billing from "./pages/Billing";
 import Settings from "./pages/Settings";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
-import { getAccessToken, clearAccessToken, apiRequest } from "./services/api";
+import {
+  getAccessToken,
+  clearAccessToken,
+  getSharedSessionId,
+  apiRequest
+} from "./services/api";
 
 import "./App.css";
 
@@ -57,24 +64,107 @@ export default function App() {
     () => Boolean(getAccessToken())
   );
 
-  const handleLogin = () => {
-    setIsAuthenticated(true);
-  };
+  const sessionRef = useRef(getSharedSessionId());
 
-  const handleLogout = async () => {
+  const logoutLock = useRef(false);
+
+  useEffect(() => {
+
+    function synchronizeSession() {
+      const currentSession = getSharedSessionId();
+
+      if (currentSession !== sessionRef.current) {
+        sessionRef.current = currentSession;
+
+        window.location.replace("/login");
+        return;
+      }
+
+      if (!getAccessToken()) {
+        setIsAuthenticated(false);
+      }
+    }
+
+    function handleStorage(event: StorageEvent) {
+      if (
+        event.storageArea === localStorage &&
+        (
+          event.key === "smart-dukaan-session-id" ||
+          event.key === "smart-dukaan-token" ||
+          event.key === null
+        )
+      ) {
+        synchronizeSession();
+      }
+    }
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", synchronizeSession);
+
+    document.addEventListener(
+      "visibilitychange",
+      synchronizeSession
+    );
+
+    synchronizeSession();
+
+    return () => {
+      window.removeEventListener(
+        "storage",
+        handleStorage
+      );
+
+      window.removeEventListener(
+        "focus",
+        synchronizeSession
+      );
+
+      document.removeEventListener(
+        "visibilitychange",
+        synchronizeSession
+      );
+    };
+
+  }, []);
+
+  const handleLogin = useCallback(() => {
+    sessionRef.current = getSharedSessionId();
+    setIsAuthenticated(Boolean(getAccessToken()));
+  }, []);
+
+  const handleLogout = useCallback(async () => {
+    if (logoutLock.current) return;
+
+    logoutLock.current = true;
+
+    const logoutSession = getSharedSessionId();
+
     try {
       await apiRequest("/api/auth/logout", {
         method: "POST",
       });
 
+      if (logoutSession !== getSharedSessionId()) {
+        window.location.replace("/login");
+        return;
+      }
+
       clearAccessToken();
+
+      sessionRef.current = getSharedSessionId();
+
       setIsAuthenticated(false);
+
     } catch {
-      window.alert(
-        "Unable to securely logout. Check your connection and try again."
-      );
+      if (logoutSession === getSharedSessionId()) {
+        window.alert(
+          "Unable to securely logout. Check your connection and try again."
+        );
+      }
+    } finally {
+      logoutLock.current = false;
     }
-  };
+  }, []);
 
   return (
     <BrowserRouter>
@@ -120,6 +210,8 @@ export default function App() {
               path="products"
               element={<Products />}
             />
+          <Route path="product-requests" element={<ProductRequests />} />
+          <Route path="my-product-requests" element={<MyProductRequests />} />
 
             <Route
               path="inventory"

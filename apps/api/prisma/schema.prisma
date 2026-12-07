@@ -22,17 +22,18 @@ enum StoreStatus {
 }
 
 model Store {
-  stockMovements StockMovement[]
-  id             String          @id @default(cuid())
-  name           String
-  slug           String          @unique
-  email          String?
-  phone          String?
-  address        String?
-  gstin          String?
-  country        String          @default("India")
-  currency       String          @default("INR")
-  status         StoreStatus     @default(ACTIVE)
+  productRegistrationRequests ProductRegistrationRequest[]
+  stockMovements              StockMovement[]
+  id                          String                       @id @default(cuid())
+  name                        String
+  slug                        String                       @unique
+  email                       String?
+  phone                       String?
+  address                     String?
+  gstin                       String?
+  country                     String                       @default("India")
+  currency                    String                       @default("INR")
+  status                      StoreStatus                  @default(ACTIVE)
 
   users      User[]
   settings   StoreSetting?
@@ -48,15 +49,17 @@ model Store {
 }
 
 model User {
-  refreshSessions RefreshSession[]
-  stockMovements  StockMovement[]
-  id              String           @id @default(cuid())
-  storeId         String
-  name            String
-  email           String
-  passwordHash    String
-  role            UserRole         @default(STAFF)
-  isActive        Boolean          @default(true)
+  requestedProducts ProductRegistrationRequest[] @relation("ProductRequestedBy")
+  reviewedProducts  ProductRegistrationRequest[] @relation("ProductReviewedBy")
+  refreshSessions   RefreshSession[]
+  stockMovements    StockMovement[]
+  id                String                       @id @default(cuid())
+  storeId           String
+  name              String
+  email             String
+  passwordHash      String
+  role              UserRole                     @default(STAFF)
+  isActive          Boolean                      @default(true)
 
   store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
 
@@ -132,20 +135,21 @@ model Category {
 }
 
 model Product {
-  stockMovements StockMovement[]
-  id             String          @id @default(cuid())
-  storeId        String
-  categoryId     String?
-  name           String
-  sku            String?
-  barcode        String?
-  description    String?
-  purchasePrice  Decimal         @default(0) @db.Decimal(12, 2)
-  sellingPrice   Decimal         @default(0) @db.Decimal(12, 2)
-  stock          Decimal         @default(0) @db.Decimal(12, 3)
-  minStock       Decimal         @default(0) @db.Decimal(12, 3)
-  unit           String          @default("pcs")
-  isActive       Boolean         @default(true)
+  registrationRequests ProductRegistrationRequest[]
+  stockMovements       StockMovement[]
+  id                   String                       @id @default(cuid())
+  storeId              String
+  categoryId           String?
+  name                 String
+  sku                  String?
+  barcode              String?
+  description          String?
+  purchasePrice        Decimal                      @default(0) @db.Decimal(12, 2)
+  sellingPrice         Decimal                      @default(0) @db.Decimal(12, 2)
+  stock                Decimal                      @default(0) @db.Decimal(12, 3)
+  minStock             Decimal                      @default(0) @db.Decimal(12, 3)
+  unit                 String                       @default("pcs")
+  isActive             Boolean                      @default(true)
 
   store    Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
   category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -301,4 +305,41 @@ model RefreshSession {
 
   @@index([userId, expiresAt])
   @@index([expiresAt])
+}
+
+enum ProductRegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model ProductRegistrationRequest {
+  id            String  @id @default(cuid())
+  storeId       String
+  requestedById String
+  reviewedById  String?
+  productId     String?
+
+  barcode       String  @db.VarChar(100)
+  suggestedName String? @db.VarChar(150)
+  notes         String? @db.VarChar(500)
+
+  status          ProductRegistrationStatus @default(PENDING)
+  rejectionReason String?                   @db.VarChar(500)
+  reviewedAt      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  requestedBy User @relation("ProductRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+
+  reviewedBy User? @relation("ProductReviewedBy", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  product Product? @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([storeId, status, createdAt])
+  @@index([storeId, barcode])
+  @@index([requestedById, createdAt])
 }

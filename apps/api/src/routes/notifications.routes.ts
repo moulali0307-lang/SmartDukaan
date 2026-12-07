@@ -102,4 +102,100 @@ router.get(
   }
 );
 
+
+// OWNER: PENDING PRODUCT REGISTRATION NOTIFICATIONS
+router.get(
+  "/product-requests",
+  authorize("OWNER"),
+  async (req: AuthenticatedRequest, res) => {
+
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required"
+      });
+    }
+
+    try {
+      const storeId = req.auth.storeId;
+
+      const where = {
+        storeId,
+        status: "PENDING" as const
+      };
+
+      const [total, requests] = await prisma.$transaction(
+        [
+          prisma.productRegistrationRequest.count({
+            where
+          }),
+
+          prisma.productRegistrationRequest.findMany({
+            where,
+            select: {
+              id: true,
+              barcode: true,
+              suggestedName: true,
+              notes: true,
+              status: true,
+              createdAt: true,
+              requestedBy: {
+                select: {
+                  id: true,
+                  name: true,
+                  role: true
+                }
+              }
+            },
+            orderBy: [
+              { createdAt: "desc" },
+              { id: "desc" }
+            ],
+            take: 20
+          })
+        ],
+        {
+          isolationLevel: "RepeatableRead"
+        }
+      );
+
+      const notifications = requests.map(request => ({
+        id: request.id,
+        type: "PRODUCT_REGISTRATION_REQUEST",
+        title: "New Product Registration Request",
+        barcode: request.barcode,
+        productName:
+          request.suggestedName || "Unknown product",
+        notes: request.notes,
+        status: request.status,
+        requestedBy: request.requestedBy,
+        createdAt: request.createdAt
+      }));
+
+      return res.json({
+        success: true,
+        data: {
+          total,
+          pending: total,
+          notifications,
+          hasMore: total > notifications.length
+        }
+      });
+
+    } catch (error) {
+      console.error(
+        "Product request notifications error:",
+        error
+      );
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to load product request notifications."
+      });
+    }
+  }
+);
+
 export default router;

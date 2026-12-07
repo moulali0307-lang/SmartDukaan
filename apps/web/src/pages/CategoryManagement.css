@@ -1,0 +1,242 @@
+.sd-category-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  background: rgba(15,23,42,.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.sd-category-modal {
+  width: min(100%,1000px);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--sd-surface,#fff);
+  color: inherit;
+  border-radius: 18px;
+  padding: 26px;
+  box-shadow: 0 20px 70px rgba(0,0,0,.2);
+}
+
+[data-theme="dark"] .sd-category-modal {
+  background: var(--sd-surface,#17212f);
+}
+
+.sd-category-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.sd-category-header h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.sd-category-header p {
+  opacity: .7;
+  margin: 8px 0;
+}
+
+.sd-category-header button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+}
+
+.sd-category-summary {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.sd-category-summary > div {
+  padding: 20px;
+  border-radius: 14px;
+  color: #fff;
+  font-size: 14px;
+}
+
+.sd-category-summary strong {
+  display: block;
+  font-size: 30px;
+  margin-top: 10px;
+}
+
+.sd-category-summary .total {
+  background: #2563eb;
+}
+
+.sd-category-summary .active {
+  background: #059669;
+}
+
+.sd-category-summary .inactive {
+  background: #64748b;
+}
+
+.sd-category-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.sd-category-search {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--sd-border,#dbe2ea);
+  border-radius: 9px;
+}
+
+.sd-category-search input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: inherit;
+}
+
+.sd-category-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.sd-category-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--sd-border,#dbe2ea);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+
+.sd-category-card h3,
+.sd-category-card p {
+  margin: 0;
+}
+
+.sd-category-card p {
+  font-size: 13px;
+  opacity: .7;
+}
+
+.sd-category-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.sd-category-active,
+.sd-category-inactive {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.sd-category-active {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.sd-category-inactive {
+  color: #475569;
+  background: #e2e8f0;
+}
+
+.sd-category-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sd-category-card button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border: 1px solid var(--sd-border,#dbe2ea);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sd-category-modal button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.sd-category-form {
+  padding: 20px;
+  border: 1px solid var(--sd-border,#dbe2ea);
+  border-radius: 12px;
+  margin-bottom: 22px;
+}
+
+.sd-category-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0;
+  font-size: 13px;
+}
+
+.sd-category-form input,
+.sd-category-form textarea {
+  padding: 12px;
+  border: 1px solid var(--sd-border,#dbe2ea);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.sd-category-form textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.sd-category-empty {
+  text-align: center;
+  padding: 40px 20px;
+  opacity: .7;
+}
+
+@media(max-width:800px) {
+  .sd-category-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+
+@media(max-width:550px) {
+  .sd-category-grid,
+  .sd-category-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .sd-category-modal {
+    padding: 16px;
+  }
+}

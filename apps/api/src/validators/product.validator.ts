@@ -1,6 +1,7 @@
-﻿import { z } from "zod";
+import { z } from "zod";
 
 export const createProductSchema = z.object({
+  categoryId: z.string().trim().min(1).max(100).nullable().optional(),
   name: z.string().trim().min(2).max(150),
   sku: z.string().trim().min(1).max(100).nullable().optional(),
   barcode: z.string().trim().min(1).max(100).nullable().optional(),
