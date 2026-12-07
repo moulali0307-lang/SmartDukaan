@@ -2,6 +2,7 @@
 import { z } from "zod";
 
 export const createSaleSchema = z.object({
+  requestId: z.string().uuid().optional(),
   customerId: z.string().trim().min(1).nullable().optional(),
 
   items: z.array(

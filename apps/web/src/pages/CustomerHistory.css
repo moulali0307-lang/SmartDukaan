@@ -1,0 +1,61 @@
+﻿.sd-ch-panel {
+  background: var(--card-bg, #ffffff);
+  color: var(--text-primary, #172033);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.sd-ch-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.sd-ch-header h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+}
+
+.sd-ch-header button {
+  background: #f1f5f9;
+  color: #334155;
+  border: 0;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.sd-ch-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.sd-ch-stats article {
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.sd-ch-stats span {
+  display: block;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.sd-ch-stats strong {
+  display: block;
+  font-size: 26px;
+  color: #16a34a;
+  margin-top: 10px;
+}
+
+@media (max-width: 768px) {
+  .sd-ch-stats {
+    grid-template-columns: 1fr;
+  }
+}

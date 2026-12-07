@@ -17,6 +17,7 @@ import {
 import {
   createSale,
   searchProducts,
+  CheckoutConflictError,
 } from "../services/pos.service.js";
 
 const router = Router();
@@ -65,6 +66,15 @@ router.post(
   authorize("OWNER", "MANAGER", "CASHIER"),
   async (req: AuthenticatedRequest, res: Response) => {
     try {
+      res.setHeader("Cache-Control", "no-store");
+
+      if (!req.auth) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+      }
+
       const parsed = createSaleSchema.safeParse(req.body);
 
       if (!parsed.success) {
@@ -87,6 +97,14 @@ router.post(
         data: sale,
       });
     } catch (error) {
+      if (error instanceof CheckoutConflictError) {
+        return res.status(409).json({
+          success: false,
+          code: "CHECKOUT_REQUEST_CONFLICT",
+          message: error.message,
+        });
+      }
+
       console.error("POS sale creation error:", error);
 
       const message =
@@ -113,7 +131,8 @@ router.post(
 
       return res.status(500).json({
         success: false,
-        message: "Unable to complete sale",
+        code: "CHECKOUT_RESULT_UNCERTAIN",
+        message: "Unable to confirm sale result. Verify the invoice or retry using the same request ID.",
       });
     }
   }

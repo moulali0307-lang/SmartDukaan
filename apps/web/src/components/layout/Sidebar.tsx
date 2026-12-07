@@ -28,6 +28,7 @@ const menuItems = [
   { name: "billing" as const, path: "/billing", icon: ShoppingCart },
   { name: "products" as const, path: "/products", icon: Package },
   { name: "inventory" as const, path: "/inventory", icon: Warehouse },
+  { name: "customers" as const, path: "/udhaar", icon: Users },
   { name: "customers" as const, path: "/customers", icon: Users },
   { name: "suppliers" as const, path: "/suppliers", icon: Truck },
   { name: "transactions" as const, path: "/transactions", icon: Receipt },

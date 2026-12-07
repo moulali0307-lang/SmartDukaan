@@ -1,3 +1,5 @@
+import Udhaar from "./pages/Udhaar";
+import Customers from "./pages/Customers";
 import MyProductRequests from "./pages/MyProductRequests";
 import ProductRequests from "./pages/ProductRequests";
 import Inventory from "./pages/Inventory";
@@ -218,10 +220,8 @@ export default function App() {
               element={<Inventory />}
             />
 
-            <Route
-              path="customers"
-              element={<PlaceholderPage title="Customer Management" />}
-            />
+            <Route path="/customers" element={<Customers />} />
+          <Route path="/udhaar" element={<Udhaar />} />
 
             <Route
               path="suppliers"
@@ -250,5 +250,6 @@ export default function App() {
     </BrowserRouter>
   );
 }
+
 
 

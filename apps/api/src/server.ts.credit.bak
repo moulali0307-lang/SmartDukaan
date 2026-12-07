@@ -1,0 +1,57 @@
+﻿import productImportRoutes from "./routes/product-import.routes.js";
+import barcodeRoutes from "./routes/barcode.routes.js";
+import productRequestRoutes from "./routes/product-request.routes.js";
+import categoryRoutes from "./routes/category.routes.js";
+import notificationsRoutes from "./routes/notifications.routes.js";
+import inventoryRoutes from "./routes/inventory.routes.js";
+import productRoutes from "./routes/product.routes.js";
+
+import "dotenv/config";
+
+import app from "./app.js";
+import healthRoutes from "./routes/health.routes.js";
+import authRoutes from "./routes/auth.routes.js";
+import settingsRoutes from "./routes/settings.routes.js";
+import { prisma } from "./lib/prisma.js";
+import posRoutes from "./routes/pos.routes.js";
+import dashboardRoutes from "./routes/dashboard.routes.js";
+import customerRoutes from "./routes/customer.routes.js";
+
+const PORT = Number(process.env.PORT) || 4000;
+
+app.use("/api/health", healthRoutes);
+app.use("/api/product-import", productImportRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/settings", settingsRoutes);
+app.use("/api/pos", posRoutes);
+app.use("/api/dashboard", dashboardRoutes);
+
+app.use("/api/products", productRoutes);
+
+app.use("/api/inventory", inventoryRoutes);
+
+app.use("/api/notifications", notificationsRoutes);
+
+app.use("/api/categories", categoryRoutes);
+app.use("/api/product-requests", productRequestRoutes);
+
+app.use("/api/barcodes", barcodeRoutes);
+app.use("/api/customers", customerRoutes);
+
+const server = app.listen(PORT, () => {
+  console.log(`Smart Dukaan API running at http://localhost:${PORT}`);
+});
+
+async function shutdown() {
+  console.log("Shutting down Smart Dukaan API...");
+
+  server.close(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+}
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
+
+

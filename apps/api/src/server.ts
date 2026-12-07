@@ -1,3 +1,4 @@
+import creditRoutes from "./routes/credit.routes.js";
 import productImportRoutes from "./routes/product-import.routes.js";
 import barcodeRoutes from "./routes/barcode.routes.js";
 import productRequestRoutes from "./routes/product-request.routes.js";
@@ -15,6 +16,7 @@ import settingsRoutes from "./routes/settings.routes.js";
 import { prisma } from "./lib/prisma.js";
 import posRoutes from "./routes/pos.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
+import customerRoutes from "./routes/customer.routes.js";
 
 const PORT = Number(process.env.PORT) || 4000;
 
@@ -35,6 +37,9 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/product-requests", productRequestRoutes);
 
 app.use("/api/barcodes", barcodeRoutes);
+app.use("/api/customers", customerRoutes);
+
+app.use("/api/credit", creditRoutes);
 
 const server = app.listen(PORT, () => {
   console.log(`Smart Dukaan API running at http://localhost:${PORT}`);
@@ -51,4 +56,5 @@ async function shutdown() {
 
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
+
 

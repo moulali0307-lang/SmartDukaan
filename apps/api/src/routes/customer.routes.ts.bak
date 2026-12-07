@@ -1,0 +1,115 @@
+﻿import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../lib/prisma.js";
+import {
+  authenticate,
+  type AuthenticatedRequest
+} from "../middleware/auth.middleware.js";
+
+const router = Router();
+
+const customerSchema = z.object({
+  name: z.string().trim().min(2).max(150),
+  phone: z.string().trim().max(20).optional(),
+  email: z.union([
+    z.string().email(),
+    z.literal("")
+  ]).optional(),
+  address: z.string().trim().max(500).optional(),
+  notes: z.string().trim().max(1000).optional()
+});
+
+router.use(authenticate);
+
+// LIST CUSTOMERS
+router.get("/", async (req: AuthenticatedRequest, res) => {
+  try {
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required"
+      });
+    }
+
+    const q = String(req.query.q || "").trim().slice(0, 150);
+
+    const customers = await prisma.customer.findMany({
+      where: {
+        storeId: req.auth.storeId,
+        isActive: true,
+        ...(q ? {
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { phone: { contains: q } }
+          ]
+        } : {})
+      },
+      orderBy: { createdAt: "desc" },
+      take: 100
+    });
+
+    return res.json({
+      success: true,
+      data: customers
+    });
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load customers"
+    });
+  }
+});
+
+// CREATE CUSTOMER
+router.post("/", async (req: AuthenticatedRequest, res) => {
+  try {
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required"
+      });
+    }
+
+    if (!["OWNER", "MANAGER", "CASHIER"].includes(req.auth.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "Permission denied"
+      });
+    }
+
+    const parsed = customerSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid customer information",
+        errors: parsed.error.issues
+      });
+    }
+
+    const customer = await prisma.customer.create({
+      data: {
+        name: parsed.data.name,
+        phone: parsed.data.phone || null,
+        email: parsed.data.email || null,
+        address: parsed.data.address || null,
+        notes: parsed.data.notes || null,
+        storeId: req.auth.storeId
+      }
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Customer created successfully",
+      data: customer
+    });
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: "Unable to create customer"
+    });
+  }
+});
+
+export default router;
+

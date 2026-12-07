@@ -1,0 +1,254 @@
+import MyProductRequests from "./pages/MyProductRequests";
+import ProductRequests from "./pages/ProductRequests";
+import Inventory from "./pages/Inventory";
+import Products from "./pages/Products";
+
+import { useState, useEffect, useRef, useCallback } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+} from "react-router-dom";
+
+import DashboardLayout from "./components/layout/DashboardLayout";
+import Dashboard from "./pages/Dashboard";
+import Billing from "./pages/Billing";
+import Settings from "./pages/Settings";
+import Login from "./pages/auth/Login";
+import Register from "./pages/auth/Register";
+import {
+  getAccessToken,
+  clearAccessToken,
+  getSharedSessionId,
+  apiRequest
+} from "./services/api";
+
+import "./App.css";
+
+function PlaceholderPage({ title }: { title: string }) {
+  return (
+    <section className="panel" style={{ marginTop: 24 }}>
+      <h3>{title}</h3>
+      <p style={{ color: "#89958e", marginTop: 10 }}>
+        This module is under development.
+      </p>
+    </section>
+  );
+}
+
+function NotFound() {
+  return (
+    <section className="panel" style={{ marginTop: 24 }}>
+      <h2>404 - Page Not Found</h2>
+      <p>The page you are looking for does not exist.</p>
+    </section>
+  );
+}
+
+function ProtectedRoutes({
+  isAuthenticated,
+}: {
+  isAuthenticated: boolean;
+}) {
+  return isAuthenticated ? (
+    <Outlet />
+  ) : (
+    <Navigate to="/login" replace />
+  );
+}
+
+export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => Boolean(getAccessToken())
+  );
+
+  const sessionRef = useRef(getSharedSessionId());
+
+  const logoutLock = useRef(false);
+
+  useEffect(() => {
+
+    function synchronizeSession() {
+      const currentSession = getSharedSessionId();
+
+      if (currentSession !== sessionRef.current) {
+        sessionRef.current = currentSession;
+
+        window.location.replace("/login");
+        return;
+      }
+
+      if (!getAccessToken()) {
+        setIsAuthenticated(false);
+      }
+    }
+
+    function handleStorage(event: StorageEvent) {
+      if (
+        event.storageArea === localStorage &&
+        (
+          event.key === "smart-dukaan-session-id" ||
+          event.key === "smart-dukaan-token" ||
+          event.key === null
+        )
+      ) {
+        synchronizeSession();
+      }
+    }
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", synchronizeSession);
+
+    document.addEventListener(
+      "visibilitychange",
+      synchronizeSession
+    );
+
+    synchronizeSession();
+
+    return () => {
+      window.removeEventListener(
+        "storage",
+        handleStorage
+      );
+
+      window.removeEventListener(
+        "focus",
+        synchronizeSession
+      );
+
+      document.removeEventListener(
+        "visibilitychange",
+        synchronizeSession
+      );
+    };
+
+  }, []);
+
+  const handleLogin = useCallback(() => {
+    sessionRef.current = getSharedSessionId();
+    setIsAuthenticated(Boolean(getAccessToken()));
+  }, []);
+
+  const handleLogout = useCallback(async () => {
+    if (logoutLock.current) return;
+
+    logoutLock.current = true;
+
+    const logoutSession = getSharedSessionId();
+
+    try {
+      await apiRequest("/api/auth/logout", {
+        method: "POST",
+      });
+
+      if (logoutSession !== getSharedSessionId()) {
+        window.location.replace("/login");
+        return;
+      }
+
+      clearAccessToken();
+
+      sessionRef.current = getSharedSessionId();
+
+      setIsAuthenticated(false);
+
+    } catch {
+      if (logoutSession === getSharedSessionId()) {
+        window.alert(
+          "Unable to securely logout. Check your connection and try again."
+        );
+      }
+    } finally {
+      logoutLock.current = false;
+    }
+  }, []);
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            isAuthenticated ? (
+              <Navigate to="/" replace />
+            ) : (
+              <Login onLogin={handleLogin} />
+            )
+          }
+        />
+
+        <Route
+          path="/register"
+          element={
+            isAuthenticated ? (
+              <Navigate to="/" replace />
+            ) : (
+              <Register onLogin={handleLogin} />
+            )
+          }
+        />
+
+        <Route
+          element={
+            <ProtectedRoutes isAuthenticated={isAuthenticated} />
+          }
+        >
+          <Route
+            element={<DashboardLayout onLogout={handleLogout} />}
+          >
+            <Route index element={<Dashboard />} />
+
+            <Route
+              path="billing"
+              element={<Billing />}
+            />
+
+            <Route
+              path="products"
+              element={<Products />}
+            />
+          <Route path="product-requests" element={<ProductRequests />} />
+          <Route path="my-product-requests" element={<MyProductRequests />} />
+
+            <Route
+              path="inventory"
+              element={<Inventory />}
+            />
+
+            <Route
+              path="customers"
+              element={<PlaceholderPage title="Customer Management" />}
+            />
+
+            <Route
+              path="suppliers"
+              element={<PlaceholderPage title="Supplier Management" />}
+            />
+
+            <Route
+              path="transactions"
+              element={<PlaceholderPage title="Transactions" />}
+            />
+
+            <Route
+              path="reports"
+              element={<PlaceholderPage title="Reports & Analytics" />}
+            />
+
+            <Route
+              path="settings"
+              element={<Settings />}
+            />
+          </Route>
+        </Route>
+
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+

@@ -1,7 +1,16 @@
-
 import { Prisma } from "../generated/prisma/index.js";
 import { prisma } from "../lib/prisma.js";
 import type { CreateSaleInput } from "../validators/pos.validator.js";
+import { createCheckoutHash } from "./pos-idempotency.service.js";
+
+export class CheckoutConflictError extends Error {
+  readonly status = 409;
+
+  constructor(message: string) {
+    super(message);
+    this.name = "CheckoutConflictError";
+  }
+}
 
 export async function searchProducts(
   storeId: string,
@@ -40,7 +49,49 @@ export async function createSale(
   userId: string,
   input: CreateSaleInput
 ) {
-  return prisma.$transaction(async (tx) => {
+  const requestId = input.requestId ?? null;
+  const requestHash = requestId
+    ? createCheckoutHash(input)
+    : null;
+
+  function verifyReplay<
+    T extends {
+      userId: string;
+      requestHash: string | null;
+    }
+  >(sale: T): T {
+    if (
+      sale.userId !== userId ||
+      sale.requestHash !== requestHash
+    ) {
+      throw new CheckoutConflictError(
+        "Checkout request ID is already used."
+      );
+    }
+
+    return sale;
+  }
+
+  try {
+    return await prisma.$transaction(async (tx) => {
+      if (requestId) {
+        const previous = await tx.sale.findUnique({
+          where: {
+            storeId_requestId: {
+              storeId,
+              requestId,
+            },
+          },
+          include: {
+            items: true,
+            payments: true,
+          },
+        });
+
+        if (previous) {
+          return verifyReplay(previous);
+        }
+      }
     // Combine repeated products in the cart.
     const quantities = new Map<string, Prisma.Decimal>();
 
@@ -246,6 +297,8 @@ export async function createSale(
         storeId,
         userId,
         customerId: input.customerId ?? null,
+        requestId,
+        requestHash,
         invoiceNumber,
         customerName: customer?.name ?? null,
         customerPhone: customer?.phone ?? null,
@@ -274,6 +327,27 @@ export async function createSale(
         payments: true,
       },
     });
-  });
-}
+    });
+  } catch (error) {
+    if (requestId) {
+      const previous = await prisma.sale.findUnique({
+        where: {
+          storeId_requestId: {
+            storeId,
+            requestId,
+          },
+        },
+        include: {
+          items: true,
+          payments: true,
+        },
+      });
 
+      if (previous) {
+        return verifyReplay(previous);
+      }
+    }
+
+    throw error;
+  }
+}
