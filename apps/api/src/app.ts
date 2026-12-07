@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -19,8 +18,6 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: "1mb" }));
-
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -33,6 +30,62 @@ app.use(
     },
   })
 );
+
+const standardJsonParser = express.json({
+  limit: "1mb",
+});
+
+const importJsonParser = express.json({
+  limit: "5mb",
+  inflate: false,
+});
+
+app.use((req, res, next) => {
+  const isBulkImport =
+    req.method === "POST" &&
+    /^\/api\/product-import\/create\/?$/i.test(req.path);
+
+  if (isBulkImport) {
+    return importJsonParser(req, res, next);
+  }
+
+  return standardJsonParser(req, res, next);
+});
+
+const jsonErrorHandler: express.ErrorRequestHandler = (
+  error,
+  _req,
+  res,
+  next
+) => {
+  if (error?.type === "entity.too.large") {
+    res.status(413).json({
+      success: false,
+      message: "Request body exceeds the allowed size.",
+    });
+    return;
+  }
+
+  if (error?.type === "entity.parse.failed") {
+    res.status(400).json({
+      success: false,
+      message: "Invalid JSON request body.",
+    });
+    return;
+  }
+
+  if (error?.type === "encoding.unsupported") {
+    res.status(415).json({
+      success: false,
+      message: "Unsupported request encoding.",
+    });
+    return;
+  }
+
+  next(error);
+};
+
+app.use(jsonErrorHandler);
 
 app.get("/", (_req, res) => {
   res.json({

@@ -1,0 +1,150 @@
+.sd-barcode-print-dialog {
+  width: min(540px, calc(100% - 32px));
+  max-height: 90dvh;
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #172033;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px #00000030;
+}
+
+.sd-barcode-print-dialog::backdrop {
+  background: #0f172a99;
+}
+
+.sd-print-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.sd-print-header h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.sd-print-header p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.sd-print-settings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.sd-print-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sd-print-settings select,
+.sd-print-settings input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+}
+
+.sd-print-preview {
+  display: flex;
+  justify-content: center;
+  padding: 24px 10px;
+  margin-top: 20px;
+  background: #f1f5f9;
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.sd-print-summary {
+  font-size: 13px;
+  text-align: center;
+}
+
+.sd-print-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.sd-print-header button,
+.sd-print-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sd-print-actions .sd-print-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.sd-print-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+[data-theme="dark"] .sd-barcode-print-dialog {
+  background: #111827;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .sd-print-preview {
+  background: #1e293b;
+}
+
+[data-theme="dark"] .sd-print-header p {
+  color: #94a3b8;
+}
+
+@media (max-width: 480px) {
+  .sd-print-settings {
+    grid-template-columns: 1fr;
+  }
+
+  .sd-barcode-print-dialog {
+    padding: 16px;
+  }
+}
+
+.sd-print-sheet-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  margin-top: 14px;
+  background: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+[data-theme="dark"] .sd-print-sheet-info {
+  background: #172554;
+  color: #bfdbfe;
+  border-color: #1e40af;
+}

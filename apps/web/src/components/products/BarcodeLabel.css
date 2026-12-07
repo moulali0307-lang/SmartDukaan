@@ -1,0 +1,59 @@
+.sd-barcode-label {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 70mm;
+  min-height: 35mm;
+  padding: 2mm;
+  background: #ffffff;
+  color: #000000;
+  border: 1px dashed #cbd5e1;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  break-inside: avoid;
+}
+
+.sd-label-shop {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.sd-label-product {
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sd-barcode-label svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.sd-label-price {
+  font-size: 16px;
+  font-weight: 800;
+  color: #000000;
+}
+
+.sd-barcode-label p {
+  color: #dc2626;
+  font-size: 11px;
+}
+
+@media print {
+  .sd-barcode-label {
+    border: none;
+    box-shadow: none;
+    background: #ffffff !important;
+    color: #000000 !important;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

@@ -530,4 +530,105 @@ router.get(
   }
 );
 
+router.get(
+  "/export",
+  authorize("OWNER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    if (Object.keys(req.query).length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Export filters are not supported.",
+      });
+    }
+
+    try {
+      const storeId = req.auth.storeId;
+      const MAX_EXPORT_PRODUCTS = 10000;
+
+      const products = await prisma.product.findMany({
+        where: { storeId },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          barcode: true,
+          description: true,
+          purchasePrice: true,
+          sellingPrice: true,
+          stock: true,
+          minStock: true,
+          unit: true,
+          isActive: true,
+          categoryId: true,
+          category: {
+            select: {
+              name: true,
+              storeId: true,
+            },
+          },
+        },
+        orderBy: [
+          { name: "asc" },
+          { id: "asc" },
+        ],
+        take: MAX_EXPORT_PRODUCTS + 1,
+      });
+
+      if (products.length > MAX_EXPORT_PRODUCTS) {
+        return res.status(422).json({
+          success: false,
+          message: "Export exceeds the 10000 product limit.",
+        });
+      }
+
+      if (products.some(product =>
+        product.categoryId &&
+        product.category?.storeId !== storeId
+      )) {
+        return res.status(409).json({
+          success: false,
+          message: "Product category data requires review.",
+        });
+      }
+
+      const data = products.map(product => ({
+        id: product.id,
+        name: product.name,
+        category: product.category?.name ?? "",
+        sku: product.sku ?? "",
+        barcode: product.barcode ?? "",
+        description: product.description ?? "",
+        purchasePrice: product.purchasePrice.toString(),
+        sellingPrice: product.sellingPrice.toString(),
+        stock: product.stock.toString(),
+        minStock: product.minStock.toString(),
+        unit: product.unit,
+        isActive: product.isActive,
+      }));
+
+      return res.json({
+        success: true,
+        data,
+        total: data.length,
+      });
+    } catch (error) {
+      console.error("Product export error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to export products.",
+      });
+    }
+  }
+);
+
 export default router;

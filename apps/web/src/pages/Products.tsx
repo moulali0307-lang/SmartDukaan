@@ -1,3 +1,8 @@
+import ProductExcelExportButton from "../components/products/ProductExcelExportButton";
+import ProductExcelImportDialog from "../components/products/ProductExcelImportDialog";
+import { Upload } from "lucide-react";
+import ProductExcelTemplateButton from "../components/products/ProductExcelTemplateButton";
+import BarcodePrintDialog from "../components/products/BarcodePrintDialog";
 import BarcodePreview from "../components/products/BarcodePreview";
 import GenerateBarcodeButton from "../components/products/GenerateBarcodeButton";
 import { useOutletContext } from "react-router-dom";
@@ -58,9 +63,11 @@ const initialForm = {
 };
 
 export default function Products() {
-  const { userRole } = useOutletContext<{ userRole: string }>();
+  const { userRole, storeName } = useOutletContext<{ userRole: string; storeName?: string }>();
   const [products, setProducts] = useState<Product[]>([]);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [printingProduct, setPrintingProduct] = useState<Product | null>(null);
+  const [showExcelImport, setShowExcelImport] = useState(false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -244,6 +251,47 @@ export default function Products() {
         </div>
 
         <div className="sd-products-heading-actions">
+          {userRole === "OWNER" && (
+            <ProductExcelExportButton
+              disabled={
+                showForm ||
+                showCategories ||
+                saving ||
+                editingProduct !== null ||
+                printingProduct !== null ||
+                showExcelImport
+              }
+            />
+          )}
+          {userRole === "OWNER" && (
+            <button
+              type="button"
+              className="sd-excel-import-button"
+              disabled={
+                showForm ||
+                showCategories ||
+                saving ||
+                editingProduct !== null ||
+                printingProduct !== null ||
+                showExcelImport
+              }
+              onClick={() => setShowExcelImport(true)}
+            >
+              <Upload size={17} />
+              Import Excel
+            </button>
+          )}
+          {userRole === "OWNER" && (
+            <ProductExcelTemplateButton
+              disabled={
+                showForm ||
+                showCategories ||
+                saving ||
+                editingProduct !== null ||
+                printingProduct !== null
+              }
+            />
+          )}
   <button
     type="button"
     className="sd-manage-categories-btn"
@@ -413,6 +461,23 @@ export default function Products() {
   >
     Edit
   </button>
+{userRole === "OWNER" && product.barcode && product.isActive && (
+  <button
+    type="button"
+    className="sd-product-print-btn"
+    disabled={
+      showForm ||
+      showCategories ||
+      saving ||
+      editingProduct !== null ||
+      printingProduct !== null
+    }
+    onClick={() => setPrintingProduct(product)}
+  >
+    Print Barcode
+  </button>
+)}
+
 {!showForm && !showCategories && !editingProduct && <ProductStatusButton
   key={`${product.id}-${product.isActive}-${refresh}`}
   product={product}
@@ -454,6 +519,23 @@ export default function Products() {
           </div>
         )}
       </div>
+
+      {showExcelImport && userRole === "OWNER" && (
+        <ProductExcelImportDialog
+          onClose={() => setShowExcelImport(false)}
+        />
+      )}
+
+      {printingProduct && printingProduct.barcode && userRole === "OWNER" && (
+  <BarcodePrintDialog
+    key={printingProduct.id}
+    shopName={storeName || "Smart Dukaan"}
+    productName={printingProduct.name}
+    barcode={printingProduct.barcode}
+    sellingPrice={printingProduct.sellingPrice}
+    onClose={() => setPrintingProduct(null)}
+  />
+)}
 
       {editingProduct && (
   <ProductEditForm

@@ -22,6 +22,7 @@ enum StoreStatus {
 }
 
 model Store {
+  productImportBatches ProductImportBatch[]
   productRegistrationRequests ProductRegistrationRequest[]
   stockMovements              StockMovement[]
   id                          String                       @id @default(cuid())
@@ -49,6 +50,7 @@ model Store {
 }
 
 model User {
+  productImportBatches ProductImportBatch[]
   requestedProducts ProductRegistrationRequest[] @relation("ProductRequestedBy")
   reviewedProducts  ProductRegistrationRequest[] @relation("ProductReviewedBy")
   refreshSessions   RefreshSession[]
@@ -342,4 +344,23 @@ model ProductRegistrationRequest {
   @@index([storeId, status, createdAt])
   @@index([storeId, barcode])
   @@index([requestedById, createdAt])
+}
+
+model ProductImportBatch {
+  id           String   @id @default(cuid())
+  storeId      String
+  userId       String
+  requestId    String   @db.Uuid
+  payloadHash  String   @db.VarChar(64)
+  productCount Int
+  result       Json
+  createdAt    DateTime @default(now())
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([storeId, requestId])
+  @@index([storeId, createdAt])
+  @@index([userId, createdAt])
 }

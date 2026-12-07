@@ -1,3 +1,4 @@
+import productImportRoutes from "./routes/product-import.routes.js";
 import barcodeRoutes from "./routes/barcode.routes.js";
 import productRequestRoutes from "./routes/product-request.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
@@ -18,6 +19,7 @@ import dashboardRoutes from "./routes/dashboard.routes.js";
 const PORT = Number(process.env.PORT) || 4000;
 
 app.use("/api/health", healthRoutes);
+app.use("/api/product-import", productImportRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/pos", posRoutes);

@@ -425,3 +425,119 @@
 [data-theme="dark"] .sd-register-note {
   color: #94a3b8;
 }
+
+.sd-product-print-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sd-product-print-btn:hover:not(:disabled) {
+  background: #dbeafe;
+}
+
+.sd-product-print-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+[data-theme="dark"] .sd-product-print-btn {
+  background: #172554;
+  color: #93c5fd;
+  border-color: #1e40af;
+}
+
+.sd-products-heading-actions {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sd-excel-import-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid #2563eb;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.sd-excel-import-button:hover:not(:disabled) {
+  background: #dbeafe;
+}
+
+.sd-excel-import-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.sd-excel-import-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+[data-theme="dark"] .sd-excel-import-button {
+  background: #1e3a8a;
+  border-color: #60a5fa;
+  color: #dbeafe;
+}
+
+[data-theme="dark"] .sd-excel-import-button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+@media (max-width: 600px) {
+  .sd-excel-import-button {
+    width: 100%;
+  }
+}
+
+.sd-excel-export-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sd-excel-export-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: 1px solid #15803d;
+  border-radius: 9px;
+  background: #166534;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.sd-excel-export-button:hover:not(:disabled) {
+  background: #14532d;
+}
+
+.sd-excel-export-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+

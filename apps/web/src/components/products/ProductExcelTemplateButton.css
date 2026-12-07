@@ -1,0 +1,64 @@
+.sd-excel-template-action {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sd-excel-template-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid #16a34a;
+  border-radius: 10px;
+  background: #f0fdf4;
+  color: #15803d;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+
+.sd-excel-template-button:hover:not(:disabled) {
+  background: #dcfce7;
+}
+
+.sd-excel-template-button:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 3px;
+}
+
+.sd-excel-template-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sd-excel-template-error {
+  margin: 0;
+  color: #dc2626;
+  font-size: 12px;
+}
+
+[data-theme="dark"] .sd-excel-template-button {
+  background: #14532d;
+  color: #bbf7d0;
+  border-color: #22c55e;
+}
+
+[data-theme="dark"] .sd-excel-template-button:hover:not(:disabled) {
+  background: #166534;
+}
+
+[data-theme="dark"] .sd-excel-template-error {
+  color: #fca5a5;
+}
+
+@media (max-width: 600px) {
+  .sd-excel-template-action,
+  .sd-excel-template-button {
+    width: 100%;
+  }
+}
