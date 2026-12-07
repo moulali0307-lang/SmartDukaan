@@ -1,0 +1,67 @@
+.sd-barcode-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  min-width: 0;
+}
+
+.sd-barcode-preview-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.sd-barcode-preview-paper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.sd-barcode-preview-paper svg {
+  max-width: 100%;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.sd-barcode-preview small {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.sd-barcode-preview-paper p {
+  color: #dc2626;
+  font-size: 12px;
+}
+
+[data-theme="dark"] .sd-barcode-preview {
+  background: #111827;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .sd-barcode-preview-title {
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .sd-barcode-preview small {
+  color: #94a3b8;
+}
+
+@media (max-width: 600px) {
+  .sd-barcode-preview {
+    padding: 10px;
+  }
+
+  .sd-barcode-preview-paper {
+    padding: 8px;
+  }
+}

@@ -1,0 +1,71 @@
+.sd-generate-barcode {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+  min-width: 0;
+}
+
+.sd-generate-barcode-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 16px;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.sd-generate-barcode-button:hover:not(:disabled) {
+  background: #dbeafe;
+  border-color: #60a5fa;
+}
+
+.sd-generate-barcode-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.sd-generate-barcode-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sd-generate-barcode-button svg {
+  flex-shrink: 0;
+}
+
+.sd-barcode-error {
+  color: #dc2626;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+[data-theme="dark"] .sd-generate-barcode-button {
+  background: #172554;
+  border-color: #1e40af;
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .sd-generate-barcode-button:hover:not(:disabled) {
+  background: #1e3a8a;
+}
+
+[data-theme="dark"] .sd-barcode-error {
+  color: #fca5a5;
+}
+
+@media (max-width: 600px) {
+  .sd-generate-barcode-button {
+    width: 100%;
+  }
+}

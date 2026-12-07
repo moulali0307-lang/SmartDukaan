@@ -1,3 +1,4 @@
+import barcodeRoutes from "./routes/barcode.routes.js";
 import productRequestRoutes from "./routes/product-request.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
 import notificationsRoutes from "./routes/notifications.routes.js";
@@ -30,6 +31,8 @@ app.use("/api/notifications", notificationsRoutes);
 
 app.use("/api/categories", categoryRoutes);
 app.use("/api/product-requests", productRequestRoutes);
+
+app.use("/api/barcodes", barcodeRoutes);
 
 const server = app.listen(PORT, () => {
   console.log(`Smart Dukaan API running at http://localhost:${PORT}`);

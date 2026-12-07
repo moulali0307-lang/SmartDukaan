@@ -1,3 +1,6 @@
+import BarcodePreview from "../components/products/BarcodePreview";
+import GenerateBarcodeButton from "../components/products/GenerateBarcodeButton";
+import { useOutletContext } from "react-router-dom";
 import BarcodeScanner from "../components/scanner/BarcodeScanner";
 import CategoryFilter from "../components/products/CategoryFilter";
 import CategoryManagement from "./CategoryManagement";
@@ -55,6 +58,7 @@ const initialForm = {
 };
 
 export default function Products() {
+  const { userRole } = useOutletContext<{ userRole: string }>();
   const [products, setProducts] = useState<Product[]>([]);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [search, setSearch] = useState("");
@@ -517,6 +521,22 @@ export default function Products() {
                 <div className="sd-product-barcode-field">
                   {field("Barcode", "barcode")}
 
+                  {userRole === "OWNER" &&
+                    !saving &&
+                    !blocked &&
+                    !showScanner && (
+                      <GenerateBarcodeButton
+                        value={form.barcode}
+                        onGenerated={(barcode) => {
+                          setForm(previous =>
+                            previous.barcode.trim()
+                              ? previous
+                              : { ...previous, barcode }
+                          );
+                        }}
+                      />
+                  )}
+
                   <button
                     type="button"
                     className="sd-product-scan-btn"
@@ -526,6 +546,11 @@ export default function Products() {
                     Scan Barcode
                   </button>
                 </div>
+
+                {/^SD-[A-F0-9]{16}$/.test(form.barcode.trim()) && (
+                  <BarcodePreview barcode={form.barcode} />
+                )}
+
                 {field("Description", "description")}
                 {field("Purchase Price", "purchasePrice", "number", true)}
                 {field("Selling Price", "sellingPrice", "number", true)}
