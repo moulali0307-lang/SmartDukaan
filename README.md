@@ -1,1 +1,301 @@
 # Smart Dukaan
+
+### Smart Retail Billing & Shop Management Platform
+
+Smart Dukaan is a modern retail management platform designed
+for kirana stores, grocery shops, supermarkets and small businesses.
+
+The platform aims to simplify billing, inventory, customer credit,
+supplier management and business analytics.
+
+## Project Status
+
+Active Development | India First
+
+The application is currently under development and is not yet
+certified for production use.
+
+## Core Modules
+
+| Module | Development Status |
+|---|---|
+| User Registration | Implemented |
+| Login and Authentication | Implemented |
+| Password Reset and OTP | Testing Required |
+| Business Dashboard | Implemented |
+| Store Settings | Implemented |
+| Product Management | Implemented |
+| Category Management | Implemented |
+| Barcode Management | Implemented |
+| Product Import | Implemented |
+| Product Requests | Implemented |
+| Inventory Management | Implemented |
+| Stock Adjustment | Implemented |
+| Stock Movement History | Implemented |
+| Billing and POS | In Development |
+| Customer Management | Implemented - Testing Required |
+| Customer Purchase History | Testing Required |
+| Udhaar and Credit Ledger | Testing Required |
+| Customer Repayments | Testing Required |
+| Credit Payment Receipts | Testing Required |
+| WhatsApp Credit Reminders | Testing Required |
+| Supplier Management | In Development |
+| Purchase Management | Planned |
+| Supplier Payments | Planned |
+| Sales Returns and Refunds | Planned |
+| Reports and Analytics | In Development |
+| WhatsApp Invoice Sharing | Planned |
+| Multi-language Support | Planned |
+| Super Admin Portal | Planned |
+| Mobile Application | Planned |
+| Cloud Deployment | Planned |
+
+Implementation status does not imply production readiness.
+
+## Technology Stack
+
+### Frontend
+
+- React
+- TypeScript
+- Vite
+- React Router
+- CSS
+- Responsive Web Design
+
+### Backend
+
+- Node.js
+- Express.js
+- TypeScript
+- Prisma ORM
+- Zod Validation
+- JWT Authentication
+
+### Database
+
+- PostgreSQL
+- Prisma Database Migrations
+
+### Development Tools
+
+- Visual Studio Code
+- Git and GitHub
+- npm
+- PowerShell
+
+## System Architecture
+
+    React Web Application
+             |
+             v
+       Express REST API
+             |
+             v
+          Prisma ORM
+             |
+             v
+         PostgreSQL
+
+## Project Structure
+
+    SmartDukaan/
+    |
+    |-- apps/
+    |   |-- api/
+    |   |   |-- prisma/
+    |   |   |-- src/
+    |   |   |   |-- routes/
+    |   |   |   |-- services/
+    |   |   |   |-- middleware/
+    |   |   |   |-- lib/
+    |   |
+    |   |-- web/
+    |   |   |-- src/
+    |   |   |   |-- components/
+    |   |   |   |-- pages/
+    |   |   |   |-- services/
+    |   |   |   |-- utils/
+    |   |
+    |   |-- mobile/
+    |
+    |-- packages/
+    |   |-- shared/
+    |
+    |-- README.md
+
+## Security Architecture
+
+- Password hashing using bcrypt
+- JWT-based authentication
+- Role-based access control
+- Store-level data isolation
+- API request validation
+- Authentication rate limiting
+- Secure database transaction design
+- Credit transaction reference validation
+
+Security controls require end-to-end verification before launch.
+
+## User Roles
+
+| Role | Responsibility |
+|---|---|
+| Owner | Complete store management |
+| Manager | Store operations and management |
+| Cashier | Billing and customer operations |
+| Staff | Assigned store operations |
+
+## Local Installation
+
+### Requirements
+
+- Node.js
+- npm
+- PostgreSQL
+- Git
+
+### Clone Repository
+
+    git clone https://github.com/moulali0307-lang/SmartDukaan.git
+    cd SmartDukaan
+
+### Backend Setup
+
+    cd apps/api
+    npm install
+
+Configure the required environment variables in the local .env file,
+including DATABASE_URL and authentication configuration.
+
+    npx prisma generate
+    npx prisma migrate dev
+    npm run dev
+
+Backend URL:
+
+    http://localhost:4000
+
+### Frontend Setup
+
+Open a second terminal.
+
+    cd apps/web
+    npm install
+    npm run dev
+
+Frontend URL:
+
+    http://localhost:5173
+
+### Health Check
+
+    http://localhost:4000/api/health
+
+## API Modules
+
+| Endpoint | Purpose |
+|---|---|
+| /api/health | System health |
+| /api/auth | Authentication |
+| /api/dashboard | Business dashboard |
+| /api/settings | Store settings |
+| /api/pos | Point of sale |
+| /api/customers | Customer management |
+| /api/credit | Customer credit accounts |
+
+Additional endpoints are maintained in the backend route files.
+
+## Business Workflow
+
+    Supplier
+       |
+       v
+    Purchase Management
+       |
+       v
+    Product and Inventory
+       |
+       v
+    Billing and POS
+       |
+       v
+    Customer and Credit Accounts
+       |
+       v
+    Reports and Analytics
+
+This represents the intended complete business workflow.
+Some integrations are still under development.
+
+## Development Roadmap
+
+### Phase 1 - Foundation
+
+Authentication, store registration, dashboard and settings.
+
+### Phase 2 - Products and Inventory
+
+Product management, barcode scanning and stock operations.
+
+### Phase 3 - Billing and Customers
+
+POS billing, customer management and customer credit accounts.
+
+### Phase 4 - Suppliers and Purchases
+
+Supplier registration, purchase invoices, automatic stock updates
+and supplier payment tracking.
+
+### Phase 5 - Business Intelligence
+
+Sales reports, profit reports, returns, tax reports and analytics.
+
+### Phase 6 - Commercial Launch
+
+Cloud deployment, security testing, performance optimization,
+mobile applications and multi-language support.
+
+## Production Readiness Checklist
+
+- [ ] Complete end-to-end billing tests
+- [ ] Verify customer credit and repayment transactions
+- [ ] Integrate customer credit with POS
+- [ ] Verify password reset email delivery
+- [ ] Complete supplier and purchase management
+- [ ] Complete returns and refund management
+- [ ] Verify store-level data isolation
+- [ ] Complete security and performance testing
+- [ ] Configure automated database backups
+- [ ] Configure production deployment
+- [ ] Complete real-store pilot testing
+
+## Development Standards
+
+- Modular architecture
+- Type-safe application development
+- Reusable frontend components
+- Store-level data isolation
+- Database migration management
+- Regular testing and documentation updates
+- Version control using Git and GitHub
+
+Never commit passwords, API keys, environment secrets or
+private customer information to the repository.
+
+## Developer
+
+**Shaik Moulali**
+
+Project: Smart Dukaan
+
+GitHub: https://github.com/moulali0307-lang
+
+## Vision
+
+To make modern retail management accessible to small and medium
+businesses through a simple, reliable and affordable digital platform.
+
+---
+
+Smart Dukaan - Built for Smarter Businesses.
