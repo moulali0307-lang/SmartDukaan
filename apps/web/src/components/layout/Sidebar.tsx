@@ -1,3 +1,4 @@
+import { Wallet as SdCreditIcon, ShoppingBag as SdPurchaseIcon } from "lucide-react";
 import { useLanguage } from "../../i18n/language";
 
 import {
@@ -13,7 +14,7 @@ import {
   ClipboardList,
   ClipboardCheck,
 } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation as useSidebarLocation } from "react-router-dom";
 
 interface SidebarProps {
   storeName: string;
@@ -28,9 +29,10 @@ const menuItems = [
   { name: "billing" as const, path: "/billing", icon: ShoppingCart },
   { name: "products" as const, path: "/products", icon: Package },
   { name: "inventory" as const, path: "/inventory", icon: Warehouse },
-  { name: "customers" as const, path: "/udhaar", icon: Users },
+  { name: "customers" as const, path: "/udhaar", icon: SdCreditIcon },
   { name: "customers" as const, path: "/customers", icon: Users },
   { name: "suppliers" as const, path: "/suppliers", icon: Truck },
+{ name: "suppliers" as const, path: "/purchases", icon: SdPurchaseIcon },
   { name: "transactions" as const, path: "/transactions", icon: Receipt },
   { name: "reports" as const, path: "/reports", icon: BarChart3 },
 ];
@@ -42,6 +44,12 @@ export default function Sidebar({
   shopInitials,
   userInitials,
 }: SidebarProps) {
+  const sidebarLocation = useSidebarLocation();
+
+  const supplierLedgerActive =
+    sidebarLocation.pathname === "/supplier-ledger" ||
+    sidebarLocation.pathname.startsWith("/supplier-ledger/");
+
   const { t, language } = useLanguage();
 
   const canReviewRequests = userRole === "OWNER";
@@ -92,11 +100,14 @@ export default function Sidebar({
               to={item.path}
               end={item.path === "/"}
               className={({ isActive }) =>
-                isActive ? "nav-item active" : "nav-item"
-              }
+  (isActive ||
+    (item.path === "/suppliers" && supplierLedgerActive))
+    ? "nav-item active"
+    : "nav-item"
+}
             >
               <Icon size={18} />
-              <span>{t(item.name)}</span>
+              <span>{(item.path === "/purchases" ? "Purchases" : item.path === "/udhaar" ? "Udhaar / Credit" : t(item.name))}</span>
             </NavLink>
           );
         })}

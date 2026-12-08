@@ -1,3 +1,7 @@
+import SupplierStatement from "./pages/SupplierStatement";
+import SupplierLedger from "./pages/SupplierLedger";
+import Purchases from "./pages/Purchases";
+import Suppliers from "./pages/Suppliers";
 import Udhaar from "./pages/Udhaar";
 import Customers from "./pages/Customers";
 import MyProductRequests from "./pages/MyProductRequests";
@@ -223,10 +227,10 @@ export default function App() {
             <Route path="/customers" element={<Customers />} />
           <Route path="/udhaar" element={<Udhaar />} />
 
-            <Route
-              path="suppliers"
-              element={<PlaceholderPage title="Supplier Management" />}
-            />
+            <Route path="/suppliers" element={<Suppliers />} />
+          <Route path="/supplier-ledger" element={<SupplierLedger />} />
+          <Route path="/supplier-ledger/:supplierId" element={<SupplierStatement />} />
+          <Route path="/purchases" element={<Purchases />} />
 
             <Route
               path="transactions"

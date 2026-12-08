@@ -1,3 +1,5 @@
+import purchaseRoutes from "./routes/purchase.routes.js";
+import supplierRoutes from "./routes/supplier.routes.js";
 import creditRoutes from "./routes/credit.routes.js";
 import productImportRoutes from "./routes/product-import.routes.js";
 import barcodeRoutes from "./routes/barcode.routes.js";
@@ -40,6 +42,10 @@ app.use("/api/barcodes", barcodeRoutes);
 app.use("/api/customers", customerRoutes);
 
 app.use("/api/credit", creditRoutes);
+
+app.use("/api/suppliers", supplierRoutes);
+
+app.use("/api/purchases", purchaseRoutes);
 
 const server = app.listen(PORT, () => {
   console.log(`Smart Dukaan API running at http://localhost:${PORT}`);

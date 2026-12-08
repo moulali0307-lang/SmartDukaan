@@ -1,0 +1,229 @@
+.pur-page {
+  --pur-bg: #fff;
+  --pur-text: #172033;
+  --pur-muted: #64748b;
+  --pur-border: #e2e8f0;
+  color: var(--pur-text);
+  padding: 8px 0 30px;
+}
+
+.pur-heading, .pur-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.pur-eyebrow {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: #0d9488;
+  font-weight: 750;
+}
+
+.pur-heading h2 {
+  font-size: 26px;
+  margin: 8px 0;
+}
+
+.pur-heading p, .pur-footer {
+  color: var(--pur-muted);
+  font-size: 13px;
+}
+
+.pur-primary {
+  border: 0;
+  border-radius: 8px;
+  background: #0f766e;
+  color: #fff;
+  padding: 11px 17px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pur-primary:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.pur-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.pur-stat, .pur-panel {
+  background: var(--pur-bg);
+  border: 1px solid var(--pur-border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 3px 12px rgba(15,23,42,.04);
+}
+
+.pur-stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  font-weight: 750;
+}
+
+.pur-stat-icon.blue { background: #dbeafe; color: #2563eb; }
+.pur-stat-icon.green { background: #dcfce7; color: #15803d; }
+.pur-stat-icon.orange { background: #ffedd5; color: #c2410c; }
+.pur-stat-icon.purple { background: #ede9fe; color: #7c3aed; }
+
+.pur-stat p {
+  color: var(--pur-muted);
+  font-size: 13px;
+  margin: 15px 0 8px;
+}
+
+.pur-stat strong {
+  display: block;
+  font-size: clamp(18px, 2vw, 27px);
+  overflow-wrap: anywhere;
+}
+
+.pur-stat small {
+  display: block;
+  color: var(--pur-muted);
+  font-size: 11px;
+  margin-top: 8px;
+}
+
+.pur-toolbar h3 { margin: 0; }
+
+.pur-toolbar input {
+  width: min(300px, 100%);
+  padding: 11px;
+  border: 1px solid var(--pur-border);
+  border-radius: 8px;
+  background: var(--pur-bg);
+  color: inherit;
+  box-sizing: border-box;
+}
+
+.pur-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.pur-filters button {
+  border: 1px solid var(--pur-border);
+  border-radius: 8px;
+  background: var(--pur-bg);
+  color: var(--pur-muted);
+  padding: 9px 14px;
+  cursor: pointer;
+}
+
+.pur-filters button.selected {
+  background: #0f766e;
+  color: white;
+}
+
+.pur-table-wrap { overflow-x: auto; }
+
+.pur-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.pur-table th {
+  text-align: left;
+  padding: 14px;
+  font-size: 12px;
+  color: var(--pur-muted);
+  background: rgba(148,163,184,.1);
+}
+
+.pur-table td {
+  padding: 14px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--pur-border);
+}
+
+.pur-table td small {
+  display: block;
+  color: var(--pur-muted);
+  margin-top: 5px;
+}
+
+.pur-status {
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pur-status.draft { background: #fef3c7; color: #92400e; }
+.pur-status.received { background: #dcfce7; color: #15803d; }
+.pur-status.cancelled { background: #fee2e2; color: #991b1b; }
+
+.pur-table .pur-empty {
+  padding: 50px;
+  text-align: center;
+  color: var(--pur-muted);
+}
+
+.pur-error, .pur-success {
+  padding: 13px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+}
+
+.pur-error { background: #fee2e2; color: #991b1b; }
+.pur-success { background: #dcfce7; color: #15803d; }
+
+[data-theme="dark"] .pur-page,
+.dark .pur-page {
+  --pur-bg: #1e293b;
+  --pur-text: #f1f5f9;
+  --pur-muted: #94a3b8;
+  --pur-border: #334155;
+}
+
+@media (max-width: 1000px) {
+  .pur-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .pur-stats { grid-template-columns: 1fr; }
+  .pur-heading, .pur-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+.pur-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 13px;
+  margin-right: 8px;
+  border: 1px solid rgba(220,38,38,.25);
+  border-radius: 8px;
+  background: rgba(220,38,38,.08);
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s;
+}
+
+.pur-cancel:hover:not(:disabled) {
+  background: rgba(220,38,38,.16);
+}
+
+.pur-cancel:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+

@@ -1,0 +1,127 @@
+.sup-form-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  background: rgba(15,23,42,.65);
+  padding: 20px;
+}
+
+.sup-form-modal {
+  background: var(--sup-surface, #fff);
+  color: var(--sup-text, #172033);
+  width: min(680px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 26px;
+  box-sizing: border-box;
+}
+
+.sup-form-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.sup-form-header h2 {
+  margin: 0;
+  font-size: 23px;
+}
+
+.sup-form-header p {
+  font-size: 13px;
+  color: var(--sup-muted, #64748b);
+}
+
+.sup-form-header button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 26px;
+  cursor: pointer;
+}
+
+.sup-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.sup-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sup-form-grid input,
+.sup-form-grid textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--sup-border, #e2e8f0);
+  border-radius: 8px;
+  background: var(--sup-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  box-sizing: border-box;
+}
+
+.sup-form-grid input:focus,
+.sup-form-grid textarea:focus {
+  outline: 2px solid #0d9488;
+}
+
+.sup-form-full {
+  grid-column: 1 / -1;
+}
+
+.sup-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.sup-form-actions button {
+  padding: 11px 20px;
+  border-radius: 8px;
+  border: 1px solid var(--sup-border, #e2e8f0);
+  background: var(--sup-surface, #fff);
+  color: inherit;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.sup-form-actions button[type="submit"] {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: white;
+}
+
+.sup-form-actions button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.sup-form-error {
+  padding: 12px;
+  margin-bottom: 16px;
+  background: #fee2e2;
+  color: #991b1b;
+  border-radius: 8px;
+}
+
+@media (max-width: 600px) {
+  .sup-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sup-form-modal {
+    padding: 18px;
+  }
+}

@@ -33,6 +33,19 @@ const pageDetails: Record<
   string,
   { title: string; description: string }
 > = {
+  "/supplier-ledger": {
+    title: "Supplier Ledger",
+    description: "Manage supplier payments and outstanding balances"
+  },
+
+  "/purchases": {
+    title: "Purchase Invoices",
+    description: "Manage supplier purchases and incoming stock"
+  },
+  "/udhaar": {
+    title: "Udhaar / Credit",
+    description: "Manage customer credit and repayments"
+  },
   "/": {
     title: "Dashboard",
     description: "Welcome back! Here's what's happening today.",

@@ -39,9 +39,9 @@ certified for production use.
 | Customer Repayments | Testing Required |
 | Credit Payment Receipts | Testing Required |
 | WhatsApp Credit Reminders | Testing Required |
-| Supplier Management | In Development |
-| Purchase Management | Planned |
-| Supplier Payments | Planned |
+| Supplier Management | Implemented - Testing Required |
+| Purchase Management | Implemented - Testing Required |
+| Supplier Payments | Implemented - Testing Required |
 | Sales Returns and Refunds | Planned |
 | Reports and Analytics | In Development |
 | WhatsApp Invoice Sharing | Planned |
@@ -299,3 +299,63 @@ businesses through a simple, reliable and affordable digital platform.
 ---
 
 Smart Dukaan - Built for Smarter Businesses.
+
+## Supplier and Purchase Management - December 8, 2026
+
+### Supplier Management
+
+- Create, edit and manage suppliers
+- Supplier contact information and GSTIN
+- Active and inactive supplier management
+- Supplier search and filtering
+
+### Purchase Management
+
+- Create purchase invoice drafts
+- Product selection and purchase pricing
+- GST and quantity calculations
+- Receive purchases and update inventory
+- Purchase invoice details and printing
+- Draft purchase cancellation
+
+### Supplier Payments
+
+- Cash, UPI and card payments
+- Partial and full payments
+- Outstanding balance tracking
+- Payment history
+- Duplicate payment protection
+
+### Supplier Ledger
+
+- Total purchases and payments
+- Outstanding supplier balances
+- Supplier search and payment filters
+- Individual supplier account statements
+- Running balance and transaction history
+- Date range filtering
+- CSV export and browser PDF printing
+
+### API Endpoints
+
+- GET /api/suppliers
+- POST /api/suppliers
+- GET /api/purchases
+- POST /api/purchases
+- GET /api/purchases/:id
+- POST /api/purchases/:id/receive
+- POST /api/purchases/:id/cancel
+- POST /api/purchases/:id/payments
+- GET /api/purchases/ledger/summary
+- GET /api/purchases/ledger/:supplierId
+
+### Database
+
+- Supplier
+- Purchase
+- PurchaseItem
+- PurchasePayment
+
+Migration: 20261208043213_add_purchase_management
+
+Status: Implementation added. End-to-end testing required.
