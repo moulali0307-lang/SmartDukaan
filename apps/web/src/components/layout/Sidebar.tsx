@@ -1,3 +1,5 @@
+import { RotateCcw as SalesReturnIcon } from "lucide-react";
+import { Banknote as CashRegisterIcon } from "lucide-react";
 import { Wallet as SdCreditIcon, ShoppingBag as SdPurchaseIcon } from "lucide-react";
 import { useLanguage } from "../../i18n/language";
 
@@ -27,6 +29,8 @@ interface SidebarProps {
 const menuItems = [
   { name: "dashboard" as const, path: "/", icon: LayoutDashboard },
   { name: "billing" as const, path: "/billing", icon: ShoppingCart },
+  { name: "billing" as const, path: "/sales-returns", icon: SalesReturnIcon },
+  { name: "billing" as const, path: "/cash-register", icon: CashRegisterIcon },
   { name: "products" as const, path: "/products", icon: Package },
   { name: "inventory" as const, path: "/inventory", icon: Warehouse },
   { name: "customers" as const, path: "/udhaar", icon: SdCreditIcon },
@@ -34,6 +38,7 @@ const menuItems = [
   { name: "suppliers" as const, path: "/suppliers", icon: Truck },
 { name: "suppliers" as const, path: "/purchases", icon: SdPurchaseIcon },
   { name: "transactions" as const, path: "/transactions", icon: Receipt },
+  { name: "reports" as const, path: "/expenses", icon: BarChart3 },
   { name: "reports" as const, path: "/reports", icon: BarChart3 },
 ];
 
@@ -53,6 +58,22 @@ export default function Sidebar({
   const { t, language } = useLanguage();
 
   const canReviewRequests = userRole === "OWNER";
+
+  const canViewCashRegister = [
+    "OWNER",
+    "MANAGER"
+  ].includes(userRole);
+
+  const cashRegisterLabels = {
+    en: "Cash Register",
+    te: "\u0c15\u0c4d\u0c2f\u0c3e\u0c37\u0c4d \u0c30\u0c3f\u0c1c\u0c3f\u0c38\u0c4d\u0c1f\u0c30\u0c4d",
+    hi: "\u0915\u0948\u0936 \u0930\u091c\u093f\u0938\u094d\u091f\u0930"
+  };
+
+  const cashRegisterLabel =
+    cashRegisterLabels[
+      language as keyof typeof cashRegisterLabels
+    ] ?? cashRegisterLabels.en;
 
   const canViewMyRequests = [
     "OWNER",
@@ -91,7 +112,11 @@ export default function Sidebar({
       <p className="nav-label">{t("mainMenu")}</p>
 
       <nav>
-        {menuItems.map((item) => {
+        {menuItems.filter(item =>
+          item.path !== "/cash-register" ||
+          canViewCashRegister
+        ).map((item) => {
+            if (item.path === "/sales-returns" && !["OWNER", "MANAGER"].includes(userRole)) return null;
           const Icon = item.icon;
 
           return (
@@ -107,7 +132,7 @@ export default function Sidebar({
 }
             >
               <Icon size={18} />
-              <span>{(item.path === "/purchases" ? "Purchases" : item.path === "/udhaar" ? "Udhaar / Credit" : t(item.name))}</span>
+              <span>{(item.path === "/cash-register" ? cashRegisterLabel : item.path === "/expenses" ? "Expenses" : item.path === "/purchases" ? "Purchases" : item.path === "/udhaar" ? "Udhaar / Credit" : (item.path === "/sales-returns" ? (language === "te" ? "\u0c38\u0c47\u0c32\u0c4d\u0c38\u0c4d \u0c30\u0c3f\u0c1f\u0c30\u0c4d\u0c28\u0c4d\u0c38\u0c4d" : language === "hi" ? "\u092c\u093f\u0915\u094d\u0930\u0940 \u0935\u093e\u092a\u0938\u0940" : "Sales Returns") : t(item.name)))}</span>
             </NavLink>
           );
         })}
@@ -155,4 +180,5 @@ export default function Sidebar({
     </aside>
   );
 }
+
 

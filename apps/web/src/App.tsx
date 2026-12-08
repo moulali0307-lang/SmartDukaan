@@ -1,3 +1,8 @@
+import SalesReturns from "./pages/SalesReturns";
+import CashRegister from './pages/CashRegister';
+import Transactions from "./pages/Transactions";
+import Reports from "./pages/Reports";
+import Expenses from "./pages/Expenses";
 import SupplierStatement from "./pages/SupplierStatement";
 import SupplierLedger from "./pages/SupplierLedger";
 import Purchases from "./pages/Purchases";
@@ -33,16 +38,6 @@ import {
 
 import "./App.css";
 
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <section className="panel" style={{ marginTop: 24 }}>
-      <h3>{title}</h3>
-      <p style={{ color: "#89958e", marginTop: 10 }}>
-        This module is under development.
-      </p>
-    </section>
-  );
-}
 
 function NotFound() {
   return (
@@ -207,7 +202,9 @@ export default function App() {
           >
             <Route index element={<Dashboard />} />
 
-            <Route
+            <Route path="/cash-register" element={<CashRegister />} />
+            <Route path="/sales-returns" element={<SalesReturns />} />
+          <Route
               path="billing"
               element={<Billing />}
             />
@@ -234,12 +231,13 @@ export default function App() {
 
             <Route
               path="transactions"
-              element={<PlaceholderPage title="Transactions" />}
+              element={<Transactions />}
             />
 
-            <Route
+            <Route path="/expenses" element={<Expenses />} />
+          <Route
               path="reports"
-              element={<PlaceholderPage title="Reports & Analytics" />}
+              element={<Reports />}
             />
 
             <Route
@@ -254,6 +252,7 @@ export default function App() {
     </BrowserRouter>
   );
 }
+
 
 
 

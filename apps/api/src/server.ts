@@ -1,3 +1,8 @@
+import salesReturnsRoutes from "./routes/salesReturns.routes.js";
+import cashRegisterRoutes from "./routes/cashRegister.routes.js";
+import transactionRoutes from "./routes/transaction.routes.js";
+import expenseRoutes from "./routes/expense.routes.js";
+import reportsRoutes from "./routes/reports.routes.js";
 import purchaseRoutes from "./routes/purchase.routes.js";
 import supplierRoutes from "./routes/supplier.routes.js";
 import creditRoutes from "./routes/credit.routes.js";
@@ -46,6 +51,15 @@ app.use("/api/credit", creditRoutes);
 app.use("/api/suppliers", supplierRoutes);
 
 app.use("/api/purchases", purchaseRoutes);
+
+app.use("/api/reports", reportsRoutes);
+
+app.use("/api/expenses", expenseRoutes);
+
+app.use("/api/transactions", transactionRoutes);
+
+app.use("/api/cash-register", cashRegisterRoutes);
+app.use("/api/sales-returns", salesReturnsRoutes);
 
 const server = app.listen(PORT, () => {
   console.log(`Smart Dukaan API running at http://localhost:${PORT}`);

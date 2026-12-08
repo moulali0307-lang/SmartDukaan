@@ -147,6 +147,7 @@ export async function createSale(
         quantity,
         unit: product.unit,
         unitPrice: product.sellingPrice,
+        unitCost: product.purchasePrice,
         discountAmount: new Prisma.Decimal(0),
         lineTotal,
       };
@@ -251,6 +252,8 @@ export async function createSale(
           storeId,
           isActive: true,
           stock: { gte: quantity },
+          purchasePrice: product.purchasePrice,
+          sellingPrice: product.sellingPrice,
         },
         data: {
           stock: { decrement: quantity },

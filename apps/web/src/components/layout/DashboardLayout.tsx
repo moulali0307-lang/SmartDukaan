@@ -50,7 +50,16 @@ const pageDetails: Record<
     title: "Dashboard",
     description: "Welcome back! Here's what's happening today.",
   },
-  "/billing": {
+  "/cash-register": {
+    title: "Cash Register",
+    description: "Manage daily cash, collections and reconciliation.",
+  },
+
+  "/sales-returns": {
+    title: "Sales Returns & Refunds",
+    description: "Manage customer returns, inventory restoration and refunds.",
+  },
+"/billing": {
     title: "Billing / POS",
     description: "Create sales and manage customer payments.",
   },
@@ -81,6 +90,10 @@ const pageDetails: Record<
   "/transactions": {
     title: "Transactions",
     description: "Track all your business transactions.",
+  },
+  "/expenses": {
+    title: "Expense Management",
+    description: "Track and manage your business expenses.",
   },
   "/reports": {
     title: "Reports & Analytics",
@@ -196,11 +209,12 @@ export default function DashboardLayout({
         <Outlet context={{ userRole, storeId: profile?.store.id }} />
 
         <footer>
-          {"© 2026 Smart Dukaan. Built for smarter businesses."}
+          {"Â© 2026 Smart Dukaan. Built for smarter businesses."}
         </footer>
       </main>
     </div>
   );
 }
+
 
 
