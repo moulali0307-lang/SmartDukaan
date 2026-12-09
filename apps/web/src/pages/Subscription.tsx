@@ -125,6 +125,9 @@ export default function Subscription() {
   const [notice, setNotice] = useState("");
   const [refresh, setRefresh] = useState(0);
 
+  const [step, setStep] = useState(1);
+  const [chosen, setChosen] = useState<Plan | null>(null);
+  useEffect(() => { setStep(1); setChosen(null); }, [storeId]);
   const saveLock = useRef(false);
 
   const subscription = current?.subscription;
@@ -167,7 +170,8 @@ export default function Subscription() {
 
         setPayments(paymentResult.data);
 
-        if (!result.data.subscription) {
+        if (!result.data.subscription || result.data.subscription.status === "PENDING_AUTHORIZATION") {
+          if (result.data.subscription) setCycle(result.data.subscription.billingCycle);
 
           try {
 
@@ -223,25 +227,11 @@ export default function Subscription() {
       saveLock.current ||
       saving ||
       loading ||
-      subscription ||
+      (subscription && subscription.status !== "PENDING_AUTHORIZATION") ||
       !current ||
       current.store.id !== storeId ||
       userRole !== "OWNER"
     ) return;
-
-    const price = cycle === "MONTHLY"
-      ? item.monthlyPrice
-      : item.yearlyPrice;
-
-    const confirmed = window.confirm(
-      `Select ${item.plan.name} at ${money(price, item.currency)} ` +
-      `per ${cycle === "MONTHLY" ? "month" : "year"}? ` +
-      "Applicable taxes may be extra. " +
-      "No payment will be collected now. " +
-      "Your free trial will not start until authorization."
-    );
-
-    if (!confirmed) return;
 
     saveLock.current = true;
     setSaving(true);
@@ -258,12 +248,15 @@ export default function Subscription() {
         })
       });
 
+      setStep(1);
+      setChosen(null);
       setNotice(
         "Plan selected successfully. Payment authorization is pending."
       );
 
     } catch (err) {
-
+      setStep(1);
+      setChosen(null);
       setNotice(
         err instanceof Error
           ? err.message
@@ -355,6 +348,11 @@ export default function Subscription() {
         <div className="sds-notice" role="status">{notice}</div>
       )}
 
+      <div className="sds-panel" style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}>
+        {["Current subscription", "Choose plan", "Review & confirm"].map((label,i) => <span key={label} aria-current={step===i+1?"step":undefined} style={{padding:"10px 14px",borderRadius:10,fontWeight:700,background:step===i+1?"#065f46":"transparent",color:step===i+1?"white":undefined}}>{i+1}. {label}</span>)}
+      </div>
+      {step === 1 && <>
+      {(!subscription || subscription.status === "PENDING_AUTHORIZATION") && <div className="sds-panel"><button className="sds-action" onClick={()=>{setChosen(null);setStep(2);}}>{subscription?"Change Plan":"Choose Plan"} →</button></div>}
       <div className="sds-stats">
 
         <article>
@@ -484,14 +482,16 @@ export default function Subscription() {
 
         </div>
 
-      ) : (
+      ) : null}
 
+      </>}
+      {step === 2 && (!subscription || subscription.status === "PENDING_AUTHORIZATION") && (
         <div className="sds-panel">
-
+          <button className="sds-refresh" onClick={()=>setStep(1)}>← Back</button>
           <div className="sds-plan-heading">
 
             <div>
-              <h3>Choose your business plan</h3>
+              <h3>{subscription ? "Change your plan" : "Choose your business plan"}</h3>
               <p>Existing shop data will remain unchanged.</p>
             </div>
 
@@ -576,12 +576,12 @@ export default function Subscription() {
 
                 <button
                   className="sds-action"
-                  disabled={saving}
-                  onClick={() => void selectPlan(item)}
+                  disabled={saving || (subscription?.plan.code === item.plan.code && subscription.billingCycle === cycle)}
+                  onClick={() => {setChosen(item);setStep(3);}}
                 >
                   {saving
                     ? "Saving..."
-                    : `Select ${item.plan.name}`}
+                    : subscription?.plan.code === item.plan.code && subscription.billingCycle === cycle ? "Current plan" : `${subscription ? "Change to" : "Select"} ${item.plan.name}`}
                 </button>
 
               </article>
@@ -594,6 +594,20 @@ export default function Subscription() {
 
       )}
 
+      {step === 3 && chosen && (!subscription || subscription.status === "PENDING_AUTHORIZATION") && <div className="sds-panel">
+        <h3>Review your plan</h3>
+        <div className="sds-details">
+          <div><span>Current plan</span><strong>{subscription?.plan.name || "None"}</strong></div>
+          <div><span>New plan</span><strong>{chosen.plan.name}</strong></div>
+          <div><span>Billing cycle</span><strong>{cycle}</strong></div>
+          <div><span>Price</span><strong>{money(cycle === "MONTHLY" ? chosen.monthlyPrice : chosen.yearlyPrice, chosen.currency)}</strong></div>
+          <div><span>Shops</span><strong>{chosen.plan.includedShops}</strong></div>
+          <div><span>Users</span><strong>{chosen.plan.includedUsers}</strong></div>
+        </div>
+        <p>{chosen.taxInclusive ? "Tax inclusive." : "Applicable taxes extra."} No payment will be collected now. Your trial will not start until authorization.</p>
+        <div style={{display:"flex",gap:12,flexWrap:"wrap"}}><button className="sds-refresh" disabled={saving} onClick={()=>setStep(2)}>← Back</button><button className="sds-action" disabled={saving} onClick={()=>void selectPlan(chosen)}>{saving?"Saving...":"Confirm Plan Change"}</button></div>
+      </div>}
+      {step === 1 && <>
       <div className="sds-panel">
 
         <h3>Subscription payment history</h3>
@@ -656,6 +670,7 @@ export default function Subscription() {
         by this page. Plan limits are not enforced yet.
       </p>
 
+      </>}
     </section>
   );
 }

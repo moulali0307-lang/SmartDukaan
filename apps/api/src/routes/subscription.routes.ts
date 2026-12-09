@@ -196,7 +196,14 @@ router.post("/select", async (req: AuthenticatedRequest, res) => {
       });
 
       if (existing) {
-        throw new Error("SUBSCRIPTION_ALREADY_EXISTS");
+        const [payments, mandates, addons] = await Promise.all([
+          tx.subscriptionPayment.count({where:{subscriptionId:existing.id}}),
+          tx.subscriptionMandate.count({where:{subscriptionId:existing.id}}),
+          tx.subscriptionAddon.count({where:{subscriptionId:existing.id}})
+        ]);
+        if (existing.status !== "PENDING_AUTHORIZATION" || existing.autoRenew || existing.trialStartedAt || existing.trialEndsAt || existing.periodStartedAt || existing.periodEndsAt || existing.graceEndsAt || existing.cancelledAt || payments || mandates || addons) {
+          throw new Error("SUBSCRIPTION_ALREADY_EXISTS");
+        }
       }
 
       const store = await tx.store.findUnique({
@@ -248,6 +255,19 @@ router.post("/select", async (req: AuthenticatedRequest, res) => {
         ? price.monthlyPrice
         : price.yearlyPrice;
 
+      if (existing) {
+        const org = await tx.businessOrganization.findUnique({where:{primaryStoreId:storeId},select:{shops:{select:{id:true}}}});
+        const ids = [...new Set([storeId,...(org?.shops.map(s=>s.id) ?? [])])];
+        const users = await tx.user.count({where:{storeId:{in:ids},isActive:true}});
+        if (ids.length > price.plan.includedShops || users > price.plan.includedUsers) throw new Error("PLAN_CAPACITY_EXCEEDED");
+        const updated = await tx.subscription.update({where:{id:existing.id},data:{
+          planId:price.plan.id,billingCountryId:country.id,billingCycle,agreedPrice,
+          shopLimit:price.plan.includedShops,userLimit:price.plan.includedUsers,
+          featureSnapshot:price.plan.features as Prisma.InputJsonValue
+        }});
+        await tx.subscriptionEvent.create({data:{subscriptionId:existing.id,action:"PENDING_PLAN_CHANGED",actorType:"USER",actorId:userId,metadata:{previousPlanId:existing.planId,previousCycle:existing.billingCycle,planCode,billingCycle,agreedPrice:agreedPrice.toString()}}});
+        return updated;
+      }
       const created = await tx.subscription.create({
         data: {
           storeId,
@@ -313,17 +333,17 @@ router.post("/select", async (req: AuthenticatedRequest, res) => {
     ) {
       return res.status(409).json({
         success: false,
-        message: "A subscription already exists for this store"
+        message: "Only an unpaid, unused subscription can be changed here."
       });
     }
 
     if (
       error instanceof Error &&
-      ["PLAN_UNAVAILABLE", "STORE_UNAVAILABLE"].includes(error.message)
+      ["PLAN_UNAVAILABLE", "STORE_UNAVAILABLE", "PLAN_CAPACITY_EXCEEDED"].includes(error.message)
     ) {
       return res.status(409).json({
         success: false,
-        message: "Selected plan is unavailable"
+        message: error.message === "PLAN_CAPACITY_EXCEEDED" ? "Your existing shops or active users exceed this plan allowance." : "Selected plan is unavailable"
       });
     }
 

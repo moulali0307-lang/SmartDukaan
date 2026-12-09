@@ -310,3 +310,27 @@
     padding: 20px;
   }
 }
+
+/* SD SUBSCRIPTION PREMIUM DESIGN */
+.sds-page { display:grid; gap:20px; padding:12px 0 32px; min-width:0; }
+.sds-page .sds-hero { background:linear-gradient(120deg,#064e3b,#047857 65%,#0d9488); color:#fff; border-radius:20px; padding:30px; box-shadow:0 10px 25px #065f4626; }
+.sds-page .sds-hero h2 { color:#fff; font-size:clamp(24px,3vw,34px); margin:8px 0; }
+.sds-page .sds-hero p,.sds-page .sds-hero span { color:#d1fae5; }
+.sds-page .sds-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+.sds-page .sds-stats article { display:flex; flex-direction:column; align-items:flex-start; gap:10px; padding:22px; min-width:0; min-height:144px; border:0; border-radius:16px; color:#fff; box-shadow:0 8px 18px #0f172a18; background:linear-gradient(125deg,#1d4ed8,#2563eb); }
+.sds-page .sds-stats article:nth-child(2) { background:linear-gradient(125deg,#6d28d9,#7c3aed); }
+.sds-page .sds-stats article:nth-child(3) { background:linear-gradient(125deg,#047857,#059669); }
+.sds-page .sds-stats article:nth-child(4) { background:linear-gradient(125deg,#92400e,#b45309); }
+.sds-page .sds-stats article span,.sds-page .sds-stats article strong,.sds-page .sds-stats article svg { color:#fff; }
+.sds-page .sds-stats article svg { box-sizing:content-box; padding:10px; border-radius:12px; background:#ffffff24; }
+.sds-page .sds-stats article strong { font-size:clamp(17px,1.5vw,24px); line-height:1.25; overflow-wrap:anywhere; }
+.sds-page .sds-panel { border-radius:18px; padding:24px; box-shadow:0 5px 18px #0f172a0b; }
+.sds-page .sds-panel h3 { font-size:18px; margin-bottom:18px; }
+.sds-page .sds-details { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.sds-page .sds-details > div { padding:14px; border:1px solid #94a3b844; border-radius:12px; min-width:0; overflow-wrap:anywhere; }
+.sds-page .sds-warning { border:1px solid #d9770655; border-radius:14px; padding:18px; }
+.sds-page .sds-empty { padding:36px 12px; text-align:center; }
+.sds-page .sds-refresh { border-radius:10px; padding:10px 16px; }
+.sds-page .sds-table-wrap { overflow-x:auto; }
+@media(max-width:1100px) { .sds-page .sds-stats,.sds-page .sds-details { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:520px) { .sds-page .sds-stats,.sds-page .sds-details { grid-template-columns:minmax(0,1fr); } .sds-page .sds-panel,.sds-page .sds-hero { padding:18px; } }
