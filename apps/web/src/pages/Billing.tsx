@@ -1,3 +1,4 @@
+import ReceiptActions from "../components/billing/ReceiptActions";
 import { Link as RequestHistoryLink } from "react-router-dom";
 import ProductRequestForm from "./ProductRequestForm";
 import UnknownBarcodeRegistration from "./UnknownBarcodeRegistration";
@@ -1169,6 +1170,7 @@ function updateQuantity(id: string, quantity: number) {
             <div className="sd-pos-receipt" role="status">
               <h3>Sale Completed Successfully</h3>
               <p>Invoice: {receipt.invoiceNumber}</p>
+              <ReceiptActions receipt={receipt} />
 
               <div className="sd-pos-summary-row">
                 <span>Subtotal</span>

@@ -1,3 +1,4 @@
+import Staff from "./pages/Staff";
 import SalesReturns from "./pages/SalesReturns";
 import CashRegister from './pages/CashRegister';
 import Transactions from "./pages/Transactions";
@@ -200,7 +201,8 @@ export default function App() {
           <Route
             element={<DashboardLayout onLogout={handleLogout} />}
           >
-            <Route index element={<Dashboard />} />
+            <Route path="/staff" element={<Staff />} />
+<Route index element={<Dashboard />} />
 
             <Route path="/cash-register" element={<CashRegister />} />
             <Route path="/sales-returns" element={<SalesReturns />} />

@@ -1,3 +1,4 @@
+import staffRoutes from "./routes/staff.routes.js";
 import salesReturnsRoutes from "./routes/salesReturns.routes.js";
 import cashRegisterRoutes from "./routes/cashRegister.routes.js";
 import transactionRoutes from "./routes/transaction.routes.js";
@@ -61,6 +62,7 @@ app.use("/api/transactions", transactionRoutes);
 app.use("/api/cash-register", cashRegisterRoutes);
 app.use("/api/sales-returns", salesReturnsRoutes);
 
+app.use("/api/staff", staffRoutes);
 const server = app.listen(PORT, () => {
   console.log(`Smart Dukaan API running at http://localhost:${PORT}`);
 });

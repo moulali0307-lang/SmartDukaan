@@ -1,3 +1,4 @@
+import { Wallet as ExpenseMenuIcon } from "lucide-react";
 import { RotateCcw as SalesReturnIcon } from "lucide-react";
 import { Banknote as CashRegisterIcon } from "lucide-react";
 import { Wallet as SdCreditIcon, ShoppingBag as SdPurchaseIcon } from "lucide-react";
@@ -38,7 +39,7 @@ const menuItems = [
   { name: "suppliers" as const, path: "/suppliers", icon: Truck },
 { name: "suppliers" as const, path: "/purchases", icon: SdPurchaseIcon },
   { name: "transactions" as const, path: "/transactions", icon: Receipt },
-  { name: "reports" as const, path: "/expenses", icon: BarChart3 },
+  { name: "reports" as const, path: "/expenses", icon: ExpenseMenuIcon },
   { name: "reports" as const, path: "/reports", icon: BarChart3 },
 ];
 
@@ -113,7 +114,7 @@ export default function Sidebar({
 
       <nav>
         {menuItems.filter(item =>
-          item.path !== "/cash-register" ||
+          !["/cash-register", "/expenses", "/reports"].includes(item.path) ||
           canViewCashRegister
         ).map((item) => {
             if (item.path === "/sales-returns" && !["OWNER", "MANAGER"].includes(userRole)) return null;
@@ -132,7 +133,7 @@ export default function Sidebar({
 }
             >
               <Icon size={18} />
-              <span>{(item.path === "/cash-register" ? cashRegisterLabel : item.path === "/expenses" ? "Expenses" : item.path === "/purchases" ? "Purchases" : item.path === "/udhaar" ? "Udhaar / Credit" : (item.path === "/sales-returns" ? (language === "te" ? "\u0c38\u0c47\u0c32\u0c4d\u0c38\u0c4d \u0c30\u0c3f\u0c1f\u0c30\u0c4d\u0c28\u0c4d\u0c38\u0c4d" : language === "hi" ? "\u092c\u093f\u0915\u094d\u0930\u0940 \u0935\u093e\u092a\u0938\u0940" : "Sales Returns") : t(item.name)))}</span>
+              <span>{(item.path === "/cash-register" ? cashRegisterLabel : item.path === "/expenses" ? (language === "te" ? "\u0c16\u0c30\u0c4d\u0c1a\u0c41\u0c32\u0c41" : language === "hi" ? "\u0916\u0930\u094d\u091a" : "Expenses") : item.path === "/purchases" ? "Purchases" : item.path === "/udhaar" ? "Udhaar / Credit" : (item.path === "/sales-returns" ? (language === "te" ? "\u0c38\u0c47\u0c32\u0c4d\u0c38\u0c4d \u0c30\u0c3f\u0c1f\u0c30\u0c4d\u0c28\u0c4d\u0c38\u0c4d" : language === "hi" ? "\u092c\u093f\u0915\u094d\u0930\u0940 \u0935\u093e\u092a\u0938\u0940" : "Sales Returns") : t(item.name)))}</span>
             </NavLink>
           );
         })}
@@ -161,7 +162,18 @@ export default function Sidebar({
           </NavLink>
         )}
 
-      </nav>
+              {userRole === "OWNER" && (
+          <NavLink
+            to="/staff"
+            className={({ isActive }) =>
+              isActive ? "nav-item active" : "nav-item"
+            }
+          >
+            <Users size={18} />
+            <span>Staff Management</span>
+          </NavLink>
+        )}
+</nav>
 
       <div className="sidebar-bottom">
         <NavLink to="/settings" className="nav-item">

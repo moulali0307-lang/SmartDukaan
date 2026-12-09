@@ -33,7 +33,11 @@ const pageDetails: Record<
   string,
   { title: string; description: string }
 > = {
-  "/supplier-ledger": {
+    "/staff": {
+    title: "Staff Management",
+    description: "Manage employees and store access.",
+  },
+"/supplier-ledger": {
     title: "Supplier Ledger",
     description: "Manage supplier payments and outstanding balances"
   },
