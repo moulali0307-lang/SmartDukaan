@@ -1,3 +1,4 @@
+import { getEntitlements, featureFor } from "../services/planEntitlements.service.js";
 
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
@@ -100,6 +101,13 @@ export async function authenticate(
     };
 
     const path = (req.originalUrl.split("?")[0] ?? "").toLowerCase().replace(/\/+$/, "");
+    const feature = featureFor(path, req.method);
+    if (feature && process.env.SUBSCRIPTION_FEATURE_ENFORCEMENT === "true") {
+      try {
+        const e = await getEntitlements(user.storeId);
+        if (!e.eligible || e.features[feature] !== true) return res.status(403).json({ success: false, code: "PLAN_FEATURE_REQUIRED", message: "Your subscription does not include this feature." });
+      } catch { return res.status(503).json({ success: false, message: "Plan check unavailable." }); }
+    }
     const exempt = ["/api/auth", "/api/subscriptions", "/api/subscription-access"].some(p => path === p || path.startsWith(p + "/"));
     if (process.env.SUBSCRIPTION_STRICT_ACCESS === "true" && !exempt && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
       try {

@@ -22,6 +22,9 @@ enum StoreStatus {
 }
 
 model Store {
+  organizationId              String?
+  organization                BusinessOrganization?        @relation("OrganizationShops", fields: [organizationId], references: [id], onDelete: Restrict)
+  primaryOrganization         BusinessOrganization?        @relation("OrganizationPrimaryShop")
   subscription                Subscription?
   saleReturns                 SaleReturn[]
   cashRegisters               CashRegister[]
@@ -726,15 +729,15 @@ enum PlatformAdminRole {
 
 model PlatformAdmin {
   passwordResetOtps PlatformAdminPasswordReset[]
-  id           String            @id @default(cuid())
-  name         String
-  email        String            @unique
-  passwordHash String
-  role         PlatformAdminRole @default(SUPPORT)
-  isActive     Boolean           @default(true)
-  lastLoginAt  DateTime?
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  id                String                       @id @default(cuid())
+  name              String
+  email             String                       @unique
+  passwordHash      String
+  role              PlatformAdminRole            @default(SUPPORT)
+  isActive          Boolean                      @default(true)
+  lastLoginAt       DateTime?
+  createdAt         DateTime                     @default(now())
+  updatedAt         DateTime                     @updatedAt
 
   sessions  PlatformAdminSession[]
   auditLogs PlatformAuditLog[]
@@ -1141,4 +1144,14 @@ model PlatformAdminPasswordReset {
 
   @@index([adminId, createdAt])
   @@index([adminId, expiresAt])
+}
+
+model BusinessOrganization {
+  id             String   @id @default(cuid())
+  name           String
+  primaryStoreId String   @unique
+  primaryStore   Store    @relation("OrganizationPrimaryShop", fields: [primaryStoreId], references: [id], onDelete: Restrict)
+  shops          Store[]  @relation("OrganizationShops")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }

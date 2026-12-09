@@ -1,3 +1,4 @@
+import { assertUserCapacity, getEntitlements } from "../services/planEntitlements.service.js";
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
@@ -49,6 +50,13 @@ const publicFields = {
   updatedAt: true,
 } as const;
 
+router.get("/entitlements", async (req: AuthenticatedRequest, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    const data = await getEntitlements(req.auth!.storeId);
+    return res.json({ success: true, data: { ...data, enforcementEnabled: process.env.SUBSCRIPTION_FEATURE_ENFORCEMENT === "true" } });
+  } catch { return res.status(503).json({ success: false, message: "Plan check unavailable." }); }
+});
 router.get("/", async (req: AuthenticatedRequest, res) => {
   try {
     const data = await prisma.user.findMany({
@@ -60,7 +68,9 @@ router.get("/", async (req: AuthenticatedRequest, res) => {
     });
 
     return res.json({ success: true, data });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "SUBSCRIPTION_USER_LIMIT") return res.status(403).json({ success: false, code: "SUBSCRIPTION_USER_LIMIT", message: "User limit reached or subscription inactive." });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return res.status(409).json({ success: false, message: "Concurrent update. Please retry." });
     return res.status(500).json({
       success: false,
       message: "Unable to load staff",
@@ -86,7 +96,9 @@ router.post("/", async (req: AuthenticatedRequest, res) => {
       12
     );
 
-    const data = await prisma.user.create({
+    const data = await prisma.$transaction(async tx => {
+      await assertUserCapacity(tx, req.auth!.storeId);
+      return tx.user.create({
       data: {
         storeId: req.auth!.storeId,
         name: input.name,
@@ -96,7 +108,8 @@ router.post("/", async (req: AuthenticatedRequest, res) => {
         isActive: true,
       },
       select: publicFields,
-    });
+      });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
     return res.status(201).json({
       success: true,
@@ -104,6 +117,8 @@ router.post("/", async (req: AuthenticatedRequest, res) => {
       message: "Staff account created",
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "SUBSCRIPTION_USER_LIMIT") return res.status(403).json({ success: false, code: "SUBSCRIPTION_USER_LIMIT", message: "User limit reached or subscription inactive." });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return res.status(409).json({ success: false, message: "Concurrent update. Please retry." });
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
@@ -138,6 +153,10 @@ router.patch("/:id", async (req: AuthenticatedRequest, res) => {
     const data = await prisma.$transaction(async tx => {
       const input = parsed.data;
 
+      if (input.isActive === true) {
+        const target = await tx.user.findFirst({ where: { id, storeId, role: { not: "OWNER" } }, select: { isActive: true } });
+        if (target && !target.isActive) await assertUserCapacity(tx, storeId);
+      }
       const updated = await tx.user.updateMany({
         where: {
           id,
@@ -181,7 +200,7 @@ router.patch("/:id", async (req: AuthenticatedRequest, res) => {
         where: { id, storeId },
         select: publicFields,
       });
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
     if (!data) {
       return res.status(404).json({
@@ -195,7 +214,9 @@ router.patch("/:id", async (req: AuthenticatedRequest, res) => {
       data,
       message: "Staff updated successfully",
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "SUBSCRIPTION_USER_LIMIT") return res.status(403).json({ success: false, code: "SUBSCRIPTION_USER_LIMIT", message: "User limit reached or subscription inactive." });
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return res.status(409).json({ success: false, message: "Concurrent update. Please retry." });
     return res.status(500).json({
       success: false,
       message: "Unable to update staff",
