@@ -1,7 +1,7 @@
-﻿import LanguageSelector from "../../components/ui/LanguageSelector";
+import LanguageSelector from "../../components/ui/LanguageSelector";
 import { useText } from "../../i18n/language";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
   Store,
@@ -15,6 +15,27 @@ import {
 } from "lucide-react";
 import { apiRequest, saveAccessToken } from "../../services/api";
 import "./Login.css";
+
+interface RegistrationCountry {
+  code: string;
+  name: string;
+  currency: string;
+  currencySymbol: string;
+  phoneCode: string;
+}
+
+interface RegistrationPlan {
+  monthlyPrice: string;
+  yearlyPrice: string;
+  currency: string;
+  plan: {
+    code: string;
+    name: string;
+    includedShops: number;
+    includedUsers: number;
+    trialDays: number;
+  };
+}
 
 interface RegisterResponse {
   success: boolean;
@@ -37,6 +58,7 @@ export default function Register({ onLogin }: RegisterProps) {
   const navigate = useNavigate();
   const tr = useText();
 
+  const [step, setStep] = useState(1);
   const [storeName, setStoreName] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
@@ -47,9 +69,136 @@ export default function Register({ onLogin }: RegisterProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const [countries, setCountries] =
+    useState<RegistrationCountry[]>([]);
+
+  const [countryCode, setCountryCode] = useState("");
+  const [plans, setPlans] =
+    useState<RegistrationPlan[]>([]);
+
+  const [planCode, setPlanCode] = useState("");
+
+  const [billingCycle, setBillingCycle] =
+    useState<"MONTHLY" | "YEARLY">("MONTHLY");
+
+  const [catalogLoading, setCatalogLoading] =
+    useState(true);
+
+  const [catalogError, setCatalogError] = useState("");
+
+  const selectedCountry = countries.find(
+    country => country.code === countryCode
+  );
+
+  const selectedPlan = plans.find(
+    item => item.plan.code === planCode
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadCountries() {
+      try {
+        const result = await apiRequest<{
+          success: boolean;
+          data: RegistrationCountry[];
+        }>("/api/subscription-catalog/countries", {
+          signal: controller.signal
+        });
+
+        if (controller.signal.aborted) return;
+
+        setCountries(result.data);
+
+        const first = result.data.find(
+          item => item.code === "IN"
+        ) || result.data[0];
+
+        if (first) {
+          setCountryCode(first.code);
+        } else {
+          setCatalogError("Registration is currently unavailable.");
+          setCatalogLoading(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setCatalogError("Unable to load countries.");
+          setCatalogLoading(false);
+        }
+      }
+    }
+
+    void loadCountries();
+
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!countryCode) return;
+
+    const controller = new AbortController();
+
+    setCatalogLoading(true);
+    setCatalogError("");
+    setPlans([]);
+    setPlanCode("");
+
+    async function loadPlans() {
+      try {
+        const result = await apiRequest<{
+          success: boolean;
+          data: {
+            plans: RegistrationPlan[];
+          };
+        }>(
+          `/api/subscription-catalog/plans?country=${encodeURIComponent(countryCode)}`,
+          { signal: controller.signal }
+        );
+
+        if (controller.signal.aborted) return;
+
+        setPlans(result.data.plans);
+
+        if (!result.data.plans.length) {
+          setCatalogError("No plans available for this country.");
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setCatalogError("Unable to load subscription plans.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setCatalogLoading(false);
+        }
+      }
+    }
+
+    void loadPlans();
+
+    return () => controller.abort();
+  }, [countryCode]);
+
+  function formatPrice(amount: string, currency: string) {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 2
+    }).format(Number(amount));
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+    event.preventDefault(); if (step !== 3) return;
     setError("");
+
+    if (
+      catalogLoading ||
+      !selectedCountry ||
+      !selectedPlan ||
+      catalogError
+    ) {
+      setError("Select a valid country and subscription plan.");
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
@@ -69,6 +218,9 @@ export default function Register({ onLogin }: RegisterProps) {
         {
           method: "POST",
           body: JSON.stringify({
+            countryCode,
+            planCode,
+            billingCycle,
             storeName: storeName.trim(),
             ownerName: ownerName.trim(),
             email: email.trim(),
@@ -92,8 +244,30 @@ export default function Register({ onLogin }: RegisterProps) {
     }
   }
 
+  function nextStep() {
+    setError("");
+
+    if (step === 1) {
+      if (!selectedCountry || storeName.trim().length < 2) {
+        setError("Enter your store name and select a country.");
+        return;
+      }
+
+      if (phone && countryCode === "IN" && !/^\d{10}$/.test(phone)) {
+        setError("Enter a valid 10-digit mobile number.");
+        return;
+      }
+    }
+
+    if (step === 2 && (!selectedPlan || catalogLoading || catalogError)) {
+      setError("Please select an available subscription plan.");
+      return;
+    }
+
+    setStep(value => Math.min(3, value + 1));
+  }
   return (
-    <main className="login-page">
+    <main className="login-page sd-register-page">
       <section className="login-brand-panel">
         <div className="login-brand">
           <div className="login-brand-icon">
@@ -114,8 +288,14 @@ export default function Register({ onLogin }: RegisterProps) {
           </p>
         </div>
 
-        <div className="login-brand-footer">
-          © 2026 Smart Dukaan. Built for smarter businesses.
+        <div className="sd-auth-benefits">
+  <div><span>01</span> Smart billing and barcode scanning</div>
+  <div><span>02</span> Inventory and stock management</div>
+  <div><span>03</span> Business reports and customer management</div>
+</div>
+
+<div className="login-brand-footer">
+          Â© 2026 Smart Dukaan. Built for smarter businesses.
         </div>
       </section>
 
@@ -130,11 +310,66 @@ export default function Register({ onLogin }: RegisterProps) {
           <span className="login-welcome">{tr("CREATE YOUR ACCOUNT", "\u0C16\u0C3E\u0C24\u0C3E \u0C38\u0C43\u0C37\u0C4D\u0C1F\u0C3F\u0C02\u0C1A\u0C02\u0C21\u0C3F", "\u0916\u093E\u0924\u093E \u092C\u0928\u093E\u090F\u0902")}</span>
           <h2>{tr("Register your store", "\u0C2E\u0C40 \u0C26\u0C41\u0C15\u0C3E\u0C23\u0C02 \u0C28\u0C2E\u0C4B\u0C26\u0C41", "\u0905\u092A\u0928\u0940 \u0926\u0941\u0915\u093E\u0928 \u092A\u0902\u091C\u0940\u0915\u0943\u0924 \u0915\u0930\u0947\u0902")}</h2>
           <p className="login-subtitle">
-            Enter your store and owner details to get started.
+            Set up your business in three simple steps.
           </p>
 
-          <form onSubmit={handleSubmit}>
-            <label htmlFor="storeName">{tr("Store name", "\u0C26\u0C41\u0C15\u0C3E\u0C23\u0C02 \u0C2A\u0C47\u0C30\u0C41", "\u0926\u0941\u0915\u093E\u0928 \u0915\u093E \u0928\u093E\u092E")}</label>
+          <div className="sd-auth-stepper" aria-label="Registration progress">
+  {["Business", "Choose plan", "Account"].map((name, index) => (
+    <div
+      key={name}
+      className={`sd-auth-step ${step >= index + 1 ? "active" : ""}`}
+      aria-current={step === index + 1 ? "step" : undefined}
+    >
+      <span>{step > index + 1 ? "\u2713" : index + 1}</span>
+      <strong>{name}</strong>
+    </div>
+  ))}
+</div>
+
+<form onSubmit={handleSubmit}>
+
+            {step === 1 && (
+  <div className="sd-step-content">
+    <h3>Tell us about your business</h3>
+    <div className="sd-register-catalog">
+
+              <label htmlFor="businessCountry">
+                Business country
+              </label>
+
+              <select
+                id="businessCountry"
+                value={countryCode}
+                disabled={loading || !countries.length}
+                onChange={e => {
+                  setCatalogLoading(true);
+                  setPlanCode("");
+                  setPlans([]);
+                  setPhone("");
+                  setCountryCode(e.target.value);
+                }}
+                required
+              >
+                <option value="">Select country</option>
+
+                {countries.map(item => (
+                  <option key={item.code} value={item.code}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+
+              {selectedCountry && (
+                <div className="sd-register-currency">
+                  Currency: {selectedCountry.currencySymbol}
+                  {" "}{selectedCountry.currency}
+                  <br />
+                  Country code: {selectedCountry.phoneCode}
+                </div>
+              )}
+
+              </div>
+    <label htmlFor="storeName">{tr("Store name", "\u0C26\u0C41\u0C15\u0C3E\u0C23\u0C02 \u0C2A\u0C47\u0C30\u0C41", "\u0926\u0941\u0915\u093E\u0928 \u0915\u093E \u0928\u093E\u092E")}</label>
             <div className="login-input-wrap">
               <Building2 size={18} />
               <input
@@ -148,7 +383,104 @@ export default function Register({ onLogin }: RegisterProps) {
               />
             </div>
 
-            <label htmlFor="ownerName">{tr("Owner full name", "\u0C2F\u0C1C\u0C2E\u0C3E\u0C28\u0C3F \u0C2A\u0C47\u0C30\u0C41", "\u092E\u093E\u0932\u093F\u0915 \u0915\u093E \u0928\u093E\u092E")}</label>
+
+    <label htmlFor="phone">Mobile number (optional)</label>
+            <div className="login-input-wrap">
+              <Phone size={18} />
+              <input
+                id="phone"
+                type="tel"
+                value={phone}
+                onChange={(e) =>
+                  setPhone(e.target.value.replace(/[^\d+]/g, "").slice(0, 16))
+                }
+                placeholder={countryCode === "IN" ? "10-digit mobile number" : "Phone number with country code"}
+                maxLength={countryCode === "IN" ? 10 : 16}
+              />
+            </div>
+
+
+  </div>
+)}
+
+{step === 2 && (
+  <div className="sd-step-content">
+    <div className="sd-plan-section">
+  <h3>Choose your business plan</h3>
+  <p className="sd-step-description">
+    Select the plan that fits your business.
+  </p>
+
+  <div className="sd-cycle-switch">
+    {(["MONTHLY", "YEARLY"] as const).map(cycle => (
+      <button
+        key={cycle}
+        type="button"
+        aria-pressed={billingCycle === cycle}
+        className={billingCycle === cycle ? "selected" : ""}
+        onClick={() => setBillingCycle(cycle)}
+      >
+        {cycle === "MONTHLY" ? "Monthly" : "Yearly"}
+      </button>
+    ))}
+  </div>
+
+  {catalogLoading && <p>Loading plans...</p>}
+
+  {catalogError && (
+    <div className="login-error">{catalogError}</div>
+  )}
+
+  <div className="sd-plan-options">
+    {plans.map(item => (
+      <button
+        key={item.plan.code}
+        type="button"
+        aria-pressed={planCode === item.plan.code}
+        className={`sd-plan-option ${planCode === item.plan.code ? "selected" : ""}`}
+        onClick={() => setPlanCode(item.plan.code)}
+      >
+        <span className="sd-plan-radio" />
+        <div className="sd-plan-info">
+          <strong>{item.plan.name}</strong>
+          <small>
+            {item.plan.includedShops} shop(s) / {item.plan.includedUsers} users
+          </small>
+          <small>{item.plan.trialDays}-day trial planned</small>
+        </div>
+        <div className="sd-plan-price">
+          <strong>
+            {formatPrice(
+              billingCycle === "MONTHLY"
+                ? item.monthlyPrice
+                : item.yearlyPrice,
+              item.currency
+            )}
+          </strong>
+          <small>
+            /{billingCycle === "MONTHLY" ? "month" : "year"}
+          </small>
+        </div>
+      </button>
+    ))}
+  </div>
+
+  <p className="sd-payment-note">
+    Applicable taxes extra. Payment authorization is pending.
+    No payment is collected now. Your trial has not started.
+  </p>
+
+  <Link className="sd-compare-link" to="/pricing">
+    Compare all subscription plans
+  </Link>
+</div>
+  </div>
+)}
+
+{step === 3 && (
+  <div className="sd-step-content">
+    <h3>Create your owner account</h3>
+    <label htmlFor="ownerName">{tr("Owner full name", "\u0C2F\u0C1C\u0C2E\u0C3E\u0C28\u0C3F \u0C2A\u0C47\u0C30\u0C41", "\u092E\u093E\u0932\u093F\u0915 \u0915\u093E \u0928\u093E\u092E")}</label>
             <div className="login-input-wrap">
               <User size={18} />
               <input
@@ -176,22 +508,8 @@ export default function Register({ onLogin }: RegisterProps) {
               />
             </div>
 
-            <label htmlFor="phone">Mobile number (optional)</label>
-            <div className="login-input-wrap">
-              <Phone size={18} />
-              <input
-                id="phone"
-                type="tel"
-                value={phone}
-                onChange={(e) =>
-                  setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
-                }
-                placeholder="10-digit mobile number"
-                maxLength={10}
-              />
-            </div>
 
-            <label htmlFor="registerPassword">Create password</label>
+    <label htmlFor="registerPassword">Create password</label>
             <div className="login-input-wrap">
               <LockKeyhole size={18} />
               <input
@@ -229,15 +547,45 @@ export default function Register({ onLogin }: RegisterProps) {
               />
             </div>
 
-            {error && <div className="login-error">{error}</div>}
 
-            <button
-              type="submit"
-              className="login-submit"
-              disabled={loading}
-            >
-              {loading ? "Creating account..." : tr("Create Store Account", "\u0C16\u0C3E\u0C24\u0C3E \u0C38\u0C43\u0C37\u0C4D\u0C1F\u0C3F\u0C02\u0C1A\u0C02\u0C21\u0C3F", "\u0916\u093E\u0924\u093E \u092C\u0928\u093E\u090F\u0902")}
-            </button>
+  </div>
+)}
+{error && <div className="login-error">{error}</div>}
+
+            <div className="sd-auth-actions">
+  {step > 1 && (
+    <button
+      type="button"
+      className="sd-auth-back"
+      disabled={loading}
+      onClick={() => {
+        setError("");
+        setStep(value => value - 1);
+      }}
+    >
+      Back
+    </button>
+  )}
+
+  {step < 3 ? (
+    <button
+      type="button"
+      className="login-submit"
+      onClick={nextStep}
+      disabled={catalogLoading}
+    >
+      Continue
+    </button>
+  ) : (
+    <button
+      type="submit"
+      className="login-submit"
+      disabled={loading || catalogLoading || !selectedPlan}
+    >
+      {loading ? "Creating account..." : "Create Store Account"}
+    </button>
+  )}
+</div>
           </form>
 
           <p className="login-help">
@@ -249,5 +597,3 @@ export default function Register({ onLogin }: RegisterProps) {
     </main>
   );
 }
-
-

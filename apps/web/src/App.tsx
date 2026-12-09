@@ -1,3 +1,6 @@
+import Subscription from "./pages/Subscription";
+import Pricing from "./pages/Pricing";
+import PlatformAdmin from "./pages/platform/PlatformAdmin";
 import Staff from "./pages/Staff";
 import SalesReturns from "./pages/SalesReturns";
 import CashRegister from './pages/CashRegister';
@@ -171,6 +174,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/pricing" element={<Pricing />} />
+        <Route path="/super-admin/*" element={<PlatformAdmin />} />
         <Route
           path="/login"
           element={
@@ -203,6 +208,7 @@ export default function App() {
           >
             <Route path="/staff" element={<Staff />} />
 <Route index element={<Dashboard />} />
+            <Route path="/subscription" element={<Subscription />} />
 
             <Route path="/cash-register" element={<CashRegister />} />
             <Route path="/sales-returns" element={<SalesReturns />} />

@@ -58,6 +58,51 @@ export async function registerStore(input: RegisterInput) {
 
   try {
     return await prisma.$transaction(async (tx) => {
+      const country = await tx.platformCountry.findUnique({
+        where: { code: input.countryCode }
+      });
+
+      if (
+        !country ||
+        !country.isEnabled ||
+        !country.registrationEnabled
+      ) {
+        throw new Error("COUNTRY_REGISTRATION_DISABLED");
+      }
+
+      const price = await tx.subscriptionPlanPrice.findFirst({
+        where: {
+          countryId: country.id,
+          currency: country.currency,
+          isActive: true,
+          plan: {
+            code: input.planCode,
+            isActive: true,
+            isPublic: true
+          }
+        },
+        include: {
+          plan: true
+        }
+      });
+
+      if (!price) {
+        throw new Error("SUBSCRIPTION_PLAN_UNAVAILABLE");
+      }
+
+      if (
+        country.code === "IN" &&
+        input.phone &&
+        !/^[0-9]{10}$/.test(input.phone)
+      ) {
+        throw new Error("INVALID_COUNTRY_PHONE");
+      }
+
+      const agreedPrice =
+        input.billingCycle === "MONTHLY"
+          ? price.monthlyPrice
+          : price.yearlyPrice;
+
       const existingOwner = await tx.user.findFirst({
         where: {
           email,
@@ -91,6 +136,8 @@ export async function registerStore(input: RegisterInput) {
       const store = await tx.store.create({
         data: {
           name: input.storeName,
+          country: country.name,
+          currency: country.currency,
           slug,
           ...(input.phone ? { phone: input.phone } : {}),
           users: {
@@ -102,7 +149,24 @@ export async function registerStore(input: RegisterInput) {
             },
           },
           settings: {
-            create: {},
+            create: {
+              timezone: country.timezone
+            },
+          },
+          subscription: {
+            create: {
+              planId: price.plan.id,
+              billingCountryId: country.id,
+              status: "PENDING_AUTHORIZATION",
+              billingCycle: input.billingCycle,
+              currency: country.currency,
+              agreedPrice,
+              shopLimit: price.plan.includedShops,
+              userLimit: price.plan.includedUsers,
+              featureSnapshot:
+                price.plan.features as Prisma.InputJsonValue,
+              autoRenew: false
+            }
           },
         },
         select: {

@@ -332,3 +332,483 @@
   }
 }
 
+
+
+/* Smart Dukaan registration catalog */
+
+.sd-register-catalog {
+  padding: 18px;
+  margin: 18px 0 24px;
+  border: 1px solid #dce7df;
+  border-radius: 14px;
+  background: #f5f9f6;
+  color: #234735;
+}
+
+.sd-register-catalog label {
+  display: block;
+  margin: 12px 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.sd-register-catalog select {
+  width: 100%;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #d8e4dc;
+  border-radius: 8px;
+  color: #234735;
+  font: inherit;
+}
+
+.sd-register-currency {
+  padding: 10px 0;
+  font-size: 12px;
+  color: #547563;
+  line-height: 1.7;
+}
+
+.sd-register-plan-summary {
+  padding: 15px;
+  margin-top: 15px;
+  border-radius: 10px;
+  background: #e5f0e8;
+  color: #245b3d;
+}
+
+.sd-register-plan-summary p {
+  font-size: 13px;
+  margin: 7px 0;
+}
+
+.sd-register-plan-summary small {
+  display: block;
+  line-height: 1.6;
+}
+
+.sd-register-catalog a {
+  display: inline-block;
+  margin-top: 14px;
+  color: #23774f;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* SMART DUKAAN AUTH REDESIGN V2 */
+
+.login-page {
+  width: 100%;
+  min-height: 100dvh;
+  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  background: #f4f7f5;
+}
+
+.login-brand-panel {
+  position: relative;
+  min-width: 0;
+  padding: 42px clamp(28px, 4vw, 70px);
+  background: linear-gradient(145deg, #102b22, #164b36);
+  justify-content: flex-start;
+  gap: 40px;
+}
+
+.login-brand {
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.login-brand-content {
+  margin-top: auto;
+}
+
+.login-brand-content h1 {
+  color: #fff;
+  font-size: clamp(32px, 3.5vw, 52px);
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.login-brand-content p {
+  font-size: 16px;
+  color: #d0e0d6;
+  line-height: 1.8;
+}
+
+.sd-auth-benefits {
+  display: grid;
+  gap: 14px;
+}
+
+.sd-auth-benefits > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: #e0eee5;
+}
+
+.sd-auth-benefits span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: rgba(255,255,255,.1);
+  color: #e5c78c;
+  font-weight: 700;
+}
+
+.login-brand-footer {
+  margin-top: auto;
+  padding-top: 25px;
+}
+
+.login-form-panel {
+  min-width: 0;
+  padding: 36px clamp(20px, 4vw, 64px);
+  background: #f4f7f5;
+}
+
+.login-form-container {
+  width: 100%;
+  max-width: 510px;
+  padding: 34px;
+  border: 1px solid #e1e9e3;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 18px 55px rgba(20,60,40,.07);
+}
+
+.sd-register-page .login-form-container {
+  max-width: 620px;
+}
+
+.login-form-container h2 {
+  font-size: 30px;
+  line-height: 1.2;
+  color: #16382a;
+}
+
+.login-subtitle {
+  font-size: 14px;
+  margin-bottom: 24px;
+  color: #65766c;
+}
+
+.login-form-container label {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.login-input-wrap {
+  height: 52px;
+  margin-bottom: 18px;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.login-input-wrap input {
+  font-size: 15px;
+}
+
+.login-input-wrap:focus-within {
+  border-color: #23845e;
+  box-shadow: 0 0 0 3px rgba(35,132,94,.10);
+}
+
+.login-submit {
+  min-height: 50px;
+  background: #175c40;
+  font-size: 15px;
+  margin-top: 0;
+}
+
+.login-submit:hover {
+  background: #124b34;
+}
+
+.login-help {
+  font-size: 13px;
+  color: #627469;
+  margin-top: 22px;
+}
+
+.login-help a {
+  color: #18724d;
+  font-weight: 750;
+}
+
+.sd-auth-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 25px;
+  padding: 0 0 20px;
+  border-bottom: 1px solid #e4ebe6;
+}
+
+.sd-auth-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #718078;
+  font-size: 12px;
+}
+
+.sd-auth-step > span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #edf1ee;
+  font-weight: 750;
+}
+
+.sd-auth-step.active {
+  color: #175c40;
+}
+
+.sd-auth-step.active > span {
+  background: #175c40;
+  color: #fff;
+}
+
+.sd-step-content h3 {
+  margin: 0 0 18px;
+  font-size: 20px;
+  color: #203c30;
+}
+
+.sd-step-description {
+  margin: -8px 0 18px;
+  color: #65766c;
+  font-size: 14px;
+}
+
+.sd-register-catalog {
+  margin: 0 0 20px;
+  padding: 14px;
+  border-radius: 12px;
+}
+
+.sd-register-catalog label {
+  margin-top: 0;
+}
+
+.sd-register-catalog select {
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.sd-cycle-switch {
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 11px;
+  background: #edf3ef;
+  margin-bottom: 18px;
+}
+
+.sd-cycle-switch button {
+  flex: 1;
+  border: 0;
+  padding: 11px;
+  border-radius: 8px;
+  background: transparent;
+  color: #52675b;
+  font-weight: 650;
+}
+
+.sd-cycle-switch button.selected {
+  background: #175c40;
+  color: white;
+}
+
+.sd-plan-options {
+  display: grid;
+  gap: 12px;
+}
+
+.sd-plan-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #dce7df;
+  border-radius: 12px;
+  background: #fff;
+  color: #203c30;
+}
+
+.sd-plan-option:hover {
+  border-color: #23845e;
+}
+
+.sd-plan-option.selected {
+  border-color: #23845e;
+  box-shadow: inset 0 0 0 1px #23845e;
+  background: #eff8f2;
+}
+
+.sd-plan-radio {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid #a4b5aa;
+}
+
+.sd-plan-option.selected .sd-plan-radio {
+  border: 5px solid #23845e;
+}
+
+.sd-plan-info {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.sd-plan-info strong {
+  font-size: 16px;
+}
+
+.sd-plan-info small,
+.sd-plan-price small {
+  color: #60776a;
+  font-size: 12px;
+}
+
+.sd-plan-price {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+}
+
+.sd-plan-price strong {
+  font-size: 19px;
+}
+
+.sd-payment-note {
+  padding: 13px;
+  background: #f5f7f5;
+  border-radius: 9px;
+  font-size: 12px;
+  color: #53665a;
+  line-height: 1.7;
+}
+
+.sd-compare-link {
+  display: inline-block;
+  margin: 5px 0 20px;
+  color: #18724d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sd-auth-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.sd-auth-actions .login-submit {
+  flex: 1;
+}
+
+.sd-auth-back {
+  padding: 0 24px;
+  min-height: 50px;
+  border: 1px solid #dce5df;
+  border-radius: 10px;
+  background: #fff;
+  color: #264a37;
+  font-weight: 650;
+}
+
+[data-theme="dark"] .login-form-container,
+[data-theme="dark"] .sd-plan-option,
+[data-theme="dark"] .sd-auth-back,
+[data-theme="dark"] .sd-register-catalog,
+[data-theme="dark"] .sd-register-catalog select {
+  background: var(--sd-surface, #192b23);
+  border-color: var(--sd-border, #395044);
+  color: var(--sd-text, #e3eee7);
+}
+
+[data-theme="dark"] .sd-step-content h3,
+[data-theme="dark"] .sd-plan-info strong,
+[data-theme="dark"] .sd-plan-price strong {
+  color: var(--sd-text, #e3eee7);
+}
+
+[data-theme="dark"] .sd-plan-option.selected {
+  background: #214936;
+}
+
+[data-theme="dark"] .sd-plan-info small,
+[data-theme="dark"] .sd-plan-price small,
+[data-theme="dark"] .sd-step-description {
+  color: #b5c8bb;
+}
+
+@media (max-width: 900px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+
+  .login-brand-panel {
+    display: none;
+  }
+
+  .login-mobile-brand {
+    display: flex;
+    margin-bottom: 24px;
+  }
+
+  .login-form-panel {
+    min-height: 100dvh;
+    padding: 28px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-form-panel {
+    padding: 14px;
+  }
+
+  .login-form-container {
+    padding: 20px;
+    border-radius: 16px;
+  }
+
+  .login-form-container h2 {
+    font-size: 26px;
+  }
+
+  .sd-auth-step {
+    flex-direction: column;
+    text-align: center;
+    font-size: 11px;
+  }
+
+  .sd-plan-option {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .sd-plan-price strong {
+    font-size: 15px;
+  }
+
+  .sd-plan-info strong {
+    font-size: 14px;
+  }
+}
+

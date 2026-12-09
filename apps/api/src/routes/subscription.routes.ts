@@ -1,0 +1,379 @@
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../lib/prisma.js";
+import { Prisma } from "../generated/prisma/index.js";
+
+import {
+  authenticate,
+  authorize,
+  type AuthenticatedRequest
+} from "../middleware/auth.middleware.js";
+
+const router = Router();
+
+router.use(authenticate, authorize("OWNER"));
+
+router.use((_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
+const selectionSchema = z.object({
+  planCode: z.string().trim().toUpperCase()
+    .regex(/^[A-Z0-9_]{2,40}$/),
+
+  billingCycle: z.enum(["MONTHLY", "YEARLY"])
+}).strict();
+
+// CURRENT SHOP SUBSCRIPTION
+
+router.get("/current", async (req: AuthenticatedRequest, res) => {
+  try {
+
+    const storeId = req.auth!.storeId;
+
+    const store = await prisma.store.findUnique({
+      where: { id: storeId },
+      select: {
+        id: true,
+        name: true,
+        country: true,
+        currency: true
+      }
+    });
+
+    if (!store) {
+      return res.status(404).json({
+        success: false,
+        message: "Store not found"
+      });
+    }
+
+    const subscription = await prisma.subscription.findUnique({
+      where: { storeId },
+      select: {
+        id: true,
+        status: true,
+        billingCycle: true,
+        currency: true,
+        agreedPrice: true,
+        shopLimit: true,
+        userLimit: true,
+        trialStartedAt: true,
+        trialEndsAt: true,
+        periodEndsAt: true,
+        graceEndsAt: true,
+        autoRenew: true,
+        plan: {
+          select: {
+            code: true,
+            name: true
+          }
+        }
+      }
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        store,
+        subscription,
+        checkoutAvailable: false
+      }
+    });
+
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load subscription"
+    });
+  }
+});
+
+// AVAILABLE PLANS FOR EXISTING SHOP
+
+router.get("/plans", async (req: AuthenticatedRequest, res) => {
+  try {
+
+    const store = await prisma.store.findUnique({
+      where: { id: req.auth!.storeId },
+      select: {
+        country: true,
+        currency: true
+      }
+    });
+
+    if (!store) {
+      return res.status(404).json({
+        success: false,
+        message: "Store not found"
+      });
+    }
+
+    const country = await prisma.platformCountry.findFirst({
+      where: {
+        name: store.country,
+        currency: store.currency,
+        isEnabled: true
+      }
+    });
+
+    if (!country) {
+      return res.status(409).json({
+        success: false,
+        message: "Country pricing is unavailable"
+      });
+    }
+
+    const plans = await prisma.subscriptionPlanPrice.findMany({
+      where: {
+        countryId: country.id,
+        currency: store.currency,
+        isActive: true,
+        plan: {
+          isActive: true,
+          isPublic: true
+        }
+      },
+      select: {
+        monthlyPrice: true,
+        yearlyPrice: true,
+        currency: true,
+        taxInclusive: true,
+        plan: {
+          select: {
+            code: true,
+            name: true,
+            includedShops: true,
+            includedUsers: true,
+            trialDays: true
+          }
+        }
+      },
+      orderBy: {
+        plan: {
+          sortOrder: "asc"
+        }
+      }
+    });
+
+    return res.json({
+      success: true,
+      data: plans
+    });
+
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load plans"
+    });
+  }
+});
+
+// FIRST PLAN SELECTION FOR EXISTING CUSTOMERS
+
+router.post("/select", async (req: AuthenticatedRequest, res) => {
+
+  const parsed = selectionSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid plan or billing cycle"
+    });
+  }
+
+  const { planCode, billingCycle } = parsed.data;
+  const storeId = req.auth!.storeId;
+  const userId = req.auth!.userId;
+
+  try {
+
+    const subscription = await prisma.$transaction(async tx => {
+
+      const existing = await tx.subscription.findUnique({
+        where: { storeId }
+      });
+
+      if (existing) {
+        throw new Error("SUBSCRIPTION_ALREADY_EXISTS");
+      }
+
+      const store = await tx.store.findUnique({
+        where: { id: storeId },
+        select: {
+          country: true,
+          currency: true,
+          status: true
+        }
+      });
+
+      if (!store || store.status !== "ACTIVE") {
+        throw new Error("STORE_UNAVAILABLE");
+      }
+
+      const country = await tx.platformCountry.findFirst({
+        where: {
+          name: store.country,
+          currency: store.currency,
+          isEnabled: true
+        }
+      });
+
+      if (!country) {
+        throw new Error("PLAN_UNAVAILABLE");
+      }
+
+      const price = await tx.subscriptionPlanPrice.findFirst({
+        where: {
+          countryId: country.id,
+          currency: store.currency,
+          isActive: true,
+          plan: {
+            code: planCode,
+            isActive: true,
+            isPublic: true
+          }
+        },
+        include: {
+          plan: true
+        }
+      });
+
+      if (!price) {
+        throw new Error("PLAN_UNAVAILABLE");
+      }
+
+      const agreedPrice = billingCycle === "MONTHLY"
+        ? price.monthlyPrice
+        : price.yearlyPrice;
+
+      const created = await tx.subscription.create({
+        data: {
+          storeId,
+          planId: price.plan.id,
+          billingCountryId: country.id,
+          status: "PENDING_AUTHORIZATION",
+          billingCycle,
+          currency: store.currency,
+          agreedPrice,
+          shopLimit: price.plan.includedShops,
+          userLimit: price.plan.includedUsers,
+          featureSnapshot:
+            price.plan.features as Prisma.InputJsonValue,
+          autoRenew: false
+        }
+      });
+
+      await tx.subscriptionEvent.create({
+        data: {
+          subscriptionId: created.id,
+          action: "EXISTING_CUSTOMER_PLAN_SELECTED",
+          actorType: "USER",
+          actorId: userId,
+          metadata: {
+            planCode,
+            billingCycle,
+            agreedPrice: agreedPrice.toString()
+          }
+        }
+      });
+
+      return created;
+
+    }, {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Plan selected. Payment authorization pending.",
+      data: {
+        id: subscription.id,
+        status: subscription.status,
+        checkoutAvailable: false
+      }
+    });
+
+  } catch (error) {
+
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      ["P2002", "P2034"].includes(error.code)
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "Subscription changed. Refresh and try again."
+      });
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === "SUBSCRIPTION_ALREADY_EXISTS"
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "A subscription already exists for this store"
+      });
+    }
+
+    if (
+      error instanceof Error &&
+      ["PLAN_UNAVAILABLE", "STORE_UNAVAILABLE"].includes(error.message)
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "Selected plan is unavailable"
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to select subscription"
+    });
+  }
+});
+
+// SUBSCRIPTION PAYMENT HISTORY
+
+router.get("/payments", async (req: AuthenticatedRequest, res) => {
+  try {
+
+    const payments = await prisma.subscriptionPayment.findMany({
+      where: {
+        subscription: {
+          storeId: req.auth!.storeId
+        }
+      },
+      select: {
+        id: true,
+        invoiceNumber: true,
+        amount: true,
+        taxAmount: true,
+        totalAmount: true,
+        currency: true,
+        status: true,
+        billingCycle: true,
+        paidAt: true,
+        createdAt: true
+      },
+      orderBy: {
+        createdAt: "desc"
+      },
+      take: 100
+    });
+
+    return res.json({
+      success: true,
+      data: payments
+    });
+
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load payment history"
+    });
+  }
+});
+
+export default router;

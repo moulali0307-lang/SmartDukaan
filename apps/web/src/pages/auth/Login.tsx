@@ -1,4 +1,4 @@
-﻿import LanguageSelector from "../../components/ui/LanguageSelector";
+import LanguageSelector from "../../components/ui/LanguageSelector";
 import { useText } from "../../i18n/language";
 
 import { useState, type FormEvent } from "react";
@@ -198,7 +198,13 @@ export default function Login({ onLogin }: LoginProps) {
           </p>
         </div>
 
-        <div className="login-brand-footer">
+        <div className="sd-auth-benefits">
+  <div><span>01</span> Manage sales and billing</div>
+  <div><span>02</span> Track inventory and customers</div>
+  <div><span>03</span> Access your business insights</div>
+</div>
+
+<div className="login-brand-footer">
           © 2026 Smart Dukaan. Built for smarter businesses.
         </div>
       </section>
@@ -453,5 +459,3 @@ export default function Login({ onLogin }: LoginProps) {
     </main>
   );
 }
-
-

@@ -1,6 +1,7 @@
 
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { getSubscriptionAccess } from "../services/subscriptionAccess.service.js";
 import { prisma } from "../lib/prisma.js";
 
 export interface AuthenticatedRequest extends Request {
@@ -98,6 +99,16 @@ export async function authenticate(
       role: user.role,
     };
 
+    const path = (req.originalUrl.split("?")[0] ?? "").toLowerCase().replace(/\/+$/, "");
+    const exempt = ["/api/auth", "/api/subscriptions", "/api/subscription-access"].some(p => path === p || path.startsWith(p + "/"));
+    if (process.env.SUBSCRIPTION_STRICT_ACCESS === "true" && !exempt && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+      try {
+        const access = await getSubscriptionAccess(user.storeId);
+        if (!access.canWrite) return res.status(403).json({ success: false, code: "SUBSCRIPTION_READ_ONLY", message: "Subscription renewal required." });
+      } catch {
+        return res.status(503).json({ success: false, message: "Subscription check unavailable." });
+      }
+    }
     next();
   } catch {
     return res.status(401).json({

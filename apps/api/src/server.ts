@@ -1,3 +1,8 @@
+import { startSubscriptionExpiryEngine, stopSubscriptionExpiryEngine } from "./services/subscriptionExpiry.service.js";
+import subscriptionRoutes from "./routes/subscription.routes.js";
+import subscriptionCatalogRoutes from "./routes/subscriptionCatalog.routes.js";
+import platformRoutes from "./routes/platform.routes.js";
+import platformAuthRoutes from "./routes/platformAuth.routes.js";
 import staffRoutes from "./routes/staff.routes.js";
 import salesReturnsRoutes from "./routes/salesReturns.routes.js";
 import cashRegisterRoutes from "./routes/cashRegister.routes.js";
@@ -16,6 +21,7 @@ import inventoryRoutes from "./routes/inventory.routes.js";
 import productRoutes from "./routes/product.routes.js";
 
 import "dotenv/config";
+import subscriptionAccessRoutes from "./routes/subscriptionAccess.routes.js";
 
 import app from "./app.js";
 import healthRoutes from "./routes/health.routes.js";
@@ -63,11 +69,22 @@ app.use("/api/cash-register", cashRegisterRoutes);
 app.use("/api/sales-returns", salesReturnsRoutes);
 
 app.use("/api/staff", staffRoutes);
+app.use("/api/platform/auth", platformAuthRoutes);
+
+app.use("/api/platform", platformRoutes);
+
+app.use("/api/subscription-catalog", subscriptionCatalogRoutes);
+
+app.use("/api/subscriptions", subscriptionRoutes);
+app.use("/api/subscription-access", subscriptionAccessRoutes);
+
 const server = app.listen(PORT, () => {
   console.log(`Smart Dukaan API running at http://localhost:${PORT}`);
+  startSubscriptionExpiryEngine();
 });
 
 async function shutdown() {
+  await stopSubscriptionExpiryEngine();
   console.log("Shutting down Smart Dukaan API...");
 
   server.close(async () => {

@@ -1,3 +1,4 @@
+import { CreditCard as SubscriptionIcon } from "lucide-react";
 import { Wallet as ExpenseMenuIcon } from "lucide-react";
 import { RotateCcw as SalesReturnIcon } from "lucide-react";
 import { Banknote as CashRegisterIcon } from "lucide-react";
@@ -113,6 +114,25 @@ export default function Sidebar({
       <p className="nav-label">{t("mainMenu")}</p>
 
       <nav>
+
+        {userRole === "OWNER" && (
+          <NavLink
+            to="/subscription"
+            className={({ isActive }) =>
+              isActive ? "active" : ""
+            }
+          >
+            <SubscriptionIcon size={20} />
+            <span>
+              {language === "te"
+                ? "\u0c28\u0c3e \u0c38\u0c2c\u0c4d\u0c38\u0c4d\u0c15\u0c4d\u0c30\u0c3f\u0c2a\u0c4d\u0c37\u0c28\u0c4d"
+                : language === "hi"
+                  ? "\u092e\u0947\u0930\u0940 \u0938\u0926\u0938\u094d\u092f\u0924\u093e"
+                  : "My Subscription"}
+            </span>
+          </NavLink>
+        )}
+
         {menuItems.filter(item =>
           !["/cash-register", "/expenses", "/reports"].includes(item.path) ||
           canViewCashRegister

@@ -1,0 +1,661 @@
+import { useEffect, useState, useRef } from "react";
+import { useOutletContext } from "react-router-dom";
+import {
+  Wallet,
+  ShieldCheck,
+  CalendarDays,
+  Users,
+  Store,
+  RefreshCw,
+  CheckCircle2,
+  CreditCard
+} from "lucide-react";
+
+import { apiRequest } from "../services/api";
+import "./Subscription.css";
+
+type Cycle = "MONTHLY" | "YEARLY";
+
+interface Plan {
+  monthlyPrice: string;
+  yearlyPrice: string;
+  currency: string;
+  taxInclusive: boolean;
+  plan: {
+    code: string;
+    name: string;
+    includedShops: number;
+    includedUsers: number;
+    trialDays: number;
+  };
+}
+
+interface SubscriptionData {
+  id: string;
+  status: string;
+  billingCycle: Cycle;
+  currency: string;
+  agreedPrice: string;
+  shopLimit: number;
+  userLimit: number;
+  trialStartedAt: string | null;
+  trialEndsAt: string | null;
+  periodEndsAt: string | null;
+  graceEndsAt: string | null;
+  autoRenew: boolean;
+  plan: {
+    code: string;
+    name: string;
+  };
+}
+
+interface CurrentData {
+  store: {
+    id: string;
+    name: string;
+    country: string;
+    currency: string;
+  };
+  subscription: SubscriptionData | null;
+  checkoutAvailable: boolean;
+}
+
+interface Payment {
+  id: string;
+  invoiceNumber: string;
+  totalAmount: string;
+  currency: string;
+  status: string;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  message?: string;
+}
+
+function money(value: string, currency: string) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 2
+  }).format(Number(value));
+}
+
+function dateLabel(value: string | null | undefined) {
+  return value
+    ? new Date(value).toLocaleDateString("en-IN")
+    : "Not started";
+}
+
+function statusLabel(status: string) {
+  const labels: Record<string, string> = {
+    PENDING_AUTHORIZATION: "Authorization pending",
+    TRIAL: "Free trial",
+    ACTIVE: "Active",
+    GRACE_PERIOD: "Grace period",
+    EXPIRED: "Expired",
+    CANCELLED: "Cancelled",
+    SUSPENDED: "Suspended"
+  };
+
+  return labels[status] || status;
+}
+
+export default function Subscription() {
+
+  const { userRole, storeId } = useOutletContext<{
+    userRole: string;
+    storeId?: string;
+  }>();
+
+  const [current, setCurrent] =
+    useState<CurrentData | null>(null);
+
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+
+  const [cycle, setCycle] = useState<Cycle>("MONTHLY");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [catalogError, setCatalogError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [refresh, setRefresh] = useState(0);
+
+  const saveLock = useRef(false);
+
+  const subscription = current?.subscription;
+
+  useEffect(() => {
+
+    setCurrent(null);
+    setPlans([]);
+    setPayments([]);
+
+    if (userRole !== "OWNER" || !storeId) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    setLoading(true);
+    setError("");
+    setCatalogError("");
+
+    async function load() {
+      try {
+
+        const result = await apiRequest<ApiResponse<CurrentData>>(
+          "/api/subscriptions/current",
+          { signal: controller.signal }
+        );
+
+        if (controller.signal.aborted) return;
+
+        setCurrent(result.data);
+
+        const paymentResult =
+          await apiRequest<ApiResponse<Payment[]>>(
+            "/api/subscriptions/payments",
+            { signal: controller.signal }
+          );
+
+        if (controller.signal.aborted) return;
+
+        setPayments(paymentResult.data);
+
+        if (!result.data.subscription) {
+
+          try {
+
+            const planResult =
+              await apiRequest<ApiResponse<Plan[]>>(
+                "/api/subscriptions/plans",
+                { signal: controller.signal }
+              );
+
+            if (!controller.signal.aborted) {
+              setPlans(planResult.data);
+            }
+
+          } catch (err) {
+
+            if (!controller.signal.aborted) {
+              setCatalogError(
+                err instanceof Error
+                  ? err.message
+                  : "Unable to load plans"
+              );
+            }
+          }
+        }
+
+      } catch (err) {
+
+        if (!controller.signal.aborted) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load subscription"
+          );
+        }
+
+      } finally {
+
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void load();
+
+    return () => controller.abort();
+
+  }, [userRole, storeId, refresh]);
+
+  async function selectPlan(item: Plan) {
+
+    if (
+      saveLock.current ||
+      saving ||
+      loading ||
+      subscription ||
+      !current ||
+      current.store.id !== storeId ||
+      userRole !== "OWNER"
+    ) return;
+
+    const price = cycle === "MONTHLY"
+      ? item.monthlyPrice
+      : item.yearlyPrice;
+
+    const confirmed = window.confirm(
+      `Select ${item.plan.name} at ${money(price, item.currency)} ` +
+      `per ${cycle === "MONTHLY" ? "month" : "year"}? ` +
+      "Applicable taxes may be extra. " +
+      "No payment will be collected now. " +
+      "Your free trial will not start until authorization."
+    );
+
+    if (!confirmed) return;
+
+    saveLock.current = true;
+    setSaving(true);
+    setError("");
+    setNotice("");
+
+    try {
+
+      await apiRequest("/api/subscriptions/select", {
+        method: "POST",
+        body: JSON.stringify({
+          planCode: item.plan.code,
+          billingCycle: cycle
+        })
+      });
+
+      setNotice(
+        "Plan selected successfully. Payment authorization is pending."
+      );
+
+    } catch (err) {
+
+      setNotice(
+        err instanceof Error
+          ? err.message
+          : "Unable to select plan"
+      );
+
+    } finally {
+
+      setLoading(true);
+      setRefresh(value => value + 1);
+      saveLock.current = false;
+      setSaving(false);
+    }
+  }
+
+  if (!userRole || !storeId) {
+    return <div className="sds-message">Loading account...</div>;
+  }
+
+  if (userRole !== "OWNER") {
+    return (
+      <div className="sds-message">
+        Only the store owner can manage subscriptions.
+      </div>
+    );
+  }
+
+  if (loading) {
+    return <div className="sds-message">Loading subscription...</div>;
+  }
+
+  if (error || !current) {
+    return (
+      <div className="sds-message">
+        <p>{error || "Subscription unavailable"}</p>
+        <button onClick={() => setRefresh(v => v + 1)}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  const trialDaysLeft = subscription?.trialEndsAt
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(subscription.trialEndsAt).getTime() -
+            Date.now()) / 86400000
+        )
+      )
+    : 0;
+
+  return (
+    <section className="sds-page">
+
+      <div className="sds-heading">
+
+        <div>
+          <h2>My Subscription</h2>
+          <p>Manage your plan, billing and payment history.</p>
+        </div>
+
+        <button
+          className="sds-refresh"
+          disabled={saving}
+          onClick={() => setRefresh(v => v + 1)}
+        >
+          <RefreshCw size={16} />
+          Refresh
+        </button>
+
+      </div>
+
+      <div className="sds-hero">
+
+        <div>
+          <span>SMART DUKAAN MEMBERSHIP</span>
+          <h2>{current.store.name}</h2>
+          <p>
+            {current.store.country} | {current.store.currency}
+          </p>
+        </div>
+
+        <Wallet size={42} />
+
+      </div>
+
+      {notice && (
+        <div className="sds-notice" role="status">{notice}</div>
+      )}
+
+      <div className="sds-stats">
+
+        <article>
+          <Wallet size={22} />
+          <span>Current plan</span>
+          <strong>
+            {subscription?.plan.name || "Not selected"}
+          </strong>
+        </article>
+
+        <article>
+          <ShieldCheck size={22} />
+          <span>Subscription status</span>
+          <strong>
+            {subscription
+              ? statusLabel(subscription.status)
+              : "No subscription"}
+          </strong>
+        </article>
+
+        <article>
+          <CalendarDays size={22} />
+          <span>Free trial</span>
+          <strong>
+            {subscription?.status === "TRIAL"
+              ? `${trialDaysLeft} days remaining`
+              : subscription?.trialStartedAt
+                ? "Previously started"
+                : "Not started"}
+          </strong>
+        </article>
+
+        <article>
+          <CreditCard size={22} />
+          <span>Auto renewal</span>
+          <strong>
+            {subscription?.autoRenew
+              ? "Enabled"
+              : "Not enabled"}
+          </strong>
+        </article>
+
+      </div>
+
+      {subscription ? (
+
+        <div className="sds-panel">
+
+          <h3>Subscription details</h3>
+
+          <div className="sds-details">
+
+            <div>
+              <span>Selected plan</span>
+              <strong>{subscription.plan.name}</strong>
+            </div>
+
+            <div>
+              <span>Base subscription price</span>
+              <strong>
+                {money(
+                  subscription.agreedPrice,
+                  subscription.currency
+                )}
+              </strong>
+            </div>
+
+            <div>
+              <span>Billing cycle</span>
+              <strong>{subscription.billingCycle}</strong>
+            </div>
+
+            <div>
+              <span>Shop allowance</span>
+              <strong>{subscription.shopLimit}</strong>
+            </div>
+
+            <div>
+              <span>User allowance</span>
+              <strong>{subscription.userLimit}</strong>
+            </div>
+
+            <div>
+              <span>Trial expiry</span>
+              <strong>
+                {dateLabel(subscription.trialEndsAt)}
+              </strong>
+            </div>
+
+            <div>
+              <span>Subscription expiry</span>
+              <strong>
+                {dateLabel(subscription.periodEndsAt)}
+              </strong>
+            </div>
+
+            <div>
+              <span>Grace period expiry</span>
+              <strong>
+                {dateLabel(subscription.graceEndsAt)}
+              </strong>
+            </div>
+
+          </div>
+
+          {subscription.status === "PENDING_AUTHORIZATION" && (
+            <div className="sds-warning">
+
+              <ShieldCheck size={23} />
+
+              <div>
+                <strong>Payment authorization pending</strong>
+
+                <p>
+                  Your selected plan has been saved.
+                  Your free trial has not started.
+                  Payment activation is currently unavailable.
+                </p>
+
+                <button disabled className="sds-action">
+                  Activate AutoPay - Coming soon
+                </button>
+
+              </div>
+            </div>
+          )}
+
+        </div>
+
+      ) : (
+
+        <div className="sds-panel">
+
+          <div className="sds-plan-heading">
+
+            <div>
+              <h3>Choose your business plan</h3>
+              <p>Existing shop data will remain unchanged.</p>
+            </div>
+
+            <div className="sds-cycle">
+
+              <button
+                disabled={saving}
+                className={cycle === "MONTHLY" ? "active" : ""}
+                onClick={() => setCycle("MONTHLY")}
+              >
+                Monthly
+              </button>
+
+              <button
+                disabled={saving}
+                className={cycle === "YEARLY" ? "active" : ""}
+                onClick={() => setCycle("YEARLY")}
+              >
+                Yearly
+              </button>
+
+            </div>
+
+          </div>
+
+          {catalogError && <p>{catalogError}</p>}
+
+          {!catalogError && !plans.length && (
+            <p>No plans currently available.</p>
+          )}
+
+          <div className="sds-plans">
+
+            {plans.map(item => (
+
+              <article
+                key={item.plan.code}
+                className={
+                  item.plan.code === "PROFESSIONAL"
+                    ? "sds-plan featured"
+                    : "sds-plan"
+                }
+              >
+
+                <h3>{item.plan.name}</h3>
+
+                <div className="sds-price">
+
+                  {money(
+                    cycle === "MONTHLY"
+                      ? item.monthlyPrice
+                      : item.yearlyPrice,
+                    item.currency
+                  )}
+
+                  <small>
+                    /{cycle === "MONTHLY" ? "month" : "year"}
+                  </small>
+
+                </div>
+
+                <p className="sds-tax">
+                  {item.taxInclusive
+                    ? "Tax inclusive"
+                    : "Applicable taxes extra"}
+                </p>
+
+                <p>
+                  <Store size={17} />
+                  {item.plan.includedShops} shop allowance
+                </p>
+
+                <p>
+                  <Users size={17} />
+                  {item.plan.includedUsers} user allowance
+                </p>
+
+                <p>
+                  <CheckCircle2 size={17} />
+                  {item.plan.trialDays}-day trial after authorization
+                </p>
+
+                <button
+                  className="sds-action"
+                  disabled={saving}
+                  onClick={() => void selectPlan(item)}
+                >
+                  {saving
+                    ? "Saving..."
+                    : `Select ${item.plan.name}`}
+                </button>
+
+              </article>
+
+            ))}
+
+          </div>
+
+        </div>
+
+      )}
+
+      <div className="sds-panel">
+
+        <h3>Subscription payment history</h3>
+
+        {!payments.length ? (
+
+          <div className="sds-empty">
+            <CreditCard size={34} />
+            <strong>No subscription payments yet</strong>
+            <p>Your future subscription payments will appear here.</p>
+          </div>
+
+        ) : (
+
+          <div className="sds-table-wrap">
+
+            <table>
+
+              <thead>
+                <tr>
+                  <th>Invoice</th>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                {payments.map(payment => (
+                  <tr key={payment.id}>
+                    <td>{payment.invoiceNumber}</td>
+                    <td>
+                      {dateLabel(
+                        payment.paidAt || payment.createdAt
+                      )}
+                    </td>
+                    <td>
+                      {money(
+                        payment.totalAmount,
+                        payment.currency
+                      )}
+                    </td>
+                    <td>{payment.status}</td>
+                  </tr>
+                ))}
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        )}
+
+      </div>
+
+      <p className="sds-footnote">
+        No automatic payment or trial activation is performed
+        by this page. Plan limits are not enforced yet.
+      </p>
+
+    </section>
+  );
+}

@@ -2,6 +2,14 @@
 import { z } from "zod";
 
 export const registerSchema = z.object({
+  countryCode: z.string().trim().toUpperCase()
+    .regex(/^[A-Z]{2}$/),
+
+  planCode: z.string().trim().toUpperCase()
+    .regex(/^[A-Z0-9_]{2,40}$/),
+
+  billingCycle: z.enum(["MONTHLY", "YEARLY"]),
+
   storeName: z
     .string()
     .trim()
@@ -29,7 +37,7 @@ export const registerSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^[0-9]{10}$/, "Enter a valid 10-digit phone number")
+    .regex(/^\+?[0-9]{7,15}$/, "Enter a valid phone number")
     .optional(),
 });
 

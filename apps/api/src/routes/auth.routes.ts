@@ -199,6 +199,36 @@ router.post("/register", async (req, res) => {
       }
     }
 
+    if (
+      error instanceof Error &&
+      error.message === "COUNTRY_REGISTRATION_DISABLED"
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "New shop registration is unavailable in the selected country."
+      });
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === "SUBSCRIPTION_PLAN_UNAVAILABLE"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Selected subscription plan is unavailable."
+      });
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === "INVALID_COUNTRY_PHONE"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid phone number for your country."
+      });
+    }
+
     console.error("Registration error:", error);
 
     return res.status(500).json({

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
+import SubscriptionBanner from "./SubscriptionBanner";
 import { apiRequest, ApiRequestError } from "../../services/api";
 
 interface DashboardLayoutProps {
@@ -36,6 +37,10 @@ const pageDetails: Record<
     "/staff": {
     title: "Staff Management",
     description: "Manage employees and store access.",
+  },
+"/subscription": {
+    title: "My Subscription",
+    description: "Manage your subscription and billing.",
   },
 "/supplier-ledger": {
     title: "Supplier Ledger",
@@ -210,6 +215,7 @@ export default function DashboardLayout({
           userInitials={userInitials}
         />
 
+        {profile?.store.id && <SubscriptionBanner key={profile.store.id} owner={userRole === "OWNER"} />}
         <Outlet context={{ userRole, storeId: profile?.store.id }} />
 
         <footer>
