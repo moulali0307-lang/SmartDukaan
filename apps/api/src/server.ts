@@ -1,3 +1,4 @@
+import businessRoutes from "./routes/business.routes.js";
 import { startSubscriptionExpiryEngine, stopSubscriptionExpiryEngine } from "./services/subscriptionExpiry.service.js";
 import subscriptionRoutes from "./routes/subscription.routes.js";
 import subscriptionCatalogRoutes from "./routes/subscriptionCatalog.routes.js";
@@ -77,6 +78,8 @@ app.use("/api/subscription-catalog", subscriptionCatalogRoutes);
 
 app.use("/api/subscriptions", subscriptionRoutes);
 app.use("/api/subscription-access", subscriptionAccessRoutes);
+
+app.use("/api/business", businessRoutes);
 
 const server = app.listen(PORT, () => {
   console.log(`Smart Dukaan API running at http://localhost:${PORT}`);

@@ -1,3 +1,4 @@
+import BusinessPanel from "./BusinessPanel";
 import { useLanguage, type TranslationKey } from "../../i18n/language";
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
@@ -216,6 +217,7 @@ export default function DashboardLayout({
         />
 
         {profile?.store.id && <SubscriptionBanner key={profile.store.id} owner={userRole === "OWNER"} />}
+        {userRole === "OWNER" && location.pathname === "/" && profile && <BusinessPanel key={profile.store.id} />}
         <Outlet context={{ userRole, storeId: profile?.store.id }} />
 
         <footer>
