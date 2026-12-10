@@ -1,3 +1,5 @@
+import { prisma as invoiceDb } from "../lib/prisma.js";
+import { authenticate as invoiceAuth, authorize as invoiceRole, type AuthenticatedRequest as InvoiceRequest } from "../middleware/auth.middleware.js";
 import { prisma } from "../lib/prisma.js";
 
 import { Router } from "express";
@@ -264,6 +266,23 @@ router.get(
   }
 );
 
+router.get("/invoice-history", invoiceAuth, invoiceRole("OWNER", "MANAGER"), async (req: InvoiceRequest, res) => {
+  res.set("Cache-Control", "no-store");
+  const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0,100) : "";
+  const page = Number(req.query.page ?? 1);
+  if (!Number.isSafeInteger(page) || page < 1 || page > 10000) return res.status(400).json({success:false,message:"Invalid page"});
+  const where = {storeId:req.auth!.storeId, ...(q ? {invoiceNumber:{contains:q}} : {})};
+  const rows = await invoiceDb.sale.findMany({where,orderBy:[{createdAt:"desc"},{id:"desc"}],skip:(page-1)*20,take:21,select:{id:true,invoiceNumber:true,createdAt:true,totalAmount:true,status:true}});
+  return res.json({success:true,data:{rows:rows.slice(0,20),hasMore:rows.length>20}});
+});
+router.get("/invoice-history/:id", invoiceAuth, invoiceRole("OWNER", "MANAGER"), async (req: InvoiceRequest, res) => {
+  res.set("Cache-Control", "no-store");
+  const id = req.params.id;
+  if (typeof id !== "string") return res.status(400).json({success:false,message:"Invalid invoice"});
+  const sale = await invoiceDb.sale.findFirst({where:{id,storeId:req.auth!.storeId,status:"COMPLETED"},select:{invoiceNumber:true,createdAt:true,customerName:true,customerPhone:true,subtotal:true,discountAmount:true,taxAmount:true,totalAmount:true,items:{select:{productName:true,quantity:true,unit:true,unitPrice:true,lineTotal:true}},payments:{select:{method:true,amount:true}}}});
+  if (!sale) return res.status(404).json({success:false,message:"Completed invoice unavailable"});
+  return res.json({success:true,data:sale});
+});
 export default router;
 
 

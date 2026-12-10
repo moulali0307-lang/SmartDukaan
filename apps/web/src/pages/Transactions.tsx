@@ -1,3 +1,4 @@
+import InvoiceHistory from "../components/billing/InvoiceHistory";
 import { exportReportExcel } from "../services/reportExcel";
 import { exportReportPdf } from "../services/reportPdf";
 
@@ -360,6 +361,7 @@ export default function Transactions() {
 
   return (
     <section className="txn-page">
+      <InvoiceHistory />
 
       <div className="txn-heading">
         <div>
