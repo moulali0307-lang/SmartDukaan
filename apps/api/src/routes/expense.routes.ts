@@ -1,3 +1,10 @@
+import {
+  getBusinessDate,
+  getBusinessDayStart,
+  addBusinessDays,
+  validateTimezone
+} from "../lib/timezone.js";
+
 import { Router } from "express";
 import { z } from "zod";
 import { Prisma } from "../generated/prisma/index.js";
@@ -49,9 +56,17 @@ const expenseSchema = z.object({
   requestId: z.string().uuid(),
 });
 
-function getRange(from: unknown, to: unknown) {
-  const today = new Date(Date.now() + 19800000)
-    .toISOString().slice(0, 10);
+async function getExpenseTimezone(storeId: string) {
+  const settings = await prisma.storeSetting.findUniqueOrThrow({
+    where: { storeId },
+    select: { timezone: true }
+  });
+
+  return validateTimezone(settings.timezone);
+}
+
+function getRange(from: unknown, to: unknown, timezone: string) {
+  const today = getBusinessDate(timezone);
 
   const parsed = z.object({
     from: dateSchema,
@@ -63,11 +78,12 @@ function getRange(from: unknown, to: unknown) {
 
   if (!parsed.success) return null;
 
-  const start = new Date(parsed.data.from + "T00:00:00+05:30");
-  const end = new Date(parsed.data.to + "T00:00:00+05:30");
-  end.setUTCDate(end.getUTCDate() + 1);
+  const start = getBusinessDayStart(parsed.data.from, timezone);
+  const end = getBusinessDayStart(
+    addBusinessDays(parsed.data.to, 1), timezone
+  );
 
-  if (end <= start || end.getTime() - start.getTime() > 366 * 86400000) {
+  if (end <= start || Date.parse(parsed.data.to) - Date.parse(parsed.data.from) >= 366 * 86400000) {
     return null;
   }
 
@@ -77,7 +93,8 @@ function getRange(from: unknown, to: unknown) {
 // EXPENSE HISTORY
 router.get("/", async (req: AuthenticatedRequest, res) => {
   try {
-    const range = getRange(req.query.from, req.query.to);
+    const timezone = await getExpenseTimezone(req.auth!.storeId);
+    const range = getRange(req.query.from, req.query.to, timezone);
 
     if (!range) {
       return res.status(400).json({
@@ -108,7 +125,7 @@ router.get("/", async (req: AuthenticatedRequest, res) => {
 
     return res.json({
       success: true,
-      data: expenses,
+      data: expenses, timezone, businessDate: getBusinessDate(timezone),
       total: count,
       truncated: count > expenses.length,
     });
@@ -124,7 +141,8 @@ router.get("/", async (req: AuthenticatedRequest, res) => {
 // EXPENSE SUMMARY
 router.get("/summary", async (req: AuthenticatedRequest, res) => {
   try {
-    const range = getRange(req.query.from, req.query.to);
+    const timezone = await getExpenseTimezone(req.auth!.storeId);
+    const range = getRange(req.query.from, req.query.to, timezone);
 
     if (!range) {
       return res.status(400).json({
@@ -158,7 +176,7 @@ router.get("/summary", async (req: AuthenticatedRequest, res) => {
     return res.json({
       success: true,
       data: {
-        totalExpenses: summary._sum.amount ?? "0",
+        timezone, businessDate: getBusinessDate(timezone), totalExpenses: summary._sum.amount ?? "0",
         expenseCount: summary._count.id,
         categories: breakdown.map(item => ({
           category: item.category,
@@ -191,11 +209,16 @@ router.post("/", async (req: AuthenticatedRequest, res) => {
   const storeId = req.auth!.storeId;
   const userId = req.auth!.userId;
   const amount = new Prisma.Decimal(input.amount);
-  const expenseDate = new Date(
-    input.expenseDate + "T00:00:00+05:30"
-  );
+  let expenseDate: Date | undefined;
 
   try {
+    const timezone = await getExpenseTimezone(storeId);
+    expenseDate = getBusinessDayStart(input.expenseDate, timezone);
+    if (!(expenseDate instanceof Date) ||
+        !Number.isFinite(expenseDate.getTime())) {
+      throw new Error("Invalid expense business date");
+    }
+
     const expense = await prisma.expense.create({
       data: {
         storeId,
@@ -204,7 +227,7 @@ router.post("/", async (req: AuthenticatedRequest, res) => {
         category: input.category,
         amount,
         paymentMethod: input.paymentMethod,
-        expenseDate,
+        expenseDate: expenseDate as Date,
         reference: input.reference ?? null,
         notes: input.notes ?? null,
         requestId: input.requestId,
@@ -236,7 +259,7 @@ router.post("/", async (req: AuthenticatedRequest, res) => {
         previous.category === input.category &&
         previous.amount.equals(amount) &&
         previous.paymentMethod === input.paymentMethod &&
-        previous.expenseDate.getTime() === expenseDate.getTime() &&
+        expenseDate !== undefined && previous.expenseDate.getTime() === expenseDate.getTime() &&
         previous.reference === (input.reference ?? null) &&
         previous.notes === (input.notes ?? null)
       ) {

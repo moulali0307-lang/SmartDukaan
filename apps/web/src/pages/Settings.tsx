@@ -1,4 +1,6 @@
-﻿import { useSettingsText } from "../i18n/settings";
+import { useOutletContext } from "react-router-dom";
+import { apiRequest } from "../services/api";
+import { useSettingsText } from "../i18n/settings";
 import { useLanguage, type Language } from "../i18n/language";
 import { useTheme, setTheme, type Theme } from "../hooks/useTheme";
 import { useEffect, useState } from "react";
@@ -48,7 +50,7 @@ const defaultSettings: Record<string, string> = {
   invoicePrefix: "SD",
   invoiceFooter: "Thank you for shopping with us!",
   taxRate: "0",
-  currency: "INR",
+  currency: "",
   paymentCash: "true",
   paymentUPI: "true",
   paymentCard: "true",
@@ -57,7 +59,7 @@ const defaultSettings: Record<string, string> = {
   expiryAlerts: "true",
   paymentReminders: "true",
   language: "English",
-  country: "India",
+  country: "",
   dateFormat: "DD/MM/YYYY",
   theme: "Light",
   autoBackup: "true",
@@ -65,27 +67,124 @@ const defaultSettings: Record<string, string> = {
 
 export default function Settings() {
   const st = useSettingsText();
+  const { language, setLanguage, t } = useLanguage();
   const [active, setActive] = useState<SettingSection>("store");
   const [search, setSearch] = useState("");
   const [settings, setSettings] = useState(defaultSettings);
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => {
-    const stored = localStorage.getItem("smart-dukaan-settings");
+  const { userRole, storeId } = useOutletContext<{
+    userRole: string;
+    storeId: string;
+  }>();
 
-    if (stored) {
-      try {
-        setSettings({
-          ...defaultSettings,
-          ...JSON.parse(stored),
+  const [original, setOriginal] =
+    useState<Record<string, string> | null>(null);
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  const canEdit =
+    userRole === "OWNER" || userRole === "MANAGER";
+
+  const [regional, setRegional] = useState<{
+    country: string;
+    currency: string;
+    timezone: string;
+  } | null>(null);
+
+  const [regionalError, setRegionalError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    setLoading(true);
+    setOriginal(null);
+    setRegional(null);
+    setRegionalError("");
+    setSaveError("");
+    setSaved(false);
+
+    apiRequest<{
+      data: Record<string, unknown> & {
+        country: string;
+        currency: string;
+        timezone: string;
+      };
+    }>("/api/settings")
+      .then(result => {
+        if (!active) return;
+
+        const data = result.data;
+
+        if (!data.country || !data.currency || !data.timezone) {
+          throw new Error("Store configuration unavailable");
+        }
+
+        const loaded: Record<string, string> = {};
+
+        for (const key of Object.keys(defaultSettings)) {
+          loaded[key] = String(data[key] ?? "");
+        }
+
+        setSettings(loaded);
+        setOriginal(loaded);
+
+        setRegional({
+          country: data.country,
+          currency: data.currency,
+          timezone: data.timezone
         });
-      } catch {
-        console.error("Unable to load saved settings.");
-      }
-    }
-  }, []);
+
+        if (
+          loaded.theme === "Light" ||
+          loaded.theme === "Dark" ||
+          loaded.theme === "System"
+        ) {
+          setTheme(loaded.theme);
+        }
+
+        const codes: Record<string, Language> = {
+          English: "en",
+          Telugu: "te",
+          Hindi: "hi"
+        };
+
+        const code = codes[loaded.language];
+
+        if (code) setLanguage(code);
+      })
+      .catch(error => {
+        if (!active) return;
+
+        setRegionalError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load settings"
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [storeId, setLanguage]);
 
   const update = (key: string, value: string) => {
+    if (!canEdit || loading || saving || !original) return;
+    if (key === "ownerName" && userRole !== "OWNER") return;
+
+    if (
+      key === "paymentUPI" &&
+      (regional?.country !== "India" ||
+       regional.currency !== "INR")
+    ) return;
+
+    setSaveError("");
+    if (["country", "currency", "timezone"].includes(key)) {
+      return;
+    }
     setSettings((previous) => ({
       ...previous,
       [key]: value,
@@ -93,12 +192,97 @@ export default function Settings() {
     setSaved(false);
   };
 
-  const saveSettings = () => {
-    localStorage.setItem(
-      "smart-dukaan-settings",
-      JSON.stringify(settings)
-    );
-    setSaved(true);
+  const saveSettings = async () => {
+    if (!canEdit || loading || saving || !original) return;
+
+    setSaveError("");
+    setSaved(false);
+
+    const allowedFields = [
+      "storeName", "ownerName", "phone", "email",
+      "address", "gstin", "invoicePrefix", "taxRate",
+      "invoiceFooter", "paymentCash", "paymentUPI",
+      "paymentCard", "lowStock", "salesAlerts",
+      "expiryAlerts", "paymentReminders", "autoBackup",
+      "language", "dateFormat", "theme"
+    ];
+
+    const booleanFields = new Set([
+      "paymentCash", "paymentUPI", "paymentCard",
+      "lowStock", "salesAlerts", "expiryAlerts",
+      "paymentReminders", "autoBackup"
+    ]);
+
+    const payload: Record<string, string | number | boolean> = {};
+
+    for (const key of allowedFields) {
+      if (key === "ownerName" && userRole !== "OWNER") continue;
+
+      if (
+        key === "paymentUPI" &&
+        (regional?.country !== "India" ||
+         regional.currency !== "INR")
+      ) continue;
+
+      const value = settings[key] ?? "";
+
+      if (value === original[key]) continue;
+
+      if (booleanFields.has(key)) {
+        payload[key] = value === "true";
+      } else if (key === "taxRate") {
+        const rate = Number(value);
+
+        if (
+          !value.trim() ||
+          !Number.isFinite(rate) ||
+          rate < 0 ||
+          rate > 100
+        ) {
+          setSaveError("Tax rate must be between 0 and 100.");
+          return;
+        }
+
+        payload[key] = rate;
+      } else {
+        payload[key] = value;
+      }
+    }
+
+    if (!Object.keys(payload).length) {
+      setSaveError("No changes to save.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const result = await apiRequest<{
+        data: Record<string, unknown>;
+      }>("/api/settings", {
+        method: "PATCH",
+        body: JSON.stringify(payload)
+      });
+
+      const updated: Record<string, string> = {};
+
+      for (const key of Object.keys(defaultSettings)) {
+        updated[key] = String(result.data[key] ?? "");
+      }
+
+      setSettings(updated);
+      setOriginal(updated);
+      setSaved(true);
+
+    } catch (error) {
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "Unable to save settings"
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const filteredSections = sections.filter((section) =>
@@ -115,6 +299,7 @@ export default function Settings() {
       <span>{st(label)}</span>
       <input
         type={type}
+        disabled={key === "ownerName" && userRole !== "OWNER"}
         value={settings[key] ?? ""}
         placeholder={st(placeholder)}
         onChange={(e) => update(key, e.target.value)}
@@ -156,7 +341,7 @@ export default function Settings() {
   );
 
   const currentTheme = useTheme();
-  const { language, setLanguage, t } = useLanguage();
+
 
   const renderSection = () => {
     switch (active) {
@@ -209,7 +394,10 @@ export default function Settings() {
             </div>
             <div className="sd-subheading">{st("Payment Methods")}</div>
             {toggleField("Cash Payments", "paymentCash")}
-            {toggleField("UPI Payments", "paymentUPI")}
+            {regional?.country === "India" &&
+             regional.currency === "INR"
+              ? toggleField("UPI Payments", "paymentUPI")
+              : <p>UPI is unavailable for this store region.</p>}
             {toggleField("Card Payments", "paymentCard")}
             <div className="sd-subheading">Invoice Footer</div>
             <textarea
@@ -303,8 +491,45 @@ export default function Settings() {
               <h3>{st("Regional Settings")}</h3>
               <p>Configure your country and regional preferences.</p>
             </div>
-            {selectField("Country", "country", ["India", "United States", "United Kingdom", "United Arab Emirates", "Australia", "Canada"])}
-            {selectField("Currency", "currency", ["INR", "USD", "GBP", "AED", "AUD", "CAD"])}
+            {regionalError && (
+              <p role="alert">{regionalError}</p>
+            )}
+
+            <label className="sd-field">
+              <span>Country</span>
+              <input
+                value={regional?.country ?? "Unavailable"}
+                readOnly
+              />
+            </label>
+
+            <label className="sd-field">
+              <span>Currency</span>
+              <input
+                value={regional?.currency ?? "Unavailable"}
+                readOnly
+              />
+            </label>
+
+            <label className="sd-field">
+              <span>Business Timezone</span>
+              <input
+                value={regional?.timezone ?? "Unavailable"}
+                readOnly
+              />
+            </label>
+
+            <div className="sd-info-card">
+              <ShieldCheck size={25} />
+              <div>
+                <strong>Protected regional settings</strong>
+                <p>
+                  Country, currency and timezone are assigned
+                  during registration and protected to preserve
+                  financial records.
+                </p>
+              </div>
+            </div>
             <label className="sd-field">
   <span>{t("language")}</span>
   <select
@@ -342,16 +567,30 @@ export default function Settings() {
           <h2>{st("Application Settings")}</h2>
           <p>Manage your store, preferences and account configuration.</p>
         </div>
-        <button className="sd-save-button" onClick={saveSettings}>
+        <button className="sd-save-button"
+          disabled={!canEdit || loading || saving || !original}
+          onClick={saveSettings}>
           <Save size={17} />
-          {st("Save Changes")}
+          {saving ? "Saving..." : st("Save Changes")}
         </button>
       </div>
+
+      {loading && (
+        <p role="status">Loading store settings...</p>
+      )}
+
+      {regionalError && (
+        <p role="alert">{regionalError}</p>
+      )}
+
+      {saveError && (
+        <p role="alert">{saveError}</p>
+      )}
 
       {saved && (
         <div className="sd-success">
           <CheckCircle2 size={18} />
-          Settings saved successfully on this device.
+          Settings saved successfully to your store.
         </div>
       )}
 
@@ -397,14 +636,21 @@ export default function Settings() {
           </div>
 
           <div className="sd-settings-form">
-            {renderSection()}
+            <fieldset
+              disabled={!canEdit || loading || saving || !original}
+              style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+            >
+              {renderSection()}
+            </fieldset>
           </div>
 
           <div className="sd-content-footer">
-            <span>Changes are stored locally in this browser.</span>
-            <button className="sd-save-button" onClick={saveSettings}>
+            <span>Changes are saved to your store database.</span>
+            <button className="sd-save-button"
+          disabled={!canEdit || loading || saving || !original}
+          onClick={saveSettings}>
               <Save size={16} />
-              {st("Save Changes")}
+              {saving ? "Saving..." : st("Save Changes")}
             </button>
           </div>
         </section>
@@ -412,6 +658,3 @@ export default function Settings() {
     </div>
   );
 }
-
-
-

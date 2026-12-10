@@ -4,6 +4,7 @@ import { Printer, MessageCircle, Copy } from "lucide-react";
 import "./ReceiptActions.css";
 
 interface Receipt {
+  currency?: string | null;
   invoiceNumber: string;
   createdAt?: string;
   customerName?: string | null;
@@ -20,13 +21,27 @@ interface Props {
   receipt: Receipt;
 }
 
-const money = (value: string | number) =>
-  Number(value).toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR",
-  });
+
 
 export default function ReceiptActions({ receipt }: Props) {
+  const invoiceCurrency =
+    receipt.currency?.trim().toUpperCase() || null;
+
+  const money = (value: string | number) => {
+    if (!invoiceCurrency || !/^[A-Z]{3}$/.test(invoiceCurrency)) {
+      return String(value) + " (currency unknown)";
+    }
+
+    return new Intl.NumberFormat(
+      invoiceCurrency === "INR" ? "en-IN" : "en-US",
+      {
+        style: "currency",
+        currency: invoiceCurrency,
+        currencyDisplay: "code"
+      }
+    ).format(Number(value));
+  };
+
   const [phone, setPhone] = useState(receipt.customerPhone ?? "");
   const [message, setMessage] = useState("");
 
@@ -46,6 +61,7 @@ export default function ReceiptActions({ receipt }: Props) {
     ...(branding?.gstin ? ["GSTIN: " + branding.gstin] : []),
     receipt.items?.length ? "SALES INVOICE" : "Payment Receipt",
     "Invoice: " + receipt.invoiceNumber,
+    "Currency: " + (invoiceCurrency ?? "Unknown"),
     ...(receipt.createdAt ? ["Date: " + new Date(receipt.createdAt).toLocaleString("en-IN")] : []),
     ...(receipt.customerName ? ["Customer: " + receipt.customerName] : []),
     ...(receipt.items?.length ? ["------------------------", ...receipt.items.flatMap((item, index) => [
@@ -73,9 +89,9 @@ export default function ReceiptActions({ receipt }: Props) {
       const { jsPDF } = await import("jspdf");
       const { default: autoTable } = await import("jspdf-autotable");
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      const currency = branding.currency || "INR";
-      const amount = (v: string | number) => currency + " " + Number(v).toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2});
-      const metadata = [branding.name, branding.address, branding.phone ? "Phone: " + branding.phone : "", branding.gstin ? "GSTIN: " + branding.gstin : "", "Invoice: " + receipt.invoiceNumber, receipt.createdAt ? "Date: " + new Date(receipt.createdAt).toLocaleString("en-IN") : "", receipt.customerName ? "Customer: " + receipt.customerName : ""].filter(Boolean).map(String);
+      const currency = invoiceCurrency ?? "Unknown";
+      const amount = (v: string | number) => money(v).replace(/\u00a0/g, " ");
+      const metadata = [branding.name, "Currency: " + currency, branding.address, branding.phone ? "Phone: " + branding.phone : "", branding.gstin ? "GSTIN: " + branding.gstin : "", "Invoice: " + receipt.invoiceNumber, receipt.createdAt ? "Date: " + new Date(receipt.createdAt).toLocaleString("en-IN") : "", receipt.customerName ? "Customer: " + receipt.customerName : ""].filter(Boolean).map(String);
       doc.setFillColor(6,95,70); doc.rect(0,0,210,26,"F");
       doc.setTextColor(255,255,255); doc.setFontSize(20); doc.text("SALES INVOICE",14,17);
       autoTable(doc,{startY:32,body:metadata.map(v=>[v]),theme:"plain",styles:{fontSize:10,cellPadding:2,overflow:"linebreak"},margin:{left:14,right:14,top:14,bottom:18}});
@@ -94,11 +110,27 @@ export default function ReceiptActions({ receipt }: Props) {
   function shareWhatsApp() {
     setMessage("");
 
-    let number = phone.replace(/\D/g, "");
 
-    if (number.length === 10) {
+    const rawPhone = phone.trim();
+    let number = rawPhone.replace(/\D/g, "");
+
+    if (rawPhone.startsWith("00")) {
+      number = number.slice(2);
+    } else if (
+      invoiceCurrency === "INR" &&
+      !rawPhone.startsWith("+") &&
+      /^[6-9]\d{9}$/.test(number)
+    ) {
       number = "91" + number;
+    } else if (
+      rawPhone &&
+      !rawPhone.startsWith("+") &&
+      !(invoiceCurrency === "INR" && /^91[6-9]\d{9}$/.test(number))
+    ) {
+      setMessage("Enter the full international number with country code.");
+      return;
     }
+
 
     if (number && !/^[1-9]\d{7,14}$/.test(number)) {
       setMessage("Enter a valid mobile number.");
@@ -183,6 +215,7 @@ export default function ReceiptActions({ receipt }: Props) {
       add(doc.body,"h2","SALES INVOICE");
       const meta = add(doc.body,"section","","meta");
       add(meta,"p","Invoice: " + receipt.invoiceNumber);
+      add(meta,"p","Currency: " + (invoiceCurrency ?? "Unknown"));
       if (receipt.createdAt) add(meta,"p","Date: " + new Date(receipt.createdAt).toLocaleString("en-IN"));
       if (receipt.customerName) add(meta,"p","Customer: " + receipt.customerName);
       const table = add(doc.body,"table");
@@ -254,7 +287,7 @@ export default function ReceiptActions({ receipt }: Props) {
           value={phone}
           maxLength={20}
           autoComplete="off"
-          placeholder="Optional mobile number"
+          placeholder="+ Country code and mobile number"
           onChange={event => setPhone(event.target.value)}
         />
       </label>

@@ -1,6 +1,8 @@
 import { apiRequest } from "./api";
 
 export interface DashboardOverview {
+  timezone: string;
+  businessDate: string;
   summary: {
     todayRevenue: number;
     todayOrders: number;

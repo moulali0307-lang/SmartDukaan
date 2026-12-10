@@ -553,3 +553,20 @@ and business management platform.
 - Store settings synchronization
 - International checkout activation
 - End-to-end financial testing
+
+
+## Global Currency and Timezone Engine
+
+- Country-based store currency configuration.
+- Dynamic currency formatting across financial modules.
+- Currency snapshots for new sales and invoices.
+- Store-specific timezone and business date calculations.
+- Daylight saving time support and verification.
+- Global dashboard, reports and financial exports.
+- Database-backed store settings integration.
+- Protected country, currency and timezone settings.
+- Dynamic currency precision validation.
+- 19 currencies eligible under the current checkout precision policy.
+- International checkout feature flag foundation.
+- International checkout and refund runtime testing pending.
+- Zero and three-decimal checkout support pending.

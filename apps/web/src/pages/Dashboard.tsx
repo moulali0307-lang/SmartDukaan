@@ -141,7 +141,7 @@ export default function Dashboard() {
 
           <h2>Welcome back!</h2>
 
-          <p>Monitor your store performance. Currency: {currency}</p>
+          <p>Currency: {currency}{data && ` | ${data.timezone} | ${data.businessDate}`}</p>
         </div>
 
         <button
@@ -342,9 +342,9 @@ export default function Dashboard() {
 
                         <span>
                           {new Date(
-                            `${item.date}T00:00:00`
+                            `${item.date}T00:00:00Z`
                           ).toLocaleDateString("en-IN", {
-                            weekday: "short",
+                            weekday: "short", timeZone: "UTC",
                           })}
                         </span>
                       </div>
@@ -454,9 +454,7 @@ export default function Dashboard() {
                       </td>
 
                       <td>
-                        {new Date(
-                          sale.createdAt
-                        ).toLocaleString("en-IN")}
+                        {new Date(sale.createdAt).toLocaleString(undefined, { timeZone: data.timezone })}
                       </td>
 
                       <td className="sd-transaction-amount">

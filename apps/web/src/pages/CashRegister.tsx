@@ -23,7 +23,7 @@ type Action = "OPEN" | "CASH_IN" | "CASH_OUT" | "CLOSE";
 const validAmount = /^\d{1,10}(\.\d{1,2})?$/;
 
 export default function CashRegister() {
-  const { money } = useStoreCurrency();
+  const { money, currency } = useStoreCurrency();
 
   const formatCash = (
     value: string | number | null | undefined
@@ -32,6 +32,7 @@ export default function CashRegister() {
   const [register, setRegister] = useState<Register | null>(null);
   const [balance, setBalance] = useState<CashBalance | null>(null);
   const [date, setDate] = useState("");
+  const [timezone, setTimezone] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -56,6 +57,7 @@ export default function CashRegister() {
       const today = await getTodayRegister();
 
       setDate(today.businessDate);
+      setTimezone(today.timezone);
       setRegister(today.data);
       setBalance(null);
 
@@ -69,6 +71,7 @@ export default function CashRegister() {
         );
 
         setBalance(live.data.balance);
+        setTimezone(live.data.timezone);
       } catch (err) {
         if (
           !(err instanceof ApiRequestError) ||
@@ -219,7 +222,7 @@ export default function CashRegister() {
 
       <div className="cr-session">
         <div>
-          <small>Business Date</small>
+          <small>Business Date {timezone && `(${timezone})`}</small>
           <strong>{register?.businessDate || date || "-"}</strong>
         </div>
 
@@ -329,9 +332,7 @@ export default function CashRegister() {
                     {formatCash(item.amount)}
                   </td>
                   <td>{item.user?.name || "-"}</td>
-                  <td>{new Date(item.createdAt).toLocaleString("en-IN", {
-                    timeZone: "Asia/Kolkata"
-                  })}</td>
+                  <td>{(timezone ? new Date(item.createdAt).toLocaleString(undefined, { timeZone: timezone }) : "-")}</td>
                 </tr>
               ))}
 
@@ -371,7 +372,7 @@ export default function CashRegister() {
             {error && <div role="alert" className="cr-error">{error}</div>}
 
             <label htmlFor="cr-amount">
-              {action === "CLOSE" ? "Actual Closing Cash" : "Amount"} (INR)
+              {action === "CLOSE" ? "Actual Closing Cash" : "Amount"} ({currency})
             </label>
 
             <input

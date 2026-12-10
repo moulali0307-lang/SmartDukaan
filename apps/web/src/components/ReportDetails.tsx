@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import { exportReportPdf } from "../services/reportPdf";
 import { useState } from "react";
 import { exportReportExcel } from "../services/reportExcel";
@@ -6,6 +7,7 @@ import "./ReportDetails.css";
 type RecordData = Record<string, unknown>;
 
 interface Props {
+  timezone: string;
   data: unknown;
   title: string;
   from: string;
@@ -29,6 +31,29 @@ function label(key: string) {
     .replace(/\b\w/g, c => c.toUpperCase());
 }
 
+
+
+function csvCell(value: unknown) {
+  let text = value === null || value === undefined
+    ? ""
+    : typeof value === "object"
+      ? JSON.stringify(value)
+      : String(value);
+
+  if (
+    /^[\s]*[=+\-@]/.test(text) &&
+    !/^-?\d+(\.\d+)?$/.test(text)
+  ) {
+    text = "'" + text;
+  }
+
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+export default function ReportDetails({
+  data, title, from, to, timezone,
+}: Props) {
+  const { money, currency } = useStoreCurrency();
 function display(key: string, value: unknown): string {
   if (value === null || value === undefined) {
     return "Unavailable";
@@ -49,7 +74,7 @@ function display(key: string, value: unknown): string {
 
     if (!Number.isNaN(date.getTime())) {
       return date.toLocaleDateString("en-IN", {
-        timeZone: "Asia/Kolkata",
+        timeZone: timezone,
       });
     }
   }
@@ -66,35 +91,12 @@ function display(key: string, value: unknown): string {
     !/count|orders|items|invoices|products|suppliers|customers|rate|margin|percentage/i.test(key) &&
     /^-?\d+(\.\d+)?$/.test(text)
   ) {
-    return Number(text).toLocaleString("en-IN", {
-      style: "currency",
-      currency: "INR",
-    });
+    return money(Number(text));
   }
 
   return text;
 }
 
-function csvCell(value: unknown) {
-  let text = value === null || value === undefined
-    ? ""
-    : typeof value === "object"
-      ? JSON.stringify(value)
-      : String(value);
-
-  if (
-    /^[\s]*[=+\-@]/.test(text) &&
-    !/^-?\d+(\.\d+)?$/.test(text)
-  ) {
-    text = "'" + text;
-  }
-
-  return '"' + text.replace(/"/g, '""') + '"';
-}
-
-export default function ReportDetails({
-  data, title, from, to,
-}: Props) {
 
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
@@ -166,6 +168,8 @@ export default function ReportDetails({
 
     try {
       await exportReportExcel({
+        currency,
+        timezone,
         title,
         from,
         to,
@@ -213,6 +217,8 @@ export default function ReportDetails({
       }
 
       await exportReportPdf({
+        currency,
+        timezone,
         title,
         shopName,
         from,
@@ -236,6 +242,8 @@ export default function ReportDetails({
     const lines: string[] = [];
 
     lines.push(csvCell(title));
+    lines.push([csvCell("Currency"), csvCell(currency)].join(","));
+    lines.push([csvCell("Timezone"), csvCell(timezone)].join(","));
     lines.push([csvCell("From"), csvCell(from)].join(","));
     lines.push([csvCell("To"), csvCell(to)].join(","));
     lines.push("");
@@ -298,6 +306,7 @@ export default function ReportDetails({
       <div className="rd-print-heading">
         <h2>Smart Dukaan</h2>
         <h3>{title}</h3>
+        <p>Currency: {currency} | Timezone: {timezone}</p>
       </div>
 
       <div className="rd-toolbar">

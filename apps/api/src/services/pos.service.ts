@@ -1,3 +1,4 @@
+import { isCheckoutEnabled } from "../lib/currency.js";
 import { allocateSaleSerials } from "./industrySerialCheckout.service.js";
 import { inspectIndustryCheckout } from "./industryCheckout.service.js";
 import { Prisma } from "../generated/prisma/index.js";
@@ -178,9 +179,9 @@ export async function createSale(
 
     // Keep checkout restricted until all
     // financial modules support global currency.
-    if (saleCurrency !== "INR") {
+    if (!isCheckoutEnabled(saleCurrency)) {
       throw new CheckoutConflictError(
-        "International checkout is not enabled yet."
+        "Checkout is not enabled for this store currency."
       );
     }
 

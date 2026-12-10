@@ -65,6 +65,22 @@ router.patch(
   authorize("OWNER", "MANAGER"),
   async (req: AuthenticatedRequest, res) => {
     try {
+      const regionalFields = ["country", "currency", "timezone"];
+
+      if (
+        req.body &&
+        typeof req.body === "object" &&
+        regionalFields.some(field =>
+          Object.prototype.hasOwnProperty.call(req.body, field)
+        )
+      ) {
+        return res.status(409).json({
+          success: false,
+          message: "Regional settings are locked. Country, currency and timezone cannot be changed through general settings.",
+          code: "REGIONAL_SETTINGS_LOCKED"
+        });
+      }
+
       const validation = updateSettingsSchema.safeParse(req.body);
 
       if (!validation.success) {

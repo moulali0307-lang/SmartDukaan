@@ -1,3 +1,10 @@
+import {
+  getBusinessDate,
+  getBusinessDayStart,
+  addBusinessDays,
+  validateTimezone
+} from "../lib/timezone.js";
+
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import {
@@ -36,8 +43,13 @@ router.get("/", authenticate, async (
     });
 
 
-    const today = new Date(Date.now() + 19800000)
-      .toISOString().slice(0, 10);
+    const settings = await prisma.storeSetting.findUniqueOrThrow({
+      where: { storeId },
+      select: { timezone: true }
+    });
+
+    const timezone = validateTimezone(settings.timezone);
+    const today = getBusinessDate(timezone);
 
     const from = req.query.from ?? today.slice(0, 7) + "-01";
     const to = req.query.to ?? today;
@@ -61,14 +73,14 @@ router.get("/", authenticate, async (
       });
     }
 
-    const start = new Date(from + "T00:00:00+05:30");
-    const end = new Date(to + "T00:00:00+05:30");
-
-    end.setUTCDate(end.getUTCDate() + 1);
+    const start = getBusinessDayStart(from, timezone);
+    const end = getBusinessDayStart(
+      addBusinessDays(to, 1), timezone
+    );
 
     if (
       end <= start ||
-      end.getTime() - start.getTime() > 366 * 86400000
+      Date.parse(to) - Date.parse(from) >= 366 * 86400000
     ) {
       return res.status(400).json({
         success: false,
@@ -278,6 +290,8 @@ router.get("/", authenticate, async (
         truncated: rows.length > 500,
 
         currency: storeCurrency.currency,
+        timezone,
+        businessDate: today,
 
         warnings: [
           "Totals reflect the selected filters.",

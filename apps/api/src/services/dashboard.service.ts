@@ -1,14 +1,38 @@
+import {
+  getBusinessDate,
+  getBusinessDayStart,
+  addBusinessDays,
+  validateTimezone
+} from "../lib/timezone.js";
+
 
 import { prisma } from "../lib/prisma.js";
 
 export async function getDashboardOverview(storeId: string) {
+
+  const settings = await prisma.storeSetting.findUniqueOrThrow({
+    where: { storeId },
+    select: { timezone: true }
+  });
+
+  const timezone = validateTimezone(settings.timezone);
   const now = new Date();
 
-  const todayStart = new Date(now);
-  todayStart.setHours(0, 0, 0, 0);
+  const businessDate = getBusinessDate(timezone, now);
+  const firstDate = addBusinessDays(businessDate, -6);
 
-  const sevenDaysAgo = new Date(todayStart);
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+  const todayStart = getBusinessDayStart(
+    businessDate, timezone
+  );
+
+  const tomorrowStart = getBusinessDayStart(
+    addBusinessDays(businessDate, 1), timezone
+  );
+
+  const sevenDaysAgo = getBusinessDayStart(
+    firstDate, timezone
+  );
+
 
   const [
     todaySales,
@@ -24,7 +48,7 @@ export async function getDashboardOverview(storeId: string) {
       where: {
         storeId,
         status: "COMPLETED",
-        createdAt: { gte: todayStart },
+        createdAt: { gte: todayStart, lt: tomorrowStart },
       },
       _sum: { totalAmount: true },
       _count: { id: true },
@@ -87,7 +111,7 @@ export async function getDashboardOverview(storeId: string) {
       where: {
         storeId,
         status: "COMPLETED",
-        createdAt: { gte: sevenDaysAgo },
+        createdAt: { gte: sevenDaysAgo, lt: tomorrowStart },
       },
       select: {
         totalAmount: true,
@@ -103,14 +127,11 @@ export async function getDashboardOverview(storeId: string) {
   const lowStockProducts = lowStockItems.slice(0, 5);
 
   const salesChart = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(sevenDaysAgo);
-    date.setDate(date.getDate() + index);
-
-    const key = date.toLocaleDateString("en-CA");
+    const key = addBusinessDays(firstDate, index);
 
     const amount = lastSevenDaysSales
       .filter(
-        (sale) => sale.createdAt.toLocaleDateString("en-CA") === key
+        (sale) => getBusinessDate(timezone, sale.createdAt) === key
       )
       .reduce((sum, sale) => sum + Number(sale.totalAmount), 0);
 
@@ -121,6 +142,8 @@ export async function getDashboardOverview(storeId: string) {
   });
 
   return {
+    timezone,
+    businessDate,
     summary: {
       todayRevenue: Number(todaySales._sum.totalAmount ?? 0),
       todayOrders: todaySales._count.id,

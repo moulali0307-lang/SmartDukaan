@@ -19,6 +19,10 @@ interface Transaction {
 }
 
 interface TransactionData {
+  currency: string;
+  timezone: string;
+  businessDate: string;
+  period: { from: string; to: string };
   summary: {
     moneyIn: string;
     moneyOut: string;
@@ -36,9 +40,7 @@ interface TransactionData {
   warnings: string[];
 }
 
-const today = () =>
-  new Date(Date.now() + 19800000)
-    .toISOString().slice(0, 10);
+
 
 
 
@@ -55,8 +57,9 @@ export default function Transactions() {
   const money = (value: string | undefined) =>
     value === undefined ? "Unavailable" : formatMoney(value);
 
-  const [from, setFrom] = useState(today().slice(0, 7) + "-01");
-  const [to, setTo] = useState(today());
+  const [timezone, setTimezone] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [direction, setDirection] = useState("ALL");
   const [method, setMethod] = useState("ALL");
   const [search, setSearch] = useState("");
@@ -80,21 +83,37 @@ export default function Transactions() {
     setData(null);
     setPage(1);
 
-    if (!from || !to || from > to) {
+    if (timezone && (!from || !to || from > to)) {
       setError("Please select a valid date range.");
       setLoading(false);
       return;
     }
 
-    const query = new URLSearchParams({
-      from, to, direction, method,
-    });
+    const query = new URLSearchParams({ direction, method });
+    if (timezone) {
+      query.set("from", from);
+      query.set("to", to);
+    }
 
     apiRequest<{ data: TransactionData }>(
       `/api/transactions?${query}`
     )
       .then(result => {
-        if (active) setData(result.data);
+        if (!active) return;
+
+        const resultData = result.data;
+
+        if (!resultData.timezone || !resultData.businessDate) {
+          throw new Error("Store timezone unavailable");
+        }
+
+        if (!timezone) {
+          setTimezone(resultData.timezone);
+          setFrom(resultData.period.from);
+          setTo(resultData.period.to);
+        } else {
+          setData(resultData);
+        }
       })
       .catch(err => {
         if (active) {
@@ -111,7 +130,7 @@ export default function Transactions() {
 
     return () => { active = false; };
 
-  }, [from, to, direction, method, refresh]);
+  }, [from, to, direction, method, refresh, timezone]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -149,7 +168,7 @@ export default function Transactions() {
       const rows = filtered.map(item => ({
         date: new Date(item.transactionDate)
           .toLocaleString("en-IN", {
-            timeZone: "Asia/Kolkata",
+            timeZone: timezone,
           }),
         transaction: item.title,
         type: typeLabels[item.type] ?? item.type,
@@ -161,6 +180,8 @@ export default function Transactions() {
 
       const options = {
         title: "Transactions Report",
+        currency: data.currency,
+        timezone: data.timezone,
         from,
         to,
 
@@ -214,7 +235,7 @@ export default function Transactions() {
 
         notes: [
           ...data.warnings,
-          `Currency: ${currency}.`,
+
           "Summary totals follow date, direction and payment filters.",
           "Search filters exported transaction rows only.",
           ...(data.truncated
@@ -262,6 +283,8 @@ export default function Transactions() {
 
         const lines = [
           csv(options.title),
+          [csv("Currency"), csv(currency)].join(","),
+          [csv("Timezone"), csv(timezone)].join(","),
           [csv("From"), csv(from)].join(","),
           [csv("To"), csv(to)].join(","),
           "",
@@ -369,6 +392,9 @@ export default function Transactions() {
           </span>
           <h2>Transaction History</h2>
           <p>Track your business collections and payments.</p>
+          {timezone && (
+            <small>{currency} | {timezone}</small>
+          )}
         </div>
 
         <button className="txn-primary"
@@ -444,8 +470,11 @@ export default function Transactions() {
         </label>
 
         <button onClick={() => {
-          setFrom(today().slice(0, 7) + "-01");
-          setTo(today());
+          setTimezone("");
+          setFrom("");
+          setTo("");
+          setData(null);
+          setRefresh(v => v + 1);
           setDirection("ALL");
           setMethod("ALL");
           setSearch("");
@@ -568,7 +597,7 @@ export default function Transactions() {
                   <td>
                     {new Date(item.transactionDate)
                       .toLocaleString("en-IN", {
-                        timeZone: "Asia/Kolkata",
+                        timeZone: timezone,
                       })}
                   </td>
 

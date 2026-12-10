@@ -1,3 +1,4 @@
+import { isCheckoutEnabled } from "../lib/currency.js";
 import { prisma as invoiceDb } from "../lib/prisma.js";
 import { authenticate as invoiceAuth, authorize as invoiceRole, type AuthenticatedRequest as InvoiceRequest } from "../middleware/auth.middleware.js";
 import { prisma } from "../lib/prisma.js";
@@ -173,7 +174,9 @@ router.get(
       return res.json({
         success: true,
         data: {
-          currency: store.currency,
+          currency: store.currency.trim().toUpperCase(),
+          country: store.country,
+          checkoutEnabled: isCheckoutEnabled(store.currency),
           taxEnabled: store.settings.taxEnabled,
           taxRate: store.settings.taxEnabled
             ? Number(store.settings.taxPercentage)

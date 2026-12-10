@@ -1,3 +1,10 @@
+import {
+  getBusinessDate,
+  getBusinessDayStart,
+  addBusinessDays,
+  validateTimezone
+} from "../lib/timezone.js";
+
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import {
@@ -169,9 +176,13 @@ router.get("/sales", authenticate, async (
 
     const storeId = req.auth.storeId;
 
-    const today = new Date(
-      Date.now() + 330 * 60000
-    ).toISOString().slice(0, 10);
+    const settings = await prisma.storeSetting.findUniqueOrThrow({
+      where: { storeId },
+      select: { timezone: true }
+    });
+
+    const timezone = validateTimezone(settings.timezone);
+    const today = getBusinessDate(timezone);
 
     const from = String(
       req.query.from || today.slice(0, 7) + "-01"
@@ -199,13 +210,13 @@ router.get("/sales", authenticate, async (
       });
     }
 
-    const start = new Date(from + "T00:00:00+05:30");
-    const end = new Date(to + "T00:00:00+05:30");
+    const start = getBusinessDayStart(from, timezone);
 
-    end.setTime(end.getTime() + 86400000);
+    const end = getBusinessDayStart(
+      addBusinessDays(to, 1), timezone
+    );
 
-    if (end.getTime() - start.getTime() >
-        366 * 86400000) {
+    if (Date.parse(to) - Date.parse(from) >= 366 * 86400000) {
       return res.status(400).json({
         success: false,
         message: "Maximum report period is 366 days"
@@ -253,7 +264,7 @@ router.get("/sales", authenticate, async (
         SELECT
 
           (
-            "createdAt" + INTERVAL '330 minutes'
+            (CASE WHEN pg_typeof("createdAt") = 'timestamp with time zone'::regtype THEN timezone(${timezone}::text, "createdAt"::timestamptz) ELSE timezone(${timezone}::text, timezone('UTC', "createdAt"::timestamp)) END)
           )::date::text AS date,
 
           COALESCE(
@@ -281,7 +292,7 @@ router.get("/sales", authenticate, async (
         SELECT
 
           TO_CHAR(
-            "createdAt" + INTERVAL '330 minutes',
+            (CASE WHEN pg_typeof("createdAt") = 'timestamp with time zone'::regtype THEN timezone(${timezone}::text, "createdAt"::timestamptz) ELSE timezone(${timezone}::text, timezone('UTC', "createdAt"::timestamp)) END),
             'YYYY-MM'
           ) AS month,
 
@@ -305,7 +316,7 @@ router.get("/sales", authenticate, async (
         period: {
           from,
           to,
-          timezone: "Asia/Kolkata"
+          timezone
         },
         summary,
         dailySales,
@@ -350,9 +361,13 @@ router.get("/payments", authenticate, async (
 
     const storeId = req.auth.storeId;
 
-    const today = new Date(
-      Date.now() + 330 * 60000
-    ).toISOString().slice(0, 10);
+    const settings = await prisma.storeSetting.findUniqueOrThrow({
+      where: { storeId },
+      select: { timezone: true }
+    });
+
+    const timezone = validateTimezone(settings.timezone);
+    const today = getBusinessDate(timezone);
 
     const from = String(
       req.query.from || today.slice(0, 7) + "-01"
@@ -380,13 +395,13 @@ router.get("/payments", authenticate, async (
       });
     }
 
-    const start = new Date(from + "T00:00:00+05:30");
-    const end = new Date(to + "T00:00:00+05:30");
+    const start = getBusinessDayStart(from, timezone);
 
-    end.setTime(end.getTime() + 86400000);
+    const end = getBusinessDayStart(
+      addBusinessDays(to, 1), timezone
+    );
 
-    if (end.getTime() - start.getTime() >
-        366 * 86400000) {
+    if (Date.parse(to) - Date.parse(from) >= 366 * 86400000) {
       return res.status(400).json({
         success: false,
         message: "Maximum report period is 366 days"
@@ -543,7 +558,7 @@ router.get("/payments", authenticate, async (
 
           SELECT
             (
-              p."createdAt" + INTERVAL '330 minutes'
+              (CASE WHEN pg_typeof(p."createdAt") = 'timestamp with time zone'::regtype THEN timezone(${timezone}::text, p."createdAt"::timestamptz) ELSE timezone(${timezone}::text, timezone('UTC', p."createdAt"::timestamp)) END)
             )::date AS day,
 
             p."amount" AS received,
@@ -563,7 +578,7 @@ router.get("/payments", authenticate, async (
 
           SELECT
             (
-              pp."createdAt" + INTERVAL '330 minutes'
+              (CASE WHEN pg_typeof(pp."createdAt") = 'timestamp with time zone'::regtype THEN timezone(${timezone}::text, pp."createdAt"::timestamptz) ELSE timezone(${timezone}::text, timezone('UTC', pp."createdAt"::timestamp)) END)
             )::date AS day,
 
             0::numeric AS received,
@@ -599,7 +614,7 @@ router.get("/payments", authenticate, async (
         period: {
           from,
           to,
-          timezone: "Asia/Kolkata"
+          timezone
         },
         summary,
         paymentMethods,
@@ -650,9 +665,13 @@ router.get("/gst", authenticate, async (
 
     const storeId = req.auth.storeId;
 
-    const today = new Date(
-      Date.now() + 330 * 60000
-    ).toISOString().slice(0, 10);
+    const settings = await prisma.storeSetting.findUniqueOrThrow({
+      where: { storeId },
+      select: { timezone: true }
+    });
+
+    const timezone = validateTimezone(settings.timezone);
+    const today = getBusinessDate(timezone);
 
     const from = String(
       req.query.from || today.slice(0, 7) + "-01"
@@ -680,13 +699,12 @@ router.get("/gst", authenticate, async (
       });
     }
 
-    const start = new Date(from + "T00:00:00+05:30");
-    const end = new Date(to + "T00:00:00+05:30");
+    const start = getBusinessDayStart(from, timezone);
+    const end = getBusinessDayStart(
+      addBusinessDays(to, 1), timezone
+    );
 
-    end.setTime(end.getTime() + 86400000);
-
-    if (end.getTime() - start.getTime() >
-        366 * 86400000) {
+    if (Date.parse(to) - Date.parse(from) >= 366 * 86400000) {
       return res.status(400).json({
         success: false,
         message: "Maximum report period is 366 days"
@@ -870,7 +888,7 @@ router.get("/gst", authenticate, async (
         period: {
           from,
           to,
-          timezone: "Asia/Kolkata"
+          timezone
         },
         summary,
         salesTaxBreakdown,
@@ -914,8 +932,13 @@ router.get("/profit-loss", authenticate, async (
 
     const storeId = req.auth.storeId;
 
-    const today = new Date(Date.now() + 19800000)
-      .toISOString().slice(0, 10);
+    const settings = await prisma.storeSetting.findUniqueOrThrow({
+      where: { storeId },
+      select: { timezone: true }
+    });
+
+    const timezone = validateTimezone(settings.timezone);
+    const today = getBusinessDate(timezone);
 
     const from = req.query.from ?? today.slice(0, 7) + "-01";
     const to = req.query.to ?? today;
@@ -939,14 +962,14 @@ router.get("/profit-loss", authenticate, async (
       });
     }
 
-    const start = new Date(from + "T00:00:00+05:30");
-    const end = new Date(to + "T00:00:00+05:30");
-
-    end.setUTCDate(end.getUTCDate() + 1);
+    const start = getBusinessDayStart(from, timezone);
+    const end = getBusinessDayStart(
+      addBusinessDays(to, 1), timezone
+    );
 
     if (
       end <= start ||
-      end.getTime() - start.getTime() > 366 * 86400000
+      Date.parse(to) - Date.parse(from) >= 366 * 86400000
     ) {
       return res.status(400).json({
         success: false,
@@ -1070,7 +1093,7 @@ router.get("/profit-loss", authenticate, async (
       });
 
       return {
-        period: { from, to },
+        period: { from, to, timezone },
         summary,
         expenseBreakdown: categories.map(item => ({
           category: item.category,
@@ -1122,6 +1145,11 @@ router.get("/monthly-trends", authenticate, async (
     }
 
     const storeId = req.auth.storeId;
+    const storeCurrency = await prisma.store.findUniqueOrThrow({
+      where: { id: storeId },
+      select: { currency: true }
+    });
+
     const rawMonths = req.query.months ?? "6";
 
     if (
@@ -1143,22 +1171,31 @@ router.get("/monthly-trends", authenticate, async (
       });
     }
 
+    const settings = await prisma.storeSetting.findUniqueOrThrow({
+      where: { storeId },
+      select: { timezone: true }
+    });
+
+    const timezone = validateTimezone(settings.timezone);
     const now = new Date();
-    const indiaNow = new Date(now.getTime() + 19800000);
 
-    const startLocal = new Date(Date.UTC(
-      indiaNow.getUTCFullYear(),
-      indiaNow.getUTCMonth() - months + 1,
-      1
-    ));
+    const currentMonth =
+      getBusinessDate(timezone, now).slice(0, 7) + "-01";
 
-    const start = new Date(
-      startLocal.getTime() - 19800000
+    const startLocal = new Date(
+      currentMonth + "T00:00:00Z"
     );
 
-    const startMonth = startLocal.toISOString().slice(0, 10);
+    startLocal.setUTCMonth(
+      startLocal.getUTCMonth() - months + 1
+    );
 
-    const currentMonth = indiaNow.toISOString().slice(0, 7) + "-01";
+    const startMonth =
+      startLocal.toISOString().slice(0, 10);
+
+    const start = getBusinessDayStart(
+      startMonth, timezone
+    );
 
     const trends = await prisma.$queryRaw<Array<{
       month: string;
@@ -1182,7 +1219,7 @@ router.get("/monthly-trends", authenticate, async (
         SELECT *,
           date_trunc(
             'month',
-            "createdAt" + interval '330 minutes'
+            (CASE WHEN pg_typeof("createdAt") = 'timestamp with time zone'::regtype THEN timezone(${timezone}::text, "createdAt"::timestamptz) ELSE timezone(${timezone}::text, timezone('UTC', "createdAt"::timestamp)) END)
           ) AS month
         FROM "Sale"
         WHERE "storeId" = ${storeId}
@@ -1218,7 +1255,7 @@ router.get("/monthly-trends", authenticate, async (
         SELECT
           date_trunc(
             'month',
-            "expenseDate" + interval '330 minutes'
+            (CASE WHEN pg_typeof("expenseDate") = 'timestamp with time zone'::regtype THEN timezone(${timezone}::text, "expenseDate"::timestamptz) ELSE timezone(${timezone}::text, timezone('UTC', "expenseDate"::timestamp)) END)
           ) AS month,
           SUM("amount") AS total_expenses
         FROM "Expense"
@@ -1271,8 +1308,8 @@ router.get("/monthly-trends", authenticate, async (
       success: true,
       data: {
         months,
-        currency: "INR",
-        timezone: "Asia/Kolkata",
+        currency: storeCurrency.currency,
+        timezone,
         currentMonthPartial: true,
         costDataComplete: trends.every(
           item => item.missingCostItems === 0
@@ -1311,6 +1348,11 @@ router.get("/outstanding", authenticate, async (
     }
 
     const storeId = req.auth.storeId;
+    const storeCurrency = await prisma.store.findUniqueOrThrow({
+      where: { id: storeId },
+      select: { currency: true }
+    });
+
 
     const result = await prisma.$transaction(async tx => {
 
@@ -1459,7 +1501,7 @@ router.get("/outstanding", authenticate, async (
         customers,
         suppliers,
 
-        currency: "INR",
+        currency: storeCurrency.currency,
         asOf: new Date().toISOString(),
 
         warnings: [

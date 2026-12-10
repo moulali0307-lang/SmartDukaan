@@ -1,3 +1,10 @@
+import {
+  getBusinessDate,
+  getBusinessDayStart,
+  addBusinessDays,
+  validateTimezone
+} from "../lib/timezone.js";
+
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
@@ -21,9 +28,16 @@ router.use((req: AuthenticatedRequest, res, next) => {
   next();
 });
 
-function businessDate() {
-  return new Date(Date.now() + 19800000)
-    .toISOString().slice(0, 10);
+async function getRegisterTimezone(
+  storeId: string,
+  client: CashTransactionClient = prisma
+): Promise<string> {
+  const settings = await client.storeSetting.findUniqueOrThrow({
+    where: { storeId },
+    select: { timezone: true }
+  });
+
+  return validateTimezone(settings.timezone);
 }
 
 const amountSchema = z.string()
@@ -72,11 +86,13 @@ router.get("/today", async (
   req: AuthenticatedRequest, res
 ) => {
   try {
+    const timezone = await getRegisterTimezone(req.auth!.storeId);
+    const date = getBusinessDate(timezone);
     const register = await prisma.cashRegister.findUnique({
       where: {
         storeId_businessDate: {
           storeId: req.auth!.storeId,
-          businessDate: businessDate(),
+          businessDate: date,
         },
       },
       include: registerInclude,
@@ -85,8 +101,8 @@ router.get("/today", async (
     return res.json({
       success: true,
       data: register,
-      businessDate: businessDate(),
-      timezone: "Asia/Kolkata",
+      businessDate: date,
+      timezone,
     });
 
   } catch (error) {
@@ -116,7 +132,7 @@ router.post("/open", async (
   try {
     const storeId = req.auth!.storeId;
     const userId = req.auth!.userId;
-    const date = businessDate();
+    const date = getBusinessDate(await getRegisterTimezone(storeId));
 
     const register = await prisma.$transaction(async tx => {
 
@@ -199,11 +215,13 @@ router.post("/movement", async (
 
     const result = await prisma.$transaction(async tx => {
 
+      const date = getBusinessDate(await getRegisterTimezone(storeId, tx));
+
       const register = await tx.cashRegister.findUnique({
         where: {
           storeId_businessDate: {
             storeId,
-            businessDate: businessDate(),
+            businessDate: date,
           },
         },
       });
@@ -385,8 +403,11 @@ async function calculateCash(
   openingCash: string,
   cutoff: Date
 ) {
-  const start = new Date(date + "T00:00:00+05:30");
-  const end = new Date(start.getTime() + 86400000);
+  const timezone = await getRegisterTimezone(storeId, tx);
+  const start = getBusinessDayStart(date, timezone);
+  const end = getBusinessDayStart(
+    addBusinessDays(date, 1), timezone
+  );
 
   const upper = cutoff < end ? cutoff : end;
 
@@ -537,6 +558,8 @@ router.get("/balance", async (
         new Date()
       );
 
+      const timezone = await getRegisterTimezone(storeId, tx);
+
       const storeCurrency = await tx.store.findUniqueOrThrow({
         where: { id: storeId },
         select: { currency: true }
@@ -546,7 +569,7 @@ router.get("/balance", async (
         register,
         balance,
         currency: storeCurrency.currency,
-        timezone: "Asia/Kolkata",
+        timezone,
         warnings: [
           "Opening cash must represent the start-of-day drawer balance.",
           "Only recorded cash transactions are included.",

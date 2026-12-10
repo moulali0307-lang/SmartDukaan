@@ -30,9 +30,7 @@ interface Summary {
 }
 
 
-const today = () =>
-  new Date(Date.now() + 19800000)
-    .toISOString().slice(0, 10);
+
 
 const categoryName = (value: string) =>
   value.replace(/_/g, " ").toLowerCase()
@@ -40,10 +38,13 @@ const categoryName = (value: string) =>
 
 export default function Expenses() {
   const { money, currency } = useStoreCurrency();
+  const [timezone, setTimezone] = useState("");
+  const [businessDate, setBusinessDate] = useState("");
+  const today = () => businessDate;
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [from, setFrom] = useState(today().slice(0, 7) + "-01");
-  const [to, setTo] = useState(today());
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
@@ -69,6 +70,38 @@ export default function Expenses() {
   });
 
   useEffect(() => {
+    let active = true;
+
+    apiRequest<{
+      timezone: string;
+      businessDate: string;
+    }>("/api/expenses")
+      .then(result => {
+        if (!active) return;
+
+        if (!result.timezone || !result.businessDate) {
+          throw new Error("Store business date unavailable");
+        }
+
+        setTimezone(result.timezone);
+        setBusinessDate(result.businessDate);
+        setFrom(result.businessDate.slice(0, 7) + "-01");
+        setTo(result.businessDate);
+      })
+      .catch(err => {
+        if (!active) return;
+        setError(err instanceof Error
+          ? err.message
+          : "Unable to load store timezone");
+        setLoading(false);
+      });
+
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!from || !to || !timezone) return;
+
     let active = true;
 
     setLoading(true);
@@ -101,7 +134,7 @@ export default function Expenses() {
     });
 
     return () => { active = false; };
-  }, [from, to, refresh]);
+  }, [from, to, refresh, timezone]);
 
   const filtered = expenses.filter(item =>
     (filter === "ALL" || item.category === filter) &&
@@ -110,6 +143,7 @@ export default function Expenses() {
   );
 
   function openForm() {
+    if (!timezone || !businessDate) return;
     requestId.current = crypto.randomUUID();
 
     setForm({
@@ -194,8 +228,13 @@ export default function Expenses() {
           <span className="exp-eyebrow">BUSINESS FINANCE</span>
           <h2>Expense Management</h2>
           <p>Track and manage your business operating expenses.</p>
+          {timezone && (
+            <small>
+              {currency} | {timezone} | {businessDate}
+            </small>
+          )}
         </div>
-        <button className="exp-primary" onClick={openForm}>
+        <button className="exp-primary" onClick={openForm} disabled={!timezone || !businessDate}>
           + Add Expense
         </button>
       </div>
@@ -301,7 +340,7 @@ export default function Expenses() {
                 <tr key={item.id}>
                   <td>{new Date(item.expenseDate)
                     .toLocaleDateString("en-IN", {
-                      timeZone: "Asia/Kolkata"
+                      timeZone: timezone
                     })}</td>
                   <td>{item.title}</td>
                   <td>{categoryName(item.category)}</td>

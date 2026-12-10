@@ -46,6 +46,8 @@ interface ProductResponse {
 
 
 interface PosConfig {
+  checkoutEnabled: boolean;
+  country: string;
   currency: string;
   taxEnabled: boolean;
   taxRate: number;
@@ -55,6 +57,7 @@ interface PosConfig {
 }
 
 interface SaleResult {
+  currency?: string | null;
   id: string;
   invoiceNumber: string;
   subtotal: string | number;
@@ -292,7 +295,8 @@ export default function Billing() {
     cart.length > 0 &&
     validDiscount &&
     config !== null &&
-    config.currency === "INR" &&
+    config.checkoutEnabled === true &&
+    config.currency === currency &&
     paymentAllowed &&
     !saving &&
     !checkoutBlocked;
@@ -1171,9 +1175,9 @@ function updateQuantity(id: string, quantity: number) {
             <p>Loading billing settings...</p>
           )}
 
-          {config && config.currency !== "INR" && (
+          {config && !config.checkoutEnabled && (
             <p role="alert" className="sd-pos-error">
-              Checkout currently supports INR only.
+              Checkout is not enabled for {config.currency} yet.
             </p>
           )}
 
@@ -1184,6 +1188,12 @@ function updateQuantity(id: string, quantity: number) {
               <p role="alert" className="sd-pos-error">
                 No payment methods are enabled.
               </p>
+          )}
+
+          {config && config.currency !== currency && (
+            <p role="alert" className="sd-pos-error">
+              Store currency mismatch. Refresh before checkout.
+            </p>
           )}
 
           <div className="sd-pos-total">

@@ -1,3 +1,4 @@
+import { validateTimezone } from "../lib/timezone.js";
 
 import bcrypt from "bcryptjs";
 import {
@@ -166,7 +167,7 @@ export async function registerStore(input: RegisterInput) {
           },
           settings: {
             create: {
-              timezone: country.timezone
+              timezone: validateTimezone(country.timezone)
             },
           },
           subscription: {

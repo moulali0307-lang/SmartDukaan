@@ -43,6 +43,8 @@ export async function getStoreSettings(storeId: string) {
     gstin: store.gstin ?? "",
     country: store.country,
     currency: store.currency,
+    timezone: settings.timezone,
+    regionalSettingsLocked: true,
 
     invoicePrefix: settings.invoicePrefix,
     taxRate: Number(settings.taxPercentage),

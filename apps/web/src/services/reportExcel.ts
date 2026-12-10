@@ -1,6 +1,8 @@
-﻿type ReportRow = Record<string, unknown>;
+type ReportRow = Record<string, unknown>;
 
 interface ExportOptions {
+  currency: string;
+  timezone: string;
   title: string;
   from: string;
   to: string;
@@ -129,6 +131,23 @@ export async function exportReportExcel(
       italic: true,
       color: { argb: "FF64748B" },
     };
+
+    sheet.mergeCells(3, 1, 3, width);
+
+    sheet.getCell("A3").value =
+      `Currency: ${options.currency} | Timezone: ${options.timezone}`;
+
+    sheet.getCell("A3").font = {
+      bold: true,
+      color: { argb: "FF166534" }
+    };
+
+    sheet.getCell("A3").alignment = {
+      vertical: "middle",
+      wrapText: true
+    };
+
+    sheet.getRow(3).height = 30;
 
     sheet.getRow(4).values = headers;
     sheet.getRow(4).height = 25;

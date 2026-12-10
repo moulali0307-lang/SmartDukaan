@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import ReportDetails from "../components/ReportDetails";
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
@@ -33,30 +34,29 @@ const reportTypes = [
   { name: "Sales Report", path: "sales", icon: "↗" },
   { name: "Purchase Report", path: "purchases", icon: "▣" },
   { name: "Inventory Report", path: "inventory", icon: "▦" },
-  { name: "Payment Report", path: "payments", icon: "₹" },
+  { name: "Payment Report", path: "payments", icon: "$" },
   { name: "GST Report", path: "gst", icon: "%" },
   { name: "Expense Report", path: "expenses", icon: "−" },
   { name: "Profit & Loss", path: "profit-loss", icon: "↗" },
   { name: "Outstanding Balances", path: "outstanding", icon: "⇄" },
 ];
 
-const today = () =>
-  new Date(Date.now() + 19800000)
-    .toISOString().slice(0, 10);
 
-function money(value: string | number | null | undefined) {
-  if (value === null || value === undefined) return "Unavailable";
 
-  return Number(value).toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  });
-}
+
 
 export default function Reports() {
-  const [from, setFrom] = useState(today().slice(0, 7) + "-01");
-  const [to, setTo] = useState(today());
+  const { currency, money: formatMoney } = useStoreCurrency();
+
+  const money = (
+    value: string | number | null | undefined
+  ) => value === null || value === undefined
+    ? "Unavailable"
+    : formatMoney(value);
+
+  const [timezone, setTimezone] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [months, setMonths] = useState("6");
 
   const [profit, setProfit] = useState<ProfitSummary | null>(null);
@@ -75,6 +75,52 @@ export default function Reports() {
   const [detailLoading, setDetailLoading] = useState(false);
 
   useEffect(() => {
+    let active = true;
+
+    apiRequest<{
+      data: {
+        period: {
+          from: string;
+          to: string;
+          timezone: string;
+        };
+      };
+    }>("/api/reports/profit-loss")
+      .then(result => {
+        if (!active) return;
+
+        const period = result.data.period;
+
+        if (!period?.timezone || !period.from || !period.to) {
+          throw new Error("Store report period unavailable");
+        }
+
+        new Intl.DateTimeFormat("en-GB", {
+          timeZone: period.timezone
+        }).format(new Date());
+
+        setTimezone(period.timezone);
+        setFrom(period.from);
+        setTo(period.to);
+      })
+      .catch(error => {
+        if (!active) return;
+
+        setErrors([
+          error instanceof Error
+            ? error.message
+            : "Unable to load store report period"
+        ]);
+
+        setLoading(false);
+      });
+
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!timezone || !from || !to) return;
+
     let active = true;
 
     setLoading(true);
@@ -130,10 +176,10 @@ export default function Reports() {
     });
 
     return () => { active = false; };
-  }, [from, to, months, refresh]);
+  }, [from, to, months, refresh, timezone]);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selected || !timezone || !from || !to) return;
 
     let active = true;
 
@@ -161,7 +207,7 @@ export default function Reports() {
       });
 
     return () => { active = false; };
-  }, [selected, from, to, refresh]);
+  }, [selected, from, to, refresh, timezone]);
 
   const maxSales = Math.max(
     1,
@@ -205,6 +251,9 @@ export default function Reports() {
           <span className="rpt-eyebrow">BUSINESS INTELLIGENCE</span>
           <h2>Reports & Analytics</h2>
           <p>Understand your business performance in one place.</p>
+          {timezone && (
+            <small>{currency} | {timezone}</small>
+          )}
         </div>
 
         <button className="rpt-primary"
@@ -351,6 +400,7 @@ export default function Reports() {
           {reportTypes.map(report => (
             <button key={report.path}
               className="rpt-report-button"
+              disabled={!timezone || !from || !to || from > to}
               onClick={() => setSelected(report.path)}>
               <span className="rpt-report-icon">{report.icon}</span>
               <span>{report.name}</span>
@@ -390,6 +440,7 @@ export default function Reports() {
             {detail !== null && (
               <ReportDetails
                 data={detail}
+                timezone={timezone}
                 title={reportTypes.find(r =>
                   r.path === selected)?.name ?? "Business Report"}
                 from={from}
