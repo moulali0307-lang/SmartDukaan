@@ -142,3 +142,118 @@
     grid-template-columns: 1fr;
   }
 }
+/* SD PREMIUM CUSTOMERS V1 */
+
+.ledger-modal {
+  background: var(--card-bg, #ffffff);
+  color: var(--text-primary, #172033);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 22px;
+}
+
+.ledger-header span {
+  color: #8b5cf6;
+}
+
+.ledger-header h2 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -.7px;
+}
+
+.ledger-header button {
+  background: #ede9fe;
+  color: #6d28d9;
+  font-weight: 650;
+}
+
+.ledger-stats article {
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-top: 3px solid #8b5cf6;
+  border-radius: 14px;
+}
+
+.ledger-stats strong {
+  font-size: 27px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.ledger-stats article:nth-child(2) {
+  border-top-color: #16a34a;
+}
+
+.ledger-stats article:nth-child(3) {
+  background: #f59e0b12;
+  border-color: #f59e0b55;
+  border-top: 3px solid #f59e0b;
+  color: inherit;
+}
+
+.ledger-stats article:nth-child(3) strong {
+  color: #d97706;
+}
+
+.ledger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 24px;
+}
+
+.ledger-whatsapp {
+  background: #15803d;
+  color: white;
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ledger-print {
+  background: #ede9fe;
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.ledger-whatsapp:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.ledger-table-wrap {
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 12px;
+}
+
+.ledger-modal th {
+  background: #64748b12;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .3px;
+}
+
+.ledger-modal td,
+.ledger-modal th {
+  border-color: var(--border-color, #e2e8f0);
+}
+
+.ledger-modal tbody tr:hover {
+  background: #8b5cf608;
+}
+
+@media (max-width: 650px) {
+  .ledger-overlay {
+    padding: 10px;
+  }
+
+  .ledger-modal {
+    padding: 16px;
+  }
+}
+

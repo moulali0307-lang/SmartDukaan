@@ -1,0 +1,96 @@
+﻿/* Smart Dukaan Premium POS */
+
+.sd-premium-pos {
+  --pos-accent: #7c3aed;
+  --pos-border: #e2e8f0;
+  min-width: 0;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.sd-premium-pos input:not([type="checkbox"]):not([type="radio"]),
+.sd-premium-pos select {
+  min-height: 42px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.sd-premium-pos input:focus,
+.sd-premium-pos select:focus {
+  outline: none;
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(124,58,237,.12);
+}
+
+.sd-premium-pos button {
+  border-radius: 9px;
+  font-weight: 600;
+  transition: filter .18s, transform .18s;
+}
+
+.sd-premium-pos button:not(:disabled):hover {
+  filter: brightness(1.06);
+}
+
+.sd-premium-pos button:not(:disabled):active {
+  transform: scale(.98);
+}
+
+.sd-premium-pos button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.sd-premium-pos table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.sd-premium-pos table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  padding: 12px;
+}
+
+.sd-premium-pos table td {
+  padding: 12px;
+}
+
+.sd-premium-pos :is(
+  .pos-card,
+  .billing-card,
+  .pos-panel,
+  .billing-panel,
+  .cart-panel,
+  .product-card
+) {
+  border-radius: 16px;
+  box-shadow: 0 5px 20px rgba(15,23,42,.07);
+}
+
+.sd-premium-pos :is(
+  .checkout-btn,
+  .complete-sale-btn,
+  .pay-btn
+) {
+  background: linear-gradient(135deg,#6d28d9,#9333ea);
+  color: white;
+  border: none;
+  min-height: 46px;
+  font-weight: 700;
+}
+
+@media(max-width: 600px) {
+  .sd-premium-pos table th,
+  .sd-premium-pos table td {
+    padding: 8px;
+  }
+}
+
+@media print {
+  .sd-premium-pos {
+    font-family: inherit;
+  }
+}

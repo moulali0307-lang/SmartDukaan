@@ -1,3 +1,4 @@
+import { ShoppingBag as SdPurchaseBag, Wallet as SdPurchaseWallet, Clock as SdPurchaseClock, FileText as SdPurchaseFile, Plus as SdPurchasePlus, RefreshCw as SdPurchaseRefresh } from "lucide-react";
 import SupplierPaymentForm from "../components/SupplierPaymentForm";
 import PurchaseDetails from "../components/PurchaseDetails";
 import PurchaseForm from "../components/PurchaseForm";
@@ -174,24 +175,33 @@ export default function Purchases() {
           }}
         />
       )}
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 16 }}>
-  <button className="pur-primary"
-    onClick={() => setShowForm(true)}>
-    + New Purchase
-  </button>
-</div>
-<div className="pur-heading">
+      <div className="pur-heading">
         <div>
           <span className="pur-eyebrow">PURCHASE MANAGEMENT</span>
           <h2>Purchase Invoices</h2>
           <p>Manage purchases, incoming stock and supplier payments.</p>
         </div>
 
-        <button className="pur-primary"
-          disabled={loading}
-          onClick={() => setRefresh(v => v + 1)}>
-          Refresh
-        </button>
+        <div className="pur-heading-actions">
+  <button
+    type="button"
+    className="pur-refresh"
+    disabled={loading}
+    onClick={() => setRefresh(v => v + 1)}
+  >
+    <SdPurchaseRefresh size={16} />
+    Refresh
+  </button>
+
+  <button
+    type="button"
+    className="pur-primary pur-new-button"
+    onClick={() => setShowForm(true)}
+  >
+    <SdPurchasePlus size={18} />
+    New Purchase
+  </button>
+</div>
       </div>
 
       <div className="pur-stats">
@@ -204,7 +214,12 @@ export default function Purchases() {
           ).length), "purple"]
         ].map(([label, value, color]) => (
           <article className="pur-stat" key={label}>
-            <span className={`pur-stat-icon ${color}`}>IN</span>
+            <span className={`pur-stat-icon ${color}`}>
+  {color === "blue" ? <SdPurchaseBag size={22} /> :
+   color === "green" ? <SdPurchaseWallet size={22} /> :
+   color === "orange" ? <SdPurchaseClock size={22} /> :
+   <SdPurchaseFile size={22} />}
+</span>
             <p>{label}</p>
             <strong>{value}</strong>
             <small>Loaded purchase records</small>

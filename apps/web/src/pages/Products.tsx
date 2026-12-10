@@ -1,3 +1,5 @@
+import "./PremiumCatalog.css";
+import ProductImage from "../components/products/ProductImage";
 import ProductExcelExportButton from "../components/products/ProductExcelExportButton";
 import ProductExcelImportDialog from "../components/products/ProductExcelImportDialog";
 import { Upload } from "lucide-react";
@@ -16,9 +18,11 @@ import type { FormEvent } from "react";
 import { Package, Plus, Search, X } from "lucide-react";
 import { apiRequest } from "../services/api";
 import "./Products.css";
+import "./PremiumProducts.css";
 import CategorySelect from "../components/products/CategorySelect";
 
 interface Product {
+  imageUrl?: string | null;
   id: string;
   name: string;
   sku: string | null;
@@ -427,7 +431,16 @@ export default function Products() {
                 {products.map(product => (
                   <tr key={product.id}>
                     <td>
-                      <strong>{product.name}</strong>
+                      <div className="sd-product-name-with-photo">
+          <ProductImage
+            imageUrl={product.imageUrl ?? null}
+            name={product.name}
+            className="sd-table-product-photo"
+          />
+          <div>
+            <strong>{product.name}</strong>
+          </div>
+        </div>
                       <small>{product.sku || "-"}</small>
                     </td>
                     <td>{product.category?.name ?? (product.categoryId ? "Category unavailable" : "Uncategorized")}</td>
@@ -541,6 +554,7 @@ export default function Products() {
   <ProductEditForm
     key={editingProduct.id}
     product={editingProduct}
+    canManagePhoto={userRole === "OWNER"}
     onClose={() => {
       setEditingProduct(null);
       setRefresh(value => value + 1);

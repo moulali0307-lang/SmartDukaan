@@ -1,9 +1,12 @@
+import "./PremiumCatalog.css";
+import ProductPhotoEditor from "../components/products/ProductPhotoEditor";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { apiRequest } from "../services/api";
 import "./ProductEditForm.css";
 
 interface Product {
+  imageUrl?: string | null;
   id: string;
   name: string;
   sku: string | null;
@@ -16,6 +19,7 @@ interface Product {
 }
 
 interface Props {
+  canManagePhoto?: boolean;
   product: Product;
   onClose: () => void;
   onSuccess: () => void;
@@ -25,7 +29,10 @@ export default function ProductEditForm({
   product,
   onClose,
   onSuccess,
+  canManagePhoto = false,
 }: Props) {
+  const [imageUrl, setImageUrl] =
+    useState<string | null>(product.imageUrl ?? null);
   const [name, setName] = useState(product.name);
   const [sku, setSku] = useState(product.sku ?? "");
   const [barcode, setBarcode] =
@@ -150,6 +157,18 @@ export default function ProductEditForm({
       >
         <h2 id="sd-edit-title">Edit Product</h2>
         <p>Update product information and pricing.</p>
+
+                {canManagePhoto && (
+          <div className="sd-edit-photo-section">
+            <ProductPhotoEditor
+              productId={product.id}
+              name={name}
+              imageUrl={imageUrl}
+              onChange={setImageUrl}
+            />
+            <small>Photo changes are saved immediately.</small>
+          </div>
+        )}
 
         <form onSubmit={submit}>
           <fieldset disabled={saving || blocked}>

@@ -1,3 +1,6 @@
+import "./PremiumCatalog.css";
+import ProductImage from "../components/products/ProductImage";
+import "./PremiumPOS.css";
 import ReceiptActions from "../components/billing/ReceiptActions";
 import { Link as RequestHistoryLink } from "react-router-dom";
 import ProductRequestForm from "./ProductRequestForm";
@@ -20,8 +23,12 @@ import {
 import { apiRequest, ApiRequestError } from "../services/api";
 import { useText } from "../i18n/language";
 import "./Billing.css";
+import "./LuxuryPOS.css";
 
 interface Product {
+  imageUrl?: string | null;
+  categoryId?: string | null;
+  category?: { id: string; name: string } | null;
   id: string;
   name: string;
   sku: string | null;
@@ -107,11 +114,14 @@ export default function Billing() {
   const tr = useText();
 
   const [search, setSearch] = useState("");
+  const [catalogCategory, setCatalogCategory] =
+    useState("ALL");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [discount, setDiscount] = useState("0");
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethod>("CASH");
@@ -219,6 +229,27 @@ export default function Billing() {
       window.clearTimeout(timer);
     };
   }, [search, refresh]);
+
+    const categories = Array.from(
+    new Map(
+      products
+        .filter(product => product.category)
+        .map(product => [
+          product.category!.id,
+          product.category!.name
+        ])
+    ).entries()
+  );
+
+  const selectedCategory = categories.some(
+    ([id]) => id === catalogCategory
+  ) ? catalogCategory : "ALL";
+
+  const visibleProducts = products.filter(
+    product =>
+      selectedCategory === "ALL" ||
+      product.categoryId === selectedCategory
+  );
 
   const subtotal = roundMoney(
     cart.reduce(
@@ -855,7 +886,33 @@ function updateQuantity(id: string, quantity: number) {
             </button>
           </div>
 
-          <h3>Products</h3>
+                    <div className="sd-catalog-heading">
+            <h3>Product Catalog</h3>
+            <span>{visibleProducts.length} products</span>
+          </div>
+
+          <div className="sd-catalog-categories">
+            <button
+              type="button"
+              aria-pressed={selectedCategory === "ALL"}
+              className={selectedCategory === "ALL" ? "active" : ""}
+              onClick={() => setCatalogCategory("ALL")}
+            >
+              All Products
+            </button>
+
+            {categories.map(([id, name]) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={selectedCategory === id}
+                className={selectedCategory === id ? "active" : ""}
+                onClick={() => setCatalogCategory(id)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
 
           {loading ? (
             <p>Loading products...</p>
@@ -871,14 +928,16 @@ function updateQuantity(id: string, quantity: number) {
             </div>
           ) : (
             <div className="sd-pos-products">
-              {products.map(product => (
+              {visibleProducts.map(product => (
                 <article
                   className="sd-pos-product"
                   key={product.id}
                 >
-                  <div className="sd-pos-product-icon">
-                    <Package size={25} />
-                  </div>
+                  <ProductImage
+  imageUrl={product.imageUrl ?? null}
+  name={product.name}
+  className="sd-catalog-product-photo"
+/>
 
                   <h4>{product.name}</h4>
                   <p>{product.barcode || product.sku || "-"}</p>
@@ -915,8 +974,23 @@ function updateQuantity(id: string, quantity: number) {
           )}
         </section>
 
-        <section className="sd-pos-panel">
+        <section
+          id="sd-current-bill"
+          className={`sd-pos-panel sd-mobile-cart-panel ${
+             mobileCartOpen ? "sd-mobile-cart-open" : ""
+          }`}
+        >
+         <button
+           type="button"
+            className="sd-mobile-cart-close"
+            onClick={() => setMobileCartOpen(false)}
+            disabled={saving}
+          >
+            <span>Continue Shopping</span>
+            <span aria-hidden="true">✕</span>
+          </button>
           <div className="sd-pos-cart-title">
+            <section className="sd-pos-panel"></section>
             <ShoppingCart size={22} />
             <h3>Current Bill ({cart.length})</h3>
 
@@ -954,6 +1028,11 @@ function updateQuantity(id: string, quantity: number) {
                     key={item.id}
                   >
                     <div className="sd-pos-cart-item-top">
+          <ProductImage
+            imageUrl={item.imageUrl ?? null}
+            name={item.name}
+            className="sd-cart-product-photo"
+          />
                       <div>
                         <strong>{item.name}</strong>
                         <small>
@@ -1201,9 +1280,46 @@ function updateQuantity(id: string, quantity: number) {
             </div>
           )}
 
-        </section>
+                </section>
       </div>
+
+      {!mobileCartOpen &&
+        !showScanner &&
+        registrationBarcode === null &&
+        requestBarcode === null &&
+        (cart.length > 0 || receipt || checkoutBlocked) && (
+          <button
+            type="button"
+            className="sd-mobile-cart-bar"
+            aria-controls="sd-current-bill"
+            aria-expanded={mobileCartOpen}
+            onClick={() => setMobileCartOpen(true)}
+          >
+            <ShoppingCart size={25} />
+
+            <span className="sd-mobile-cart-info">
+              <small>
+                {receipt
+                  ? "Sale completed"
+                  : `${cart.length} products`}
+              </small>
+
+              <strong>
+                {receipt
+                  ? money(Number(receipt.totalAmount))
+                  : config && validDiscount
+                    ? money(finalTotal)
+                    : "--"}
+              </strong>
+            </span>
+
+            <span>
+              {receipt ? "View Receipt" : "View Bill"} ↑
+            </span>
+          </button>
+        )}
     </section>
   );
 }
+
 

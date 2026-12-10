@@ -1,0 +1,85 @@
+.sd-smart-slider {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 24px;
+}
+
+.sd-slider-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sd-slider-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.sd-slider-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.sd-slider-controls button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #ddd6fe;
+  border-radius: 10px;
+  background: #ede9fe;
+  color: #7c3aed;
+  cursor: pointer;
+  transition: background .2s;
+}
+
+.sd-slider-controls button:hover {
+  background: #7c3aed;
+  color: white;
+}
+
+.sd-slider-track {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #a78bfa transparent;
+  padding: 4px 2px 12px;
+}
+
+.sd-slider-track > * {
+  flex: 0 0 clamp(220px, 28%, 320px);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+[data-theme="dark"] .sd-slider-controls button {
+  background: #25213d;
+  color: #c4b5fd;
+  border-color: #4c1d95;
+}
+
+@media (max-width: 600px) {
+  .sd-slider-track > * {
+    flex-basis: 85%;
+  }
+
+  .sd-slider-track {
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-slider-track {
+    scroll-behavior: auto;
+  }
+
+  .sd-slider-controls button {
+    transition: none;
+  }
+}

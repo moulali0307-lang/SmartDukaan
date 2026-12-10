@@ -1,0 +1,625 @@
+/* SMART DUKAAN LUXURY POS V1 */
+
+.main.sd-premium-pos .sd-pos {
+  --pos-bg: #0b1120;
+  --pos-panel: #172033;
+  --pos-border: #29354d;
+  --pos-text: #f8fafc;
+  --pos-muted: #94a3b8;
+  --pos-primary: #7c3aed;
+
+  background: var(--pos-bg) !important;
+  color: var(--pos-text) !important;
+  padding: 20px;
+  border-radius: 22px;
+  min-width: 0;
+}
+
+.sd-premium-pos .sd-pos h2,
+.sd-premium-pos .sd-pos h3,
+.sd-premium-pos .sd-pos h4,
+.sd-premium-pos .sd-pos strong {
+  color: #f8fafc !important;
+}
+
+.sd-premium-pos .sd-pos-heading p,
+.sd-premium-pos .sd-catalog-heading span,
+.sd-premium-pos .sd-pos-empty p,
+.sd-premium-pos .sd-pos-checkout-note {
+  color: #94a3b8 !important;
+}
+
+.sd-premium-pos .sd-pos-panel {
+  background: #172033 !important;
+  border: 1px solid #29354d !important;
+  border-radius: 18px !important;
+  color: #f8fafc !important;
+  box-shadow: 0 8px 24px #00000020 !important;
+  min-width: 0;
+}
+
+/* Search */
+
+.sd-premium-pos .sd-pos-search {
+  background: #0f172a !important;
+  border: 1px solid #334155 !important;
+  border-radius: 12px !important;
+  color: #94a3b8 !important;
+}
+
+.sd-premium-pos .sd-pos-search input {
+  background: transparent !important;
+  color: #ffffff !important;
+  min-width: 0;
+}
+
+.sd-premium-pos .sd-pos-search input::placeholder {
+  color: #94a3b8;
+}
+
+.sd-premium-pos .sd-pos-scan-button {
+  background: #4338ca !important;
+  color: #ffffff !important;
+  border-radius: 10px !important;
+}
+
+/* Product cards */
+
+.sd-premium-pos .sd-pos-product {
+  background: #111827 !important;
+  border: 1px solid #29354d !important;
+  border-radius: 15px !important;
+  padding: 14px !important;
+  min-width: 0;
+  transition: border-color .2s, transform .2s;
+}
+
+.sd-premium-pos .sd-pos-product:hover {
+  border-color: #818cf8 !important;
+}
+
+.sd-premium-pos .sd-catalog-product-photo {
+  background: #252f45 !important;
+  color: #c4b5fd !important;
+  border-radius: 12px !important;
+}
+
+.sd-premium-pos .sd-pos-product h4 {
+  font-size: 14px !important;
+  overflow-wrap: anywhere;
+}
+
+.sd-premium-pos .sd-pos-product p {
+  color: #94a3b8 !important;
+  overflow-wrap: anywhere;
+}
+
+.sd-premium-pos .sd-pos-product strong {
+  color: #ffffff !important;
+  font-size: 23px !important;
+}
+
+.sd-premium-pos .sd-pos-product small {
+  color: #34d399 !important;
+}
+
+.sd-premium-pos .sd-pos-add {
+  background: #4338ca !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  min-height: 42px;
+}
+
+.sd-premium-pos .sd-pos-add:hover:not(:disabled) {
+  background: #6366f1 !important;
+}
+
+/* Current bill */
+
+.sd-premium-pos .sd-pos-cart-title {
+  color: #a5b4fc !important;
+  border-color: #334155 !important;
+}
+
+.sd-premium-pos .sd-pos-cart-item {
+  background: #111827 !important;
+  border: 1px solid #29354d !important;
+  border-radius: 13px !important;
+}
+
+.sd-premium-pos .sd-pos-cart-item small {
+  color: #94a3b8 !important;
+}
+
+.sd-premium-pos .sd-pos-quantity button,
+.sd-premium-pos .sd-pos-quantity input,
+.sd-premium-pos .sd-pos-summary input {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #334155 !important;
+}
+
+.sd-premium-pos .sd-pos-remove,
+.sd-premium-pos .sd-pos-clear {
+  background: #451f2b !important;
+  color: #fca5a5 !important;
+  border-radius: 8px !important;
+}
+
+.sd-premium-pos .sd-pos-summary-row {
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+.sd-premium-pos .sd-pos-total {
+  background: linear-gradient(
+    135deg, #25205b, #312e81
+  ) !important;
+  color: #c4b5fd !important;
+  padding: 20px !important;
+  border: 1px solid #4338ca !important;
+  border-radius: 14px !important;
+}
+
+.sd-premium-pos .sd-pos-total strong {
+  font-size: 28px !important;
+  color: #ffffff !important;
+  overflow-wrap: anywhere;
+}
+
+/* Payment methods */
+
+.sd-premium-pos .sd-pos-payments button {
+  background: #111827 !important;
+  color: #cbd5e1 !important;
+  border: 1px solid #334155 !important;
+  border-radius: 10px !important;
+}
+
+.sd-premium-pos .sd-pos-payments button.active {
+  background: #4338ca !important;
+  color: #ffffff !important;
+  border-color: #818cf8 !important;
+}
+
+.sd-premium-pos .sd-pos-checkout {
+  background: linear-gradient(
+    135deg, #6366f1, #7c3aed
+  ) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  min-height: 50px;
+  font-weight: 700;
+}
+
+.sd-premium-pos .sd-pos button:disabled {
+  opacity: .45 !important;
+  cursor: not-allowed;
+}
+
+/* Receipt and alerts */
+
+.sd-premium-pos .sd-pos-receipt {
+  background: #12332c !important;
+  border: 1px solid #047857 !important;
+  color: #a7f3d0 !important;
+  border-radius: 14px;
+}
+
+.sd-premium-pos .sd-pos-error {
+  background: #451f2b !important;
+  color: #fecaca !important;
+  border-radius: 9px;
+  padding: 10px;
+}
+
+.sd-premium-pos .sd-pos button:focus-visible,
+.sd-premium-pos .sd-pos input:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .main.sd-premium-pos .sd-pos {
+    padding: 10px;
+    border-radius: 15px;
+  }
+
+  .sd-premium-pos .sd-pos-panel {
+    padding: 12px !important;
+  }
+
+  .sd-premium-pos .sd-pos-product {
+    padding: 10px !important;
+  }
+
+  .sd-premium-pos .sd-pos-product strong {
+    font-size: 19px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-premium-pos .sd-pos-product {
+    transition: none;
+  }
+}
+/* SD PREMIUM CATEGORY SLIDER V2 */
+
+.sd-premium-pos .sd-catalog-categories {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto !important;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #6366f1 #172033;
+  padding: 8px 0 14px;
+}
+
+.sd-premium-pos .sd-catalog-categories button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  background: #111827 !important;
+  color: #cbd5e1 !important;
+  border: 1px solid #334155 !important;
+  border-radius: 12px !important;
+  padding: 12px 18px !important;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sd-premium-pos .sd-catalog-categories button.active {
+  background: linear-gradient(
+    135deg, #6366f1, #7c3aed
+  ) !important;
+  color: #ffffff !important;
+  border-color: #818cf8 !important;
+}
+
+/* Catalog heading */
+
+.sd-premium-pos .sd-catalog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 18px 0 8px;
+}
+
+.sd-premium-pos .sd-catalog-heading span {
+  background: #25205b;
+  color: #c4b5fd !important;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+/* Responsive product grid */
+
+.main.sd-premium-pos .sd-pos-products {
+  display: grid !important;
+  grid-template-columns:
+    repeat(auto-fill, minmax(150px, 1fr)) !important;
+  gap: 14px !important;
+  align-items: stretch;
+}
+
+.sd-premium-pos .sd-pos-product {
+  display: flex !important;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.sd-premium-pos .sd-catalog-product-photo {
+  width: 100% !important;
+  height: 120px !important;
+  object-fit: contain;
+  overflow: hidden;
+}
+
+.sd-premium-pos .sd-catalog-product-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sd-premium-pos .sd-pos-product .sd-pos-add {
+  width: 100%;
+  margin-top: auto;
+  min-height: 44px;
+}
+
+/* Large desktop */
+
+@media (min-width: 1600px) {
+  .main.sd-premium-pos .sd-pos-products {
+    grid-template-columns:
+      repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 700px) {
+  .main.sd-premium-pos .sd-pos-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .main.sd-premium-pos .sd-pos-products {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .sd-premium-pos .sd-catalog-product-photo {
+    height: 95px !important;
+  }
+
+  .sd-premium-pos .sd-pos-product h4 {
+    font-size: 13px !important;
+  }
+
+  .sd-premium-pos .sd-pos-product p {
+    font-size: 10px !important;
+  }
+
+  .sd-premium-pos .sd-pos-product small {
+    font-size: 11px !important;
+  }
+
+  .sd-premium-pos .sd-pos-add {
+    font-size: 11px !important;
+    padding: 8px !important;
+  }
+
+  .sd-premium-pos .sd-catalog-categories button {
+    padding: 10px 14px !important;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-premium-pos .sd-catalog-categories {
+    scroll-behavior: auto;
+  }
+}
+/* SD MOBILE CHECKOUT V1 */
+
+.sd-mobile-cart-bar,
+.sd-mobile-cart-close {
+  display: none !important;
+}
+
+@media (max-width: 700px) {
+
+  .sd-premium-pos .sd-pos {
+    padding-bottom: 110px !important;
+  }
+
+  .sd-premium-pos .sd-mobile-cart-bar {
+    display: flex !important;
+    position: fixed;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    right: 12px;
+    z-index: 900;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    min-height: 68px;
+    background: linear-gradient(
+      135deg, #4338ca, #7c3aed
+    );
+    color: #ffffff;
+    border: 1px solid #818cf8;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px #00000060;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .sd-mobile-cart-info {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sd-mobile-cart-info small {
+    color: #ddd6fe;
+    font-size: 11px;
+  }
+
+  .sd-mobile-cart-info strong {
+    color: #ffffff;
+    font-size: 21px;
+    overflow-wrap: anywhere;
+  }
+
+  .sd-premium-pos .sd-mobile-cart-panel {
+    display: none !important;
+  }
+
+  .sd-premium-pos .sd-mobile-cart-panel.sd-mobile-cart-open {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    z-index: 1050;
+    padding: 18px !important;
+    padding-bottom: calc(
+      30px + env(safe-area-inset-bottom, 0px)
+    ) !important;
+    border-radius: 0 !important;
+    animation: sdCartSlideUp .25s ease-out;
+  }
+
+  .sd-premium-pos .sd-mobile-cart-close {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px;
+    margin-bottom: 18px;
+    background: #25205b;
+    color: #c4b5fd;
+    border: 1px solid #4338ca;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+}
+
+@keyframes sdCartSlideUp {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-mobile-cart-panel {
+    animation: none !important;
+  }
+}
+/* SD MOBILE RESPONSIVE FIX V2 */
+
+@media (max-width: 700px) {
+
+  .main.sd-premium-pos {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+    padding: 10px !important;
+  }
+
+  .sd-premium-pos .sd-pos,
+  .sd-premium-pos .sd-pos-layout,
+  .sd-premium-pos .sd-pos-panel,
+  .sd-premium-pos .sd-pos-products {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
+
+  .sd-premium-pos .sd-pos-search {
+    display: flex !important;
+    gap: 8px;
+    min-width: 0 !important;
+    padding: 8px !important;
+  }
+
+  .sd-premium-pos .sd-pos-search input {
+    flex: 1;
+    width: 0 !important;
+    min-width: 0 !important;
+  }
+
+  .sd-premium-pos .sd-pos-scan-button {
+    flex-shrink: 0;
+  }
+
+  .sd-premium-pos .sd-pos-product {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .sd-premium-pos .sd-pos-product h4,
+  .sd-premium-pos .sd-pos-product p,
+  .sd-premium-pos .sd-pos-product small {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 320px) {
+
+  .main.sd-premium-pos .sd-pos-products {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .sd-premium-pos .sd-pos-scan-button span {
+    display: none;
+  }
+}
+/* SD MOBILE CHECKOUT FIX V3 */
+
+@media (max-width: 700px) {
+
+  .main.sd-premium-pos .sd-pos-layout >
+  .sd-mobile-cart-panel.sd-mobile-cart-open {
+    position: fixed !important;
+    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+
+    margin: 0 !important;
+    padding: 16px !important;
+    padding-bottom: calc(
+      24px + env(safe-area-inset-bottom, 0px)
+    ) !important;
+
+    background: #0b1120 !important;
+    border: none !important;
+    border-radius: 0 !important;
+
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+    z-index: 2000 !important;
+  }
+
+  .sd-premium-pos .sd-pos-cart-title {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sd-premium-pos .sd-pos-cart-title h3 {
+    flex: 1;
+    margin: 0;
+  }
+
+  .sd-premium-pos .sd-pos-payments {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sd-premium-pos .sd-pos-checkout {
+    width: 100% !important;
+    min-height: 52px;
+  }
+
+  body:has(.sd-mobile-cart-open) {
+    overflow: hidden;
+  }
+}

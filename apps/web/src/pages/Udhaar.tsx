@@ -58,6 +58,19 @@ export default function Udhaar() {
     void loadSummary();
   }, []);
 
+  // SD PREMIUM UDHAAR V1
+  const totalCredit = (data?.customers ?? []).reduce(
+    (sum, customer) => sum + customer.totalCredit, 0
+  );
+
+  const totalCollected = (data?.customers ?? []).reduce(
+    (sum, customer) => sum + customer.totalPaid, 0
+  );
+
+  const recoveryRate = totalCredit > 0
+    ? Math.min(100, Math.max(0, totalCollected / totalCredit * 100))
+    : 0;
+
   const customers = (data?.customers ?? []).filter(customer => {
     const matchesSearch =
       customer.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -118,13 +131,13 @@ export default function Udhaar() {
       <div className="udhaar-stats">
         <article>
           <span>Total Outstanding</span>
-          <strong>{data ? money(data.totalOutstanding) : "—"}</strong>
+          <strong>{data ? money(data.totalOutstanding) : "-"}</strong>
           <small>Pending customer payments</small>
         </article>
 
         <article>
           <span>Credit Customers</span>
-          <strong>{data?.totalCreditCustomers ?? "—"}</strong>
+          <strong>{data?.totalCreditCustomers ?? "-"}</strong>
           <small>Customers with pending balances</small>
         </article>
 
@@ -133,13 +146,53 @@ export default function Udhaar() {
           <strong>
             {data ? money(data.customers.reduce(
               (sum, c) => sum + c.totalPaid, 0
-            )) : "—"}
+            )) : "-"}
           </strong>
           <small>Repayments from all credit accounts</small>
         </article>
+
+        <article>
+          <span>Total Credit</span>
+          <strong>{data ? money(totalCredit) : "-"}</strong>
+          <small>Total credit issued to customers</small>
+        </article>
       </div>
 
-      <div className="udhaar-panel">
+      <div className="udhaar-recovery">
+  <div className="udhaar-recovery-heading">
+    <h3>Credit Recovery Overview</h3>
+    <strong>
+      {data && totalCredit > 0
+        ? `${recoveryRate.toFixed(1)}%`
+        : "-"}
+    </strong>
+  </div>
+
+  <div
+    className="udhaar-recovery-track"
+    role="progressbar"
+    aria-label="Credit recovery"
+    aria-valuemin={0}
+    aria-valuemax={100}
+    aria-valuenow={recoveryRate}
+  >
+    <div
+      className="udhaar-recovery-fill"
+      style={{ width: `${recoveryRate}%` }}
+    />
+  </div>
+
+  <div className="udhaar-recovery-footer">
+    <span>
+      Collected: {data ? money(totalCollected) : "-"}
+    </span>
+    <span>
+      Outstanding: {data ? money(data.totalOutstanding) : "-"}
+    </span>
+  </div>
+</div>
+
+<div className="udhaar-panel">
         <div className="udhaar-toolbar">
           <h3>Customer Credit Accounts</h3>
           <input
@@ -178,8 +231,19 @@ export default function Udhaar() {
             <tbody>
               {customers.map(customer => (
                 <tr key={customer.id}>
-                  <td><b>{customer.name}</b></td>
-                  <td>{customer.phone || "—"}</td>
+                  <td>
+  <div className="udhaar-customer-name">
+    <span className="udhaar-avatar" aria-hidden="true">
+      {customer.name.trim().split(/\s+/)
+        .slice(0, 2)
+        .map(part => part.charAt(0))
+        .join("")
+        .toUpperCase()}
+    </span>
+    <b>{customer.name}</b>
+  </div>
+</td>
+                  <td>{customer.phone || "-"}</td>
                   <td>{money(customer.totalCredit)}</td>
                   <td className="udhaar-paid">
                     {money(customer.totalPaid)}

@@ -90,7 +90,7 @@ export default function Header({
   return (
     <header className="topbar">
       <button
-        className="icon-btn mobile-menu-btn"
+        className="icon-btn mobile-menu-btn sd-global-menu-toggle"
         aria-label="Toggle navigation"
         onClick={onMenuToggle}
       >
@@ -104,14 +104,14 @@ export default function Header({
 
       <div className="top-actions profile-menu-wrapper">
         <button
-          className="icon-btn"
+          className="icon-btn sd-premium-search"
           aria-label="Search"
           aria-expanded={panel === "search"}
           onClick={() =>
             setPanel(panel === "search" ? null : "search")
           }
         >
-          <Search size={19} />
+          <Search size={19} /><span>Search modules</span>
         </button>
 
         <button
@@ -227,8 +227,8 @@ export default function Header({
     }
   >
     <option value="en">English</option>
-    <option value="te">తెలుగు</option>
-    <option value="hi">हिन्दी</option>
+    <option value="te">à°¤à±†à°²à±à°—à±</option>
+    <option value="hi">à¤¹à¤¿à¤¨à¥à¤¦à¥€</option>
   </select>
 </div>
 <div className="profile-dropdown-divider" />
@@ -307,6 +307,7 @@ export default function Header({
     </header>
   );
 }
+
 
 
 

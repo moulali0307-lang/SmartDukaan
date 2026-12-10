@@ -35,7 +35,7 @@ export async function searchProducts(
       name: true,
       sku: true,
       barcode: true,
-      sellingPrice: true,
+      sellingPrice: true, imageUrl: true, categoryId: true, category: { select: { id: true, name: true } },
       stock: true,
       unit: true,
     },

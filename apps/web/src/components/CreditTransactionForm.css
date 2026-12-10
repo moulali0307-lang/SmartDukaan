@@ -114,3 +114,59 @@
   border-radius: 8px;
   margin-bottom: 16px;
 }
+/* SD PREMIUM CUSTOMERS V1 */
+
+.credit-form {
+  background: var(--card-bg, #ffffff);
+  color: var(--text-primary, #172033);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 22px;
+  box-sizing: border-box;
+}
+
+.credit-form-heading h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+
+.credit-form input,
+.credit-form select,
+.credit-form textarea {
+  background: var(--card-bg, #ffffff);
+  color: var(--text-primary, #172033);
+  border-color: var(--border-color, #e2e8f0);
+  border-radius: 10px;
+}
+
+.credit-form input:focus,
+.credit-form select:focus,
+.credit-form textarea:focus {
+  outline: 2px solid #8b5cf655;
+  border-color: #8b5cf6;
+}
+
+.credit-form-actions button {
+  min-height: 44px;
+  border-radius: 10px;
+}
+
+.credit-form-actions button[type="submit"] {
+  background: #7c3aed;
+  color: white;
+}
+
+.credit-form-actions button[type="submit"]:hover:not(:disabled) {
+  background: #6d28d9;
+}
+
+@media (max-width: 500px) {
+  .credit-overlay {
+    padding: 10px;
+  }
+
+  .credit-form {
+    padding: 18px;
+  }
+}
+

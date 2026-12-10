@@ -1,3 +1,9 @@
+import multer from "multer";
+import sharp from "sharp";
+import { randomUUID } from "node:crypto";
+import { mkdir, writeFile, unlink } from "node:fs/promises";
+import path from "node:path";
+
 import { prisma } from "../lib/prisma.js";
 import { updateProductStatus } from "../services/product-status.service.js";
 
@@ -463,7 +469,7 @@ router.get(
               },
             },
             purchasePrice: true,
-            sellingPrice: true,
+            sellingPrice: true, imageUrl: true,
             stock: true,
             minStock: true,
             unit: true,
@@ -563,7 +569,7 @@ router.get(
           barcode: true,
           description: true,
           purchasePrice: true,
-          sellingPrice: true,
+          sellingPrice: true, imageUrl: true,
           stock: true,
           minStock: true,
           unit: true,
@@ -627,6 +633,328 @@ router.get(
         success: false,
         message: "Unable to export products.",
       });
+    }
+  }
+);
+
+
+const productImageSchema = z.object({
+  imageUrl: z.string().trim().max(2048).url()
+    .refine(
+      (value) => value.startsWith("https://"),
+      "Only HTTPS image URLs are allowed."
+    )
+    .nullable(),
+}).strict();
+
+router.patch(
+  "/:id/image",
+  authorize("OWNER"),
+  async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.auth) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required.",
+        });
+      }
+
+      const parsed = productImageSchema.safeParse(req.body);
+
+      if (!parsed.success) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid product image URL.",
+        });
+      }
+
+      const productId = req.params.id;
+
+      if (typeof productId !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid product ID.",
+        });
+      }
+
+      const result = await prisma.product.updateMany({
+        where: {
+          id: productId,
+          storeId: req.auth.storeId,
+        },
+        data: {
+          imageUrl: parsed.data.imageUrl,
+        },
+      });
+
+      if (result.count !== 1) {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found.",
+        });
+      }
+
+      return res.json({
+        success: true,
+        message: "Product image updated successfully.",
+        data: {
+          id: productId,
+          imageUrl: parsed.data.imageUrl,
+        },
+      });
+    } catch {
+      return res.status(500).json({
+        success: false,
+        message: "Unable to update product image.",
+      });
+    }
+  }
+);
+
+
+const productImageDirectory = path.resolve(
+  process.cwd(),
+  "uploads",
+  "products"
+);
+
+const productPhotoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+    files: 1,
+    fields: 0,
+    parts: 1,
+  },
+  fileFilter: (_req, file, callback) => {
+    const allowed = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    callback(null, allowed.includes(file.mimetype));
+  },
+});
+
+router.post(
+  "/:id/image/upload",
+  authorize("OWNER"),
+  (req, res, next) => {
+    productPhotoUpload.single("image")(req, res, (error) => {
+      if (error) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid image or file exceeds 5 MB.",
+        });
+      }
+
+      next();
+    });
+  },
+  async (req: AuthenticatedRequest, res: Response) => {
+    let savedPath: string | undefined;
+
+    try {
+      if (!req.auth) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required.",
+        });
+      }
+
+      const productId = req.params.id;
+
+      if (typeof productId !== "string" || !req.file) {
+        return res.status(400).json({
+          success: false,
+          message: "Select a valid JPG, PNG or WebP image.",
+        });
+      }
+
+      const storeId = req.auth.storeId;
+
+      const product = await prisma.product.findFirst({
+        where: {
+          id: productId,
+          storeId,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (!product) {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found.",
+        });
+      }
+
+      let compressed: Buffer;
+
+      try {
+        const processor = sharp(req.file.buffer, {
+          limitInputPixels: 25000000,
+          failOn: "error",
+        });
+
+        const metadata = await processor.metadata();
+
+        if (
+          !metadata.format ||
+          !["jpeg", "png", "webp"].includes(metadata.format)
+        ) {
+          throw new Error("Unsupported image format");
+        }
+
+        compressed = await processor
+          .rotate()
+          .resize(600, 600, {
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .webp({ quality: 80 })
+          .toBuffer();
+
+      } catch {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid or unsupported image.",
+        });
+      }
+
+      const filename = `${randomUUID()}.webp`;
+
+      await mkdir(productImageDirectory, {
+        recursive: true,
+      });
+
+      savedPath = path.join(
+        productImageDirectory,
+        filename
+      );
+
+      await writeFile(savedPath, compressed, {
+        flag: "wx",
+      });
+
+      const imageUrl =
+        `/uploads/products/${filename}`;
+
+      const result = await prisma.product.updateMany({
+        where: {
+          id: productId,
+          storeId,
+        },
+        data: {
+          imageUrl,
+        },
+      });
+
+      if (result.count !== 1) {
+        await unlink(savedPath).catch(() => undefined);
+
+        return res.status(404).json({
+          success: false,
+          message: "Product not found.",
+        });
+      }
+
+      savedPath = undefined;
+
+      return res.json({
+        success: true,
+        message: "Product photo uploaded successfully.",
+        data: {
+          id: productId,
+          imageUrl,
+        },
+      });
+
+    } catch (error) {
+      if (savedPath) {
+        await unlink(savedPath).catch(() => undefined);
+      }
+
+      console.error("Product photo upload error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to upload product photo.",
+      });
+    }
+  }
+);
+
+
+router.get(
+  "/images/:filename",
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.auth) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required.",
+        });
+      }
+
+      const filename = req.params.filename;
+
+      if (
+        typeof filename !== "string" ||
+        !/^[a-f0-9-]{36}\.webp$/i.test(filename)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid image filename.",
+        });
+      }
+
+      const imageUrl = `/uploads/products/${filename}`;
+
+      const product = await prisma.product.findFirst({
+        where: {
+          storeId: req.auth.storeId,
+          imageUrl,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      if (!product) {
+        return res.status(404).json({
+          success: false,
+          message: "Image not found.",
+        });
+      }
+
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("Content-Type", "image/webp");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+
+      return res.sendFile(
+        path.join(productImageDirectory, filename),
+        (error) => {
+          if (error && !res.headersSent) {
+            res.status(404).json({
+              success: false,
+              message: "Image file unavailable.",
+            });
+          }
+        }
+      );
+
+    } catch (error) {
+      console.error("Product image access error:", error);
+
+      if (!res.headersSent) {
+        return res.status(500).json({
+          success: false,
+          message: "Unable to load image.",
+        });
+      }
     }
   }
 );

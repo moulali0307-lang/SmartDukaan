@@ -147,3 +147,81 @@
   padding: 12px;
   margin-bottom: 16px;
 }
+/* SD PREMIUM SUPPLIERS V1 */
+
+.sp-overlay {
+  backdrop-filter: blur(5px);
+}
+
+.sp-modal {
+  border-radius: 20px;
+  box-shadow: 0 24px 70px #0003;
+}
+
+[data-theme="dark"] .sp-modal,
+.dark .sp-modal {
+  --pur-bg: #1e293b;
+  --pur-text: #f1f5f9;
+  --pur-border: #334155;
+  --pur-muted: #94a3b8;
+}
+
+.sp-header small {
+  color: #8b5cf6;
+}
+
+.sp-header h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+
+.sp-summary {
+  border: 1px solid #8b5cf622;
+  border-radius: 14px;
+}
+
+.sp-summary .sp-outstanding {
+  color: #dc2626;
+  font-size: 17px;
+}
+
+.sp-modal input,
+.sp-modal textarea {
+  border-radius: 10px;
+}
+
+.sp-modal input:focus,
+.sp-modal textarea:focus {
+  outline: 3px solid #8b5cf622;
+  border-color: #8b5cf6;
+}
+
+.sp-modal .sp-full {
+  color: #8b5cf6;
+}
+
+.sp-methods button.active {
+  background: #7c3aed;
+  border-color: #7c3aed;
+  color: white;
+}
+
+.sp-balance strong {
+  color: #059669;
+}
+
+.sp-actions button {
+  border-radius: 10px;
+  min-height: 42px;
+}
+
+.sp-actions button[type="submit"] {
+  background: #7c3aed;
+  color: white;
+}
+
+.sp-actions button[type="submit"]:hover:not(:disabled) {
+  background: #6d28d9;
+}
+

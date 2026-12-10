@@ -125,3 +125,54 @@
     padding: 18px;
   }
 }
+/* SD PREMIUM SUPPLIERS V1 */
+
+.sup-form-overlay {
+  backdrop-filter: blur(5px);
+}
+
+.sup-form-modal {
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 24px 70px #0003;
+}
+
+.sup-form-header h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+
+.sup-form-grid input,
+.sup-form-grid textarea {
+  border-radius: 10px;
+  min-height: 44px;
+}
+
+.sup-form-grid input:focus,
+.sup-form-grid textarea:focus {
+  outline: 3px solid #8b5cf622;
+  border-color: #8b5cf6;
+}
+
+.sup-form-actions button {
+  border-radius: 10px;
+  min-height: 42px;
+}
+
+.sup-form-actions button[type="submit"] {
+  background: #7c3aed;
+  border-color: #7c3aed;
+  color: white;
+}
+
+.sup-form-actions button[type="submit"]:hover:not(:disabled) {
+  background: #6d28d9;
+}
+
+@media (max-width: 600px) {
+  .sup-form-modal {
+    padding: 18px;
+  }
+}
+

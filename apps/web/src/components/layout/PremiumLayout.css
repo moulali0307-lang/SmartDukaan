@@ -1,0 +1,246 @@
+﻿/* Smart Dukaan Premium Navigation */
+
+.app .sidebar {
+  background: linear-gradient(165deg, #10192e, #111b32) !important;
+  color: #ffffff !important;
+  border-right: 1px solid #27334a !important;
+  box-shadow: 5px 0 24px rgba(15,23,42,.08);
+  padding: 16px 12px;
+}
+
+.app .sidebar .brand {
+  background: #202b43;
+  border: 1px solid #303c54;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 20px;
+}
+
+.app .sidebar .brand-logo {
+  background: linear-gradient(135deg,#9333ea,#6d28d9) !important;
+  color: white !important;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px #7c3aed40;
+}
+
+.app .sidebar .brand h2 {
+  color: #ffffff !important;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.app .sidebar .brand span,
+.app .sidebar .nav-label {
+  color: #94a3b8 !important;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.app .sidebar nav {
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #475569 transparent;
+}
+
+.app .sidebar nav a,
+.app .sidebar-bottom > a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 39px;
+  padding: 10px 12px;
+  margin: 3px 0;
+  border-radius: 9px;
+  color: #cbd5e1 !important;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 550;
+  transition: background .18s, color .18s;
+}
+
+.app .sidebar nav a svg {
+  flex-shrink: 0;
+}
+
+.app .sidebar nav a:hover,
+.app .sidebar-bottom > a:hover {
+  background: #26334d !important;
+  color: #ffffff !important;
+}
+
+.app .sidebar nav a.active,
+.app .sidebar-bottom > a.active {
+  background: linear-gradient(110deg,#7c3aed,#9333ea) !important;
+  color: #ffffff !important;
+  box-shadow: 0 5px 15px #7c3aed35;
+}
+
+.app .sidebar .shop-profile {
+  background: #202b43;
+  border: 1px solid #303c54;
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.app .sidebar .shop-profile strong {
+  color: #ffffff !important;
+}
+
+.app .sidebar .shop-profile span {
+  color: #c4b5fd !important;
+}
+
+.app .sidebar .avatar {
+  background: #7c3aed !important;
+  color: white !important;
+}
+
+.app .topbar {
+  background: #131d33 !important;
+  border-bottom: 1px solid #27334a !important;
+  padding: 16px 24px;
+  box-shadow: 0 4px 16px #0f172a12;
+}
+
+.app .topbar h1 {
+  color: #ffffff !important;
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -.5px;
+}
+
+.app .topbar h1 + p {
+  color: #aab6cc !important;
+  font-size: 12px;
+}
+
+.app .topbar .top-actions {
+  gap: 10px;
+}
+
+.app .topbar > .icon-btn,
+.app .topbar .top-actions > .icon-btn {
+  background: #27334b !important;
+  color: #e2e8f0 !important;
+  border: 1px solid #364259 !important;
+  border-radius: 12px;
+}
+
+.app .topbar .top-actions > .icon-btn:hover {
+  background: #7c3aed !important;
+  color: white !important;
+}
+
+.app .topbar .profile-btn {
+  background: linear-gradient(135deg,#9333ea,#6d28d9) !important;
+  color: white !important;
+  border: 0;
+  box-shadow: 0 3px 12px #7c3aed40;
+}
+
+.app .topbar .sd-premium-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 190px;
+  padding: 0 14px;
+}
+
+.app .sd-premium-search span {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.app .topbar .sd-header-panel {
+  border-radius: 14px;
+  box-shadow: 0 15px 45px #0f172a26;
+}
+
+@media(max-width: 1000px) {
+  .app .topbar .sd-premium-search {
+    min-width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .app .sd-premium-search span {
+    display: none;
+  }
+}
+
+@media(max-width: 600px) {
+  .app .topbar {
+    padding: 12px;
+  }
+
+  .app .topbar h1 {
+    font-size: 18px;
+  }
+
+  .app .topbar h1 + p {
+    display: none;
+  }
+
+  .app .topbar .top-actions {
+    gap: 6px;
+  }
+}
+
+/* SD GLOBAL SLIDER V1 */
+
+.app .topbar .sd-global-menu-toggle {
+  display: grid !important;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.app .sidebar {
+  transition: width .25s ease, transform .25s ease;
+}
+
+@media (min-width: 901px) {
+  .app.sd-sidebar-collapsed .sidebar {
+    width: 76px !important;
+    padding: 14px 8px !important;
+  }
+
+  .app.sd-sidebar-collapsed .brand {
+    justify-content: center;
+    padding: 8px;
+  }
+
+  .app.sd-sidebar-collapsed .brand > div:nth-child(2),
+  .app.sd-sidebar-collapsed .nav-label,
+  .app.sd-sidebar-collapsed .shop-profile > div:nth-child(2) {
+    display: none;
+  }
+
+  .app.sd-sidebar-collapsed .sidebar a span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .app.sd-sidebar-collapsed .sidebar nav a,
+  .app.sd-sidebar-collapsed .sidebar-bottom > a {
+    justify-content: center;
+    padding: 12px 8px;
+  }
+
+  .app.sd-sidebar-collapsed .shop-profile {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app .sidebar {
+    transition: none !important;
+  }
+}
+

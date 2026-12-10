@@ -140,3 +140,113 @@
   .pf-line { grid-template-columns: 1fr 1fr; }
   .pf-line label:first-child { grid-column: 1 / -1; }
 }
+/* SD PREMIUM PURCHASES V1 */
+
+.pf-overlay {
+  backdrop-filter: blur(5px);
+}
+
+.pf-modal {
+  border-radius: 20px;
+  box-shadow: 0 24px 70px #0003;
+}
+
+.pf-header small {
+  color: #8b5cf6;
+  letter-spacing: 1px;
+  font-size: 11px;
+}
+
+.pf-header h2 {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -.6px;
+}
+
+.pf-modal input,
+.pf-modal select,
+.pf-modal textarea {
+  min-height: 44px;
+  border-radius: 10px;
+}
+
+.pf-modal input:focus,
+.pf-modal select:focus,
+.pf-modal textarea:focus {
+  outline: 3px solid #8b5cf622;
+  border-color: #8b5cf6;
+}
+
+.pf-modal .pf-line {
+  border-radius: 14px;
+  background: rgba(148,163,184,.06);
+  padding: 16px;
+}
+
+.pf-modal .pf-add {
+  background: #ede9fe;
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.pf-modal .pf-add:hover:not(:disabled) {
+  background: #ddd6fe;
+}
+
+.pf-modal .pf-remove {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.pf-modal .pf-summary {
+  background: rgba(139,92,246,.07);
+  border: 1px solid #8b5cf633;
+  border-radius: 14px;
+}
+
+.pf-modal .pf-summary h3 {
+  color: #8b5cf6;
+  font-size: 21px;
+}
+
+.pf-actions {
+  flex-wrap: wrap;
+}
+
+.pf-actions button {
+  min-height: 44px;
+  border-radius: 10px;
+  font-weight: 650;
+}
+
+.pf-actions button[type="submit"] {
+  background: #7c3aed;
+  color: white;
+}
+
+.pf-actions button[type="submit"]:hover:not(:disabled) {
+  background: #6d28d9;
+}
+
+.pf-modal button:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .pf-overlay {
+    padding: 10px;
+  }
+
+  .pf-modal {
+    padding: 16px;
+  }
+
+  .pf-modal .pf-line {
+    padding: 12px;
+  }
+}
+

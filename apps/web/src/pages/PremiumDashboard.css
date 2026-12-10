@@ -1,0 +1,102 @@
+﻿/* SMART DUKAAN PREMIUM DASHBOARD */
+
+.sd-dashboard {
+  padding: 24px 0;
+  gap: 24px;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.sd-dashboard .sd-stat-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 140px;
+  padding: 22px !important;
+  border: none !important;
+  border-radius: 16px !important;
+  background: linear-gradient(135deg,#6d28d9,#9333ea) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 24px rgba(109,40,217,.16);
+  transition: transform .2s, box-shadow .2s;
+}
+
+.sd-dashboard .sd-stat-card:nth-child(4n+2) {
+  background: linear-gradient(135deg,#1d4ed8,#38bdf8) !important;
+}
+
+.sd-dashboard .sd-stat-card:nth-child(4n+3) {
+  background: linear-gradient(135deg,#047857,#10b981) !important;
+}
+
+.sd-dashboard .sd-stat-card:nth-child(4n+4) {
+  background: linear-gradient(135deg,#c2410c,#f59e0b) !important;
+}
+
+.sd-dashboard .sd-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(15,23,42,.18);
+}
+
+.sd-dashboard .sd-stat-card::after {
+  content: "";
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  right: -40px;
+  bottom: -60px;
+  background: rgba(255,255,255,.10);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.sd-dashboard .sd-stat-card h2,
+.sd-dashboard .sd-stat-card h3,
+.sd-dashboard .sd-stat-card strong,
+.sd-dashboard .sd-stat-card p,
+.sd-dashboard .sd-stat-card span,
+.sd-dashboard .sd-stat-card small {
+  color: #fff !important;
+}
+
+.sd-dashboard .sd-stat-icon {
+  background: rgba(255,255,255,.18) !important;
+  color: white !important;
+  border-radius: 12px !important;
+}
+
+.sd-dashboard .sd-dashboard-panel {
+  border-radius: 16px !important;
+  padding: 22px !important;
+  box-shadow: 0 4px 20px rgba(15,23,42,.06);
+}
+
+.sd-dashboard .sd-chart-bar {
+  background: linear-gradient(180deg,#a78bfa,#6d28d9) !important;
+  border-radius: 7px 7px 0 0;
+  transition: height .3s, opacity .2s;
+}
+
+.sd-dashboard .sd-chart-bar:hover {
+  opacity: .8;
+}
+
+.sd-dashboard table th {
+  font-size: 11px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.sd-dashboard table td {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+@media(max-width: 600px) {
+  .sd-dashboard .sd-stat-card {
+    min-height: 110px;
+    padding: 15px !important;
+  }
+
+  .sd-dashboard .sd-dashboard-panel {
+    padding: 15px !important;
+  }
+}

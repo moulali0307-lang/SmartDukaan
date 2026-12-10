@@ -13,6 +13,7 @@ import {
 
 import { apiRequest } from "../services/api";
 import "./Inventory.css";
+import "./PremiumInventory.css";
 
 interface InventoryOverview {
   totalProducts: number;

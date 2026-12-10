@@ -59,3 +59,42 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* SD PREMIUM CUSTOMERS V1 */
+
+.sd-ch-panel {
+  min-width: 0;
+  border-radius: 18px;
+  box-shadow: 0 5px 20px #0f172a08;
+}
+
+.sd-ch-header h2 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+
+.sd-ch-header button {
+  border: 1px solid #ddd6fe;
+  background: #ede9fe;
+  color: #6d28d9;
+  font-weight: 650;
+}
+
+.sd-ch-stats article {
+  background: var(--card-bg, #ffffff);
+  border-radius: 14px;
+  border-top: 3px solid #8b5cf6;
+}
+
+.sd-ch-stats strong {
+  font-size: 27px;
+  font-weight: 800;
+  color: #8b5cf6;
+  overflow-wrap: anywhere;
+}
+
+.sd-ch-panel .sd-customer-table {
+  min-width: 550px;
+}
+

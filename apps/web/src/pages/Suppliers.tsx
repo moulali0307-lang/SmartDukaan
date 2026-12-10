@@ -1,3 +1,4 @@
+import { Truck as SdSupplierTruck, UserCheck as SdSupplierActive, UserX as SdSupplierInactive } from "lucide-react";
 import { Link as SupplierLedgerLink } from "react-router-dom";
 import { BookOpen as SupplierLedgerIcon } from "lucide-react";
 import SupplierForm from "../components/SupplierForm";
@@ -148,21 +149,21 @@ export default function Suppliers() {
 
       <div className="sup-stats">
         <article className="sup-stat">
-          <span className="sup-icon blue">01</span>
+          <span className="sup-icon blue"><SdSupplierTruck size={22} /></span>
           <p>Loaded Suppliers</p>
           <strong>{suppliers.length}</strong>
           <small>Supplier records</small>
         </article>
 
         <article className="sup-stat">
-          <span className="sup-icon green">02</span>
+          <span className="sup-icon green"><SdSupplierActive size={22} /></span>
           <p>Active Suppliers</p>
           <strong>{activeCount}</strong>
           <small>Available for purchases</small>
         </article>
 
         <article className="sup-stat">
-          <span className="sup-icon orange">03</span>
+          <span className="sup-icon orange"><SdSupplierInactive size={22} /></span>
           <p>Inactive Suppliers</p>
           <strong>{inactiveCount}</strong>
           <small>Inactive records</small>
@@ -219,7 +220,7 @@ export default function Suppliers() {
                   <td>
                     <div className="sup-name">
                       <span className="sup-avatar">
-                        {s.name.slice(0, 2).toUpperCase()}
+                        {s.name.trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join("").toUpperCase()}
                       </span>
                       <div>
                         <strong>{s.name}</strong>

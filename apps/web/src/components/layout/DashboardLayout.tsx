@@ -1,3 +1,4 @@
+import "./PremiumLayout.css";
 import BusinessPanel from "./BusinessPanel";
 import { useLanguage, type TranslationKey } from "../../i18n/language";
 import { useEffect, useState } from "react";
@@ -162,7 +163,7 @@ export default function DashboardLayout({
     };
   }, [onLogout]);
 
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false); const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -194,7 +195,7 @@ export default function DashboardLayout({
   const userInitials = getInitials(userName);
 
   return (
-    <div className={`app ${sidebarOpen ? "sidebar-open" : ""}`}>
+    <div className={`app ${sidebarOpen ? "sidebar-open" : ""} ${sidebarCollapsed ? "sd-sidebar-collapsed" : ""}`}>
       {sidebarOpen && (
         <button className="mobile-overlay" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />
       )}
@@ -206,10 +207,10 @@ export default function DashboardLayout({
         userInitials={userInitials}
       />
 
-      <main className="main">
+      <main className={`main ${location.pathname === "/billing" ? "sd-premium-pos" : ""}`}>
         <Header
           userRole={userRole}
-          storeId={profile?.store.id} onMenuToggle={() => setSidebarOpen(value => !value)}
+          storeId={profile?.store.id} onMenuToggle={() => window.innerWidth <= 900 ? setSidebarOpen(value => !value) : setSidebarCollapsed(value => !value)}
           title={pageKey ? t(pageKey) : page.title}
           description={page.description}
           onLogout={onLogout}
@@ -221,12 +222,14 @@ export default function DashboardLayout({
         <Outlet context={{ userRole, storeId: profile?.store.id }} />
 
         <footer>
-          {"Â© 2026 Smart Dukaan. Built for smarter businesses."}
+          {"Ã‚Â© 2026 Smart Dukaan. Built for smarter businesses."}
         </footer>
       </main>
     </div>
   );
 }
+
+
 
 
 

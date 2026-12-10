@@ -1,0 +1,45 @@
+﻿.sd-product-image {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sd-product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 12px;
+  box-sizing: border-box;
+  transition: transform 0.2s ease;
+}
+
+.sd-product-image:hover img {
+  transform: scale(1.05);
+}
+
+.sd-product-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  color: #8b5cf6;
+  background: linear-gradient(
+    145deg,
+    #f5f3ff,
+    #ede9fe
+  );
+}
+
+.sd-product-image-placeholder span {
+  font-size: 18px;
+  font-weight: 700;
+}
+

@@ -1,0 +1,405 @@
+/* SMART DUKAAN LUXURY DASHBOARD */
+
+.sd-dashboard {
+  --lux-bg: #0b1120;
+  --lux-panel: #172033;
+  --lux-border: #29354d;
+  --lux-text: #f8fafc;
+  --lux-muted: #94a3b8;
+
+  background: var(--lux-bg) !important;
+  color: var(--lux-text) !important;
+  border-radius: 22px;
+  padding: 24px !important;
+  gap: 24px !important;
+  min-width: 0;
+}
+
+.sd-dashboard h2,
+.sd-dashboard h3,
+.sd-dashboard strong {
+  color: var(--lux-text) !important;
+}
+
+.sd-dashboard p,
+.sd-dashboard .sd-stat-note,
+.sd-dashboard .sd-stat-title {
+  color: var(--lux-muted) !important;
+}
+
+.sd-dashboard .sd-dashboard-eyebrow {
+  color: #a5b4fc !important;
+  letter-spacing: 1.8px;
+}
+
+.sd-dashboard .sd-date-button {
+  background: #1e293b !important;
+  color: #c4b5fd !important;
+  border: 1px solid #334155 !important;
+  border-radius: 12px;
+}
+
+.sd-dashboard .sd-stat-card,
+.sd-dashboard .sd-dashboard-panel {
+  background: var(--lux-panel) !important;
+  border: 1px solid var(--lux-border) !important;
+  color: var(--lux-text) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 8px 24px #00000020 !important;
+}
+
+.sd-dashboard .sd-stat-card {
+  padding: 20px !important;
+  min-height: 160px;
+  transition: transform .2s, border-color .2s;
+}
+
+.sd-dashboard .sd-stat-card:hover {
+  transform: translateY(-3px);
+  border-color: #818cf8 !important;
+}
+
+.sd-dashboard .sd-stat-card h3 {
+  font-size: clamp(24px, 2vw, 32px) !important;
+  font-weight: 750 !important;
+  overflow-wrap: anywhere;
+}
+
+.sd-dashboard .sd-stat-icon {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 13px !important;
+}
+
+.sd-dashboard .sd-stat-icon.blue {
+  background: #1e3a5f !important;
+  color: #60a5fa !important;
+}
+
+.sd-dashboard .sd-stat-icon.purple {
+  background: #3b235c !important;
+  color: #c084fc !important;
+}
+
+.sd-dashboard .sd-stat-icon.green {
+  background: #123e37 !important;
+  color: #34d399 !important;
+}
+
+.sd-dashboard .sd-stat-icon.orange {
+  background: #492c20 !important;
+  color: #fb923c !important;
+}
+
+.sd-dashboard .sd-slider-controls button {
+  background: #25205b !important;
+  border-color: #4338ca !important;
+  color: #c4b5fd !important;
+}
+
+.sd-dashboard .sd-slider-track {
+  scrollbar-color: #6366f1 #172033;
+}
+
+.sd-dashboard .sd-chart-bar {
+  background: linear-gradient(
+    180deg, #818cf8, #4338ca
+  ) !important;
+  border-radius: 6px 6px 0 0;
+}
+
+.sd-dashboard .sd-chart-bar.highlight {
+  background: linear-gradient(
+    180deg, #c4b5fd, #7c3aed
+  ) !important;
+}
+
+.sd-dashboard .sd-chart-grid-lines span {
+  border-color: #334155 !important;
+  background: #334155 !important;
+}
+
+.sd-dashboard .sd-chart-y-labels,
+.sd-dashboard .sd-chart-column > span {
+  color: #94a3b8 !important;
+}
+
+.sd-dashboard .sd-stock-item {
+  background: #111827 !important;
+  border-color: #29354d !important;
+  border-radius: 12px;
+}
+
+.sd-dashboard .sd-stock-product-icon {
+  background: #25205b !important;
+  color: #a5b4fc !important;
+}
+
+.sd-dashboard .sd-stock-info span {
+  color: #94a3b8 !important;
+}
+
+.sd-dashboard .sd-panel-link {
+  color: #a5b4fc !important;
+}
+
+.sd-dashboard .sd-transactions-table {
+  color: #e2e8f0 !important;
+  background: transparent !important;
+}
+
+.sd-dashboard .sd-transactions-table th {
+  background: #111827 !important;
+  color: #94a3b8 !important;
+}
+
+.sd-dashboard .sd-transactions-table td {
+  background: transparent !important;
+  color: #e2e8f0 !important;
+  border-color: #29354d !important;
+}
+
+.sd-dashboard .sd-transactions-table tr:hover {
+  background: #202c43 !important;
+}
+
+/* Main revenue card */
+
+.sd-luxury-revenue {
+  position: relative;
+  overflow: hidden;
+  padding: 28px;
+  border-radius: 22px;
+  color: #ffffff;
+  background: linear-gradient(
+    125deg, #171638, #312e81, #4338ca
+  );
+  border: 1px solid #6366f1;
+  box-shadow: 0 14px 35px #00000030;
+}
+
+.sd-luxury-revenue-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #c4b5fd;
+}
+
+.sd-luxury-revenue-value {
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 800;
+  margin: 14px 0 22px;
+  overflow-wrap: anywhere;
+}
+
+.sd-luxury-revenue-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #ffffff25;
+}
+
+.sd-luxury-revenue-bottom small {
+  color: #c4b5fd;
+  display: block;
+  margin-bottom: 7px;
+}
+
+.sd-luxury-revenue-bottom strong {
+  font-size: 24px;
+  display: block;
+}
+
+.sd-luxury-chart {
+  width: 45%;
+  max-width: 280px;
+}
+
+@media (max-width: 600px) {
+  .sd-dashboard {
+    padding: 12px !important;
+    border-radius: 16px;
+  }
+
+  .sd-luxury-revenue {
+    padding: 20px;
+  }
+
+  .sd-luxury-revenue-bottom {
+    gap: 12px;
+  }
+
+  .sd-luxury-revenue-bottom strong {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-dashboard .sd-stat-card {
+    transition: none;
+  }
+}
+/* SD RESPONSIVE BUSINESS STATISTICS */
+
+.sd-dashboard .sd-smart-slider {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.sd-dashboard .sd-slider-controls {
+  display: none;
+}
+
+.sd-dashboard .sd-slider-track {
+  display: grid !important;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  overflow: visible !important;
+  scroll-snap-type: none;
+  padding: 0;
+}
+
+.sd-dashboard .sd-slider-track > .sd-stat-card {
+  grid-column: span 3;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 150px;
+  margin: 0;
+}
+
+.sd-dashboard .sd-slider-track > .sd-stat-card:nth-child(n+5) {
+  grid-column: span 4;
+}
+
+.sd-dashboard .sd-stat-card h3 {
+  font-size: clamp(20px, 1.8vw, 30px) !important;
+  font-weight: 750;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+
+.sd-dashboard .sd-stat-title {
+  font-size: 13px !important;
+}
+
+.sd-dashboard .sd-stat-note {
+  font-size: 11px !important;
+}
+
+/* Tablet */
+
+@media (min-width: 701px) and (max-width: 1200px) {
+  .sd-dashboard .sd-slider-track {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .sd-dashboard .sd-slider-track > .sd-stat-card:nth-child(n) {
+    grid-column: span 1;
+  }
+
+  .sd-dashboard .sd-slider-track > .sd-stat-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 700px) {
+  .sd-dashboard .sd-slider-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sd-dashboard .sd-slider-track > .sd-stat-card:nth-child(n) {
+    grid-column: span 1;
+    padding: 12px !important;
+    min-height: 135px;
+    border-radius: 14px !important;
+  }
+
+  .sd-dashboard .sd-slider-track > .sd-stat-card:last-child {
+    grid-column: 1 / -1;
+    min-height: 110px;
+    border-color: #92400e !important;
+    background: linear-gradient(
+      135deg, #172033, #30231f
+    ) !important;
+  }
+
+  .sd-dashboard .sd-stat-card h3 {
+    font-size: 21px !important;
+  }
+
+  .sd-dashboard .sd-stat-top {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sd-dashboard .sd-stat-icon {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .sd-dashboard .sd-stat-title {
+    font-size: 11px !important;
+  }
+}
+/* SMART DUKAAN CLICKABLE STATISTICS */
+
+.sd-dashboard .sd-stat-clickable {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-decoration: none !important;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.sd-dashboard .sd-stat-clickable::after {
+  content: "\2197";
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  color: #a5b4fc;
+  font-size: 18px;
+  opacity: 0.8;
+}
+
+.sd-dashboard .sd-stat-clickable .sd-stat-bottom {
+  padding-right: 22px;
+}
+
+@media (hover: hover) {
+  .sd-dashboard .sd-stat-clickable:hover {
+    transform: translateY(-4px);
+    border-color: #818cf8 !important;
+    box-shadow: 0 8px 24px #6366f130 !important;
+  }
+}
+
+.sd-dashboard .sd-stat-clickable:active {
+  transform: scale(0.98);
+}
+
+.sd-dashboard .sd-stat-clickable:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-dashboard .sd-stat-clickable {
+    transition: none;
+  }
+
+  .sd-dashboard .sd-stat-clickable:hover,
+  .sd-dashboard .sd-stat-clickable:active {
+    transform: none;
+  }
+}
