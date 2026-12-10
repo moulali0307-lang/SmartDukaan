@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import StockAdjustmentForm from "./StockAdjustmentForm";
 import StockMovementForm from "./StockMovementForm";
 import { useEffect, useState } from "react";
@@ -23,18 +24,15 @@ interface StockResponse {
   data: StockProduct[];
 }
 
-function money(value: string | number) {
-  return Number(value).toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR",
-  });
-}
+
 
 export default function InventoryStockTable({
   refresh, onStockChanged,
 }: {
   refresh: number; onStockChanged: () => void;
 }) {
+  const { money } = useStoreCurrency();
+
   const [movement, setMovement] = useState<{
     product: StockProduct;
     type: "STOCK_IN" | "STOCK_OUT";

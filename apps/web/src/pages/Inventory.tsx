@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import InventoryExport from "./InventoryExport";
 import StockHistory from "./StockHistory";
 import InventoryStockTable from "./InventoryStockTable";
@@ -29,6 +30,7 @@ interface InventoryResponse {
 }
 
 export default function Inventory() {
+  const { money } = useStoreCurrency();
   const [data, setData] =
     useState<InventoryOverview | null>(null);
 
@@ -78,13 +80,7 @@ export default function Inventory() {
     {
       title: "Stock Value",
       value: data
-        ? Number(data.totalStockValue).toLocaleString(
-            "en-IN",
-            {
-              style: "currency",
-              currency: "INR",
-            }
-          )
+        ? money(data.totalStockValue)
         : undefined,
       icon: Wallet,
       color: "purple",

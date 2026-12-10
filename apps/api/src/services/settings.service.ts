@@ -105,8 +105,28 @@ export async function updateStoreSettings(
   if (email !== undefined) storeData.email = email || null;
   if (address !== undefined) storeData.address = address;
   if (gstin !== undefined) storeData.gstin = gstin;
-  if (country !== undefined) storeData.country = country;
-  if (currency !== undefined) storeData.currency = currency.toUpperCase();
+  // Country and currency are fixed during registration.
+  // Regional changes require a dedicated migration workflow.
+  if (country !== undefined || currency !== undefined) {
+    const currentStore = await prisma.store.findUniqueOrThrow({
+      where: { id: storeId },
+      select: {
+        country: true,
+        currency: true
+      }
+    });
+
+    if (
+      (country !== undefined &&
+        country !== currentStore.country) ||
+      (currency !== undefined &&
+        currency.trim().toUpperCase() !== currentStore.currency)
+    ) {
+      throw new Error(
+        "Store country and currency cannot be changed through general settings."
+      );
+    }
+  }
 
   if (invoicePrefix !== undefined) {
     settingData.invoicePrefix = invoicePrefix;

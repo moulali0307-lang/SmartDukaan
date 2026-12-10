@@ -1,4 +1,4 @@
-﻿import { apiRequest } from "./api";
+import { apiRequest } from "./api";
 
 export type CashMovementType = "CASH_IN" | "CASH_OUT";
 
@@ -135,14 +135,4 @@ export function getCashRegisterHistory() {
   return apiRequest<ApiResponse<unknown>>(
     `${BASE}/history`
   );
-}
-
-export function formatCash(
-  value: string | number | null | undefined
-): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: 2
-  }).format(Number(value ?? 0));
 }

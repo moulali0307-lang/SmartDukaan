@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import { ShoppingBag as SdPurchaseBag, Wallet as SdPurchaseWallet, Clock as SdPurchaseClock, FileText as SdPurchaseFile, Plus as SdPurchasePlus, RefreshCw as SdPurchaseRefresh } from "lucide-react";
 import SupplierPaymentForm from "../components/SupplierPaymentForm";
 import PurchaseDetails from "../components/PurchaseDetails";
@@ -18,13 +19,9 @@ interface Purchase {
   _count: { items: number };
 }
 
-const money = (value: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR"
-  }).format(value);
 
 export default function Purchases() {
+  const { money } = useStoreCurrency();
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");

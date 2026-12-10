@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { apiRequest } from "../services/api";
@@ -13,11 +14,6 @@ interface Props {
   onSuccess: () => void;
 }
 
-const money = (n: number) =>
-  n.toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR"
-  });
 
 export default function SupplierPaymentForm({
   purchaseId,
@@ -28,6 +24,7 @@ export default function SupplierPaymentForm({
   onClose,
   onSuccess
 }: Props) {
+  const { money, currency } = useStoreCurrency();
 
   const outstanding = Math.max(
     0, Math.round((totalAmount - paidAmount) * 100) / 100
@@ -136,7 +133,7 @@ export default function SupplierPaymentForm({
 
         <form onSubmit={submit}>
           <fieldset disabled={saving || attempted}>
-            <label>Payment Amount (INR)
+            <label>Payment Amount ({currency})
               <input type="number"
                 required min="0.01"
                 max={outstanding}

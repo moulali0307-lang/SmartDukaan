@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import { useEffect, useState } from "react";
 import {
   Users, ShoppingBag, Wallet, Clock,
@@ -31,13 +32,9 @@ interface LedgerData {
   suppliers: Supplier[];
 }
 
-const money = (value: string | number) =>
-  Number(value).toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR"
-  });
 
 export default function SupplierLedger() {
+  const { money } = useStoreCurrency();
 
   const [data, setData] = useState<LedgerData | null>(null);
   const [search, setSearch] = useState("");

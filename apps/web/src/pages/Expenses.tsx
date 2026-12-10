@@ -1,4 +1,5 @@
-﻿import { useEffect, useState, useRef } from "react";
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
+import { useEffect, useState, useRef } from "react";
 import { apiRequest } from "../services/api";
 import "./Expenses.css";
 
@@ -28,11 +29,6 @@ interface Summary {
   }[];
 }
 
-const money = (value: string | number) =>
-  Number(value).toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR"
-  });
 
 const today = () =>
   new Date(Date.now() + 19800000)
@@ -43,6 +39,7 @@ const categoryName = (value: string) =>
     .replace(/\b\w/g, char => char.toUpperCase());
 
 export default function Expenses() {
+  const { money, currency } = useStoreCurrency();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [from, setFrom] = useState(today().slice(0, 7) + "-01");
@@ -369,7 +366,7 @@ export default function Expenses() {
                 </select>
               </label>
 
-              <label>Amount (INR)
+              <label>Amount ({currency})
                 <input required inputMode="decimal"
                   value={form.amount}
                   onChange={e => setForm({

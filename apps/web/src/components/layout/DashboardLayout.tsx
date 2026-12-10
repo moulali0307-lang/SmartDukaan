@@ -1,3 +1,4 @@
+import { StoreCurrencyProvider } from "../../context/StoreCurrencyContext";
 import "./PremiumLayout.css";
 import BusinessPanel from "./BusinessPanel";
 import { useLanguage, type TranslationKey } from "../../i18n/language";
@@ -230,7 +231,27 @@ export default function DashboardLayout({
 
         {profile?.store.id && <SubscriptionBanner key={profile.store.id} owner={userRole === "OWNER"} />}
         {userRole === "OWNER" && location.pathname === "/" && profile && <BusinessPanel key={profile.store.id} />}
-        <Outlet context={{ userRole, storeId: profile?.store.id, businessTypeCode }} />
+        {profile?.store.id && profile.store.currency ? (
+  <StoreCurrencyProvider
+    key={profile.store.id}
+    storeId={profile.store.id}
+    country={profile.store.country}
+    currency={profile.store.currency}
+  >
+    <Outlet context={{
+      userRole,
+      storeId: profile.store.id,
+      businessTypeCode
+    }} />
+  </StoreCurrencyProvider>
+) : (
+  <div className="panel" role="status">
+    Loading store configuration...
+    <button onClick={() => window.location.reload()}>
+      Retry
+    </button>
+  </div>
+)}
 
         <footer>
           {"Ãƒâ€šÃ‚Â© 2026 Smart Dukaan. Built for smarter businesses."}
@@ -239,8 +260,3 @@ export default function DashboardLayout({
     </div>
   );
 }
-
-
-
-
-

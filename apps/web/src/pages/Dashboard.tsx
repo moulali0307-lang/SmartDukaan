@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
@@ -22,17 +23,13 @@ import "./PremiumDashboard.css";
 import "./Dashboard.css";
 import "./LuxuryDashboard.css";
 
-const money = (value: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(value);
+
 
 const count = (value: number) =>
   new Intl.NumberFormat("en-IN").format(value);
 
 export default function Dashboard() {
+  const { money, currency } = useStoreCurrency();
   const [data, setData] =
     useState<DashboardOverview | null>(null);
 
@@ -144,7 +141,7 @@ export default function Dashboard() {
 
           <h2>Welcome back!</h2>
 
-          <p>Monitor your store performance.</p>
+          <p>Monitor your store performance. Currency: {currency}</p>
         </div>
 
         <button

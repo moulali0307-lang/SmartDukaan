@@ -13,7 +13,7 @@ const money = (amount: number | string) =>
     currency: "INR",
   });
 
-export function printCreditReceipt(details: ReceiptDetails) {
+export function printCreditReceipt(details: ReceiptDetails, currency: string) {
   const popup = window.open("", "_blank", "width=480,height=700");
 
   if (!popup) {
@@ -74,7 +74,7 @@ export function printCreditReceipt(details: ReceiptDetails) {
     .toLocaleString("en-IN"));
   add("p", "Payment Method: " + (details.paymentMethod ?? "-"));
 
-  add("div", money(details.amount), "amount");
+  add("div", new Intl.NumberFormat(currency === "INR" ? "en-IN" : currency === "GBP" ? "en-GB" : "en-US", { style: "currency", currency }).format(Number(details.amount)), "amount");
   add("p", "Payment received successfully.", "footer");
   add("p", "Thank you for your payment!", "footer");
 

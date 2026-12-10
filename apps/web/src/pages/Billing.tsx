@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import "./PremiumCatalog.css";
 import ProductImage from "../components/products/ProductImage";
 import "./PremiumPOS.css";
@@ -84,11 +85,7 @@ const roundMoney = (value: number) =>
 const roundQuantity = (value: number) =>
   Math.round(value * 1000) / 1000;
 
-const money = (value: number) =>
-  value.toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR"
-  });
+
 
 function quantityStep(unit: string) {
   return ["kg", "ltr"].includes(unit) ? 0.001 : 1;
@@ -128,6 +125,9 @@ export default function Billing() {
   const [cartError, setCartError] = useState("");
 
   const [config, setConfig] = useState<PosConfig | null>(null);
+
+  const { currency, money } = useStoreCurrency();
+
   const [configError, setConfigError] = useState("");
   const [saving, setSaving] = useState(false);
   const [receipt, setReceipt] = useState<SaleResult | null>(null);
@@ -272,7 +272,7 @@ export default function Billing() {
     subtotal - (validDiscount ? discountAmount : 0)
   );
 
-  
+
   const taxRate = config?.taxEnabled ? config.taxRate : 0;
   const taxAmount = roundMoney(total * taxRate / 100);
   const finalTotal = roundMoney(total + taxAmount);
@@ -1132,7 +1132,7 @@ function updateQuantity(id: string, quantity: number) {
             </div>
 
             <label className="sd-pos-summary-row">
-              <span>Discount (INR)</span>
+              <span>Discount ({currency ?? "--"})</span>
               <input
                 type="number"
                 min="0"
@@ -1153,7 +1153,7 @@ function updateQuantity(id: string, quantity: number) {
             )}
           </div>
 
-          
+
           <div className="sd-pos-summary-row">
             <span>Tax ({taxRate}%)</span>
             <strong>
@@ -1224,7 +1224,7 @@ function updateQuantity(id: string, quantity: number) {
             </button>
           </div>
 
-          
+
           <button
             className="sd-pos-checkout"
             disabled={!canCheckout}
@@ -1321,5 +1321,3 @@ function updateQuantity(id: string, quantity: number) {
     </section>
   );
 }
-
-

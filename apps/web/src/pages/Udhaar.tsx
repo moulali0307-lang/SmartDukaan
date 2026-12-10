@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import CreditLedger from "../components/CreditLedger";
 import CreditTransactionForm from "../components/CreditTransactionForm";
 import { useEffect, useState } from "react";
@@ -19,13 +20,9 @@ interface CreditSummary {
   customers: CustomerBalance[];
 }
 
-const money = (value: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(value);
 
 export default function Udhaar() {
+  const { money } = useStoreCurrency();
   const [data, setData] = useState<CreditSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

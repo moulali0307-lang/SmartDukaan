@@ -1,7 +1,7 @@
-﻿import { useEffect, useState } from "react";
+import { useStoreCurrency } from "../../context/StoreCurrencyContext";
+import { useEffect, useState } from "react";
 import {
   getCashRegisterHistory,
-  formatCash,
 } from "../../services/cashRegister.api";
 
 import type {
@@ -9,6 +9,12 @@ import type {
 } from "../../services/cashRegister.api";
 
 export default function CashRegisterHistory() {
+  const { money } = useStoreCurrency();
+
+  const formatCash = (
+    value: string | number | null | undefined
+  ) => money(value ?? 0);
+
   const [records, setRecords] = useState<CashRegister[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

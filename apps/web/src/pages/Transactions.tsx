@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import InvoiceHistory from "../components/billing/InvoiceHistory";
 import { exportReportExcel } from "../services/reportExcel";
 import { exportReportPdf } from "../services/reportPdf";
@@ -39,14 +40,7 @@ const today = () =>
   new Date(Date.now() + 19800000)
     .toISOString().slice(0, 10);
 
-function money(value: string | undefined) {
-  if (value === undefined) return "Unavailable";
 
-  return Number(value).toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR",
-  });
-}
 
 const typeLabels: Record<string, string> = {
   SALE_COLLECTION: "Sales Collection",
@@ -56,6 +50,11 @@ const typeLabels: Record<string, string> = {
 };
 
 export default function Transactions() {
+  const { currency, money: formatMoney } = useStoreCurrency();
+
+  const money = (value: string | undefined) =>
+    value === undefined ? "Unavailable" : formatMoney(value);
+
   const [from, setFrom] = useState(today().slice(0, 7) + "-01");
   const [to, setTo] = useState(today());
   const [direction, setDirection] = useState("ALL");
@@ -215,7 +214,7 @@ export default function Transactions() {
 
         notes: [
           ...data.warnings,
-          "Currency: INR.",
+          `Currency: ${currency}.`,
           "Summary totals follow date, direction and payment filters.",
           "Search filters exported transaction rows only.",
           ...(data.truncated
@@ -345,7 +344,7 @@ export default function Transactions() {
     {
       label: "Net Cash Flow",
       value: money(data?.summary.netCashFlow),
-      icon: "₹",
+      icon: currency,
       color: "blue",
       note: "Money in minus money out",
     },

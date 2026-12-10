@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { apiRequest } from "../services/api";
@@ -36,15 +37,11 @@ const newLine = (): Line => ({
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-const money = (n: number) =>
-  n.toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR"
-  });
 
 export default function PurchaseForm({
   onClose, onSuccess
 }: Props) {
+  const { money } = useStoreCurrency();
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [supplierId, setSupplierId] = useState("");

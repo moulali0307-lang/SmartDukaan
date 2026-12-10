@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -36,11 +37,6 @@ interface StatementData {
   transactions: Transaction[];
 }
 
-const money = (value: string | number) =>
-  Number(value).toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR"
-  });
 
 function dateKey(value: string) {
   const date = new Date(value);
@@ -53,6 +49,7 @@ function dateKey(value: string) {
 }
 
 export default function SupplierStatement() {
+  const { money } = useStoreCurrency();
 
   const { supplierId } = useParams();
 

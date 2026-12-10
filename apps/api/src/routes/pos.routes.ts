@@ -150,6 +150,7 @@ router.get(
         where: { id: req.auth!.storeId },
         select: {
           currency: true,
+          country: true,
           settings: {
             select: {
               taxEnabled: true,
@@ -178,7 +179,7 @@ router.get(
             ? Number(store.settings.taxPercentage)
             : 0,
           paymentCash: store.settings.paymentCash,
-          paymentUPI: store.settings.paymentUPI,
+          paymentUPI: store.settings.paymentUPI && store.currency === "INR" && store.country === "India",
           paymentCard: store.settings.paymentCard
         }
       });
@@ -272,14 +273,14 @@ router.get("/invoice-history", invoiceAuth, invoiceRole("OWNER", "MANAGER"), asy
   const page = Number(req.query.page ?? 1);
   if (!Number.isSafeInteger(page) || page < 1 || page > 10000) return res.status(400).json({success:false,message:"Invalid page"});
   const where = {storeId:req.auth!.storeId, ...(q ? {invoiceNumber:{contains:q}} : {})};
-  const rows = await invoiceDb.sale.findMany({where,orderBy:[{createdAt:"desc"},{id:"desc"}],skip:(page-1)*20,take:21,select:{id:true,invoiceNumber:true,createdAt:true,totalAmount:true,status:true}});
+  const rows = await invoiceDb.sale.findMany({where,orderBy:[{createdAt:"desc"},{id:"desc"}],skip:(page-1)*20,take:21,select:{id:true,invoiceNumber:true,createdAt:true,totalAmount:true,status:true,currency:true}});
   return res.json({success:true,data:{rows:rows.slice(0,20),hasMore:rows.length>20}});
 });
 router.get("/invoice-history/:id", invoiceAuth, invoiceRole("OWNER", "MANAGER"), async (req: InvoiceRequest, res) => {
   res.set("Cache-Control", "no-store");
   const id = req.params.id;
   if (typeof id !== "string") return res.status(400).json({success:false,message:"Invalid invoice"});
-  const sale = await invoiceDb.sale.findFirst({where:{id,storeId:req.auth!.storeId,status:"COMPLETED"},select:{invoiceNumber:true,createdAt:true,customerName:true,customerPhone:true,subtotal:true,discountAmount:true,taxAmount:true,totalAmount:true,items:{
+  const sale = await invoiceDb.sale.findFirst({where:{id,storeId:req.auth!.storeId,status:"COMPLETED"},select:{currency:true,invoiceNumber:true,createdAt:true,customerName:true,customerPhone:true,subtotal:true,discountAmount:true,taxAmount:true,totalAmount:true,items:{
     select:{
         productName:true,
         quantity:true,
@@ -308,5 +309,3 @@ router.get("/invoice-history/:id", invoiceAuth, invoiceRole("OWNER", "MANAGER"),
   return res.json({success:true,data:sale});
 });
 export default router;
-
-

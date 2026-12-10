@@ -499,3 +499,57 @@ permissions and runtime testing are completed.
 - Production deployment
 
 <!-- INDUSTRY-UPDATE-END -->
+
+
+## Global Currency Integration
+
+Smart Dukaan is being extended into a multi-country POS
+and business management platform.
+
+### Supported Currency Foundations
+
+- INR - Indian Rupee
+- USD - US Dollar
+- GBP - British Pound
+- SAR - Saudi Riyal
+- AED - UAE Dirham
+- EUR - Euro
+- CAD - Canadian Dollar
+- AUD - Australian Dollar
+- SGD - Singapore Dollar
+
+### Development Progress
+
+- Country-based store currency selection
+- Centralized currency formatting context
+- Sale currency database snapshot
+- Store currency change protection
+- Currency precision validation
+- Country-specific payment configuration
+- India-specific UPI availability
+- Dashboard and billing currency integration
+- Products and inventory currency integration
+- Customer and supplier currency integration
+- Customer credit and Udhaar management
+- Purchase and expense currency integration
+- Credit receipt currency formatting
+- Cash register and transaction currency integration
+
+### Financial Safety
+
+- Existing monetary values are not converted automatically.
+- Historical financial records must retain their original currency.
+- Currency is determined by authenticated store configuration.
+- International checkout remains restricted pending validation.
+- Currency formatting does not represent exchange-rate conversion.
+
+### Upcoming Development
+
+- Global reports and analytics
+- International PDF and Excel exports
+- Sales invoice currency verification
+- Store-specific timezone management
+- International WhatsApp phone support
+- Store settings synchronization
+- International checkout activation
+- End-to-end financial testing

@@ -537,10 +537,15 @@ router.get("/balance", async (
         new Date()
       );
 
+      const storeCurrency = await tx.store.findUniqueOrThrow({
+        where: { id: storeId },
+        select: { currency: true }
+      });
+
       return {
         register,
         balance,
-        currency: "INR",
+        currency: storeCurrency.currency,
         timezone: "Asia/Kolkata",
         warnings: [
           "Opening cash must represent the start-of-day drawer balance.",

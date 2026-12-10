@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from "react";
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
+import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 import "./CustomerHistory.css";
 
@@ -29,17 +30,13 @@ interface Props {
   onClose: () => void;
 }
 
-function money(value: number | string) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR"
-  }).format(Number(value));
-}
+
 
 export default function CustomerHistory({
   customerId,
   onClose
 }: Props) {
+  const { money } = useStoreCurrency();
   const [data, setData] = useState<HistoryData | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);

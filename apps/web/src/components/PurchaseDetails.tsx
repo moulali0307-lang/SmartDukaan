@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
 import "./PurchaseDetails.css";
@@ -39,11 +40,6 @@ interface PurchaseDetailsData {
   }[];
 }
 
-const money = (value: string | number) =>
-  Number(value).toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR"
-  });
 
 export default function PurchaseDetails({
   purchaseId,
@@ -52,6 +48,7 @@ export default function PurchaseDetails({
   purchaseId: string;
   onClose: () => void;
 }) {
+  const { money } = useStoreCurrency();
   const [data, setData] = useState<PurchaseDetailsData | null>(null);
   const [error, setError] = useState("");
 

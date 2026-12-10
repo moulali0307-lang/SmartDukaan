@@ -229,6 +229,7 @@ enum PaymentMethod {
 }
 
 model Sale {
+  currency String? @db.VarChar(3)
   returns        SaleReturn[]
   creditEntries  CustomerCreditEntry[]
   requestId      String?               @db.Uuid

@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import IndustryProductManager from "../components/products/IndustryProductManager";
 import "./PremiumCatalog.css";
 import ProductImage from "../components/products/ProductImage";
@@ -68,6 +69,7 @@ const initialForm = {
 };
 
 export default function Products() {
+  const { money, currency } = useStoreCurrency();
   const { userRole, storeName, businessTypeCode } = useOutletContext<{ userRole: string; storeName?: string; businessTypeCode?: string }>();
   const [products, setProducts] = useState<Product[]>([]);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -446,8 +448,8 @@ export default function Products() {
                     </td>
                     <td>{product.category?.name ?? (product.categoryId ? "Category unavailable" : "Uncategorized")}</td>
                     <td>{product.barcode || "-"}</td>
-                    <td>{Number(product.purchasePrice).toFixed(2)}</td>
-                    <td>{Number(product.sellingPrice).toFixed(2)}</td>
+                    <td>{money(product.purchasePrice)}</td>
+                    <td>{money(product.sellingPrice)}</td>
                     <td>{product.stock} {product.unit}</td>
                     <td>
                       {!product.isActive ? (
@@ -462,7 +464,7 @@ export default function Products() {
                         <span className="sd-stock-good">In stock</span>
                       )}
                     </td>
-                  
+
 <td><div className="sd-product-row-actions">
   {userRole === "OWNER" &&
     businessTypeCode &&
@@ -563,6 +565,7 @@ export default function Products() {
     productName={printingProduct.name}
     barcode={printingProduct.barcode}
     sellingPrice={printingProduct.sellingPrice}
+    currency={currency}
     onClose={() => setPrintingProduct(null)}
   />
 )}
@@ -665,8 +668,8 @@ export default function Products() {
                 )}
 
                 {field("Description", "description")}
-                {field("Purchase Price", "purchasePrice", "number", true)}
-                {field("Selling Price", "sellingPrice", "number", true)}
+                {field(`Purchase Price (${currency})`, "purchasePrice", "number", true)}
+                {field(`Selling Price (${currency})`, "sellingPrice", "number", true)}
                 {field("Opening Stock", "stock", "number", true, "0.001")}
                 {field("Minimum Stock", "minStock", "number", true, "0.001")}
 

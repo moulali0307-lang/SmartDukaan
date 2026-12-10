@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import { printCreditReceipt, sendCreditReminder } from "../utils/creditReceipt";
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
@@ -30,16 +31,12 @@ interface Props {
   onClose: () => void;
 }
 
-const money = (value: number | string) =>
-  Number(value).toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR",
-  });
 
 export default function CreditLedger({
   customerId,
   onClose,
 }: Props) {
+  const { money, currency } = useStoreCurrency();
   const [data, setData] = useState<LedgerData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -180,7 +177,7 @@ export default function CreditLedger({
         amount: entry.amount,
         paymentMethod: entry.paymentMethod,
         createdAt: entry.createdAt,
-      })}
+      }, currency)}
     >
       Print Receipt
     </button>

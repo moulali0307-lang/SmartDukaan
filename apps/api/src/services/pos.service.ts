@@ -165,7 +165,26 @@ export async function createSale(
       );
     }
 
-    const productIds = [...quantities.keys()];
+    const store = await tx.store.findUniqueOrThrow({
+      where: { id: storeId },
+      select: {
+        currency: true,
+        country: true
+      }
+    });
+
+    const saleCurrency =
+      store.currency.trim().toUpperCase();
+
+    // Keep checkout restricted until all
+    // financial modules support global currency.
+    if (saleCurrency !== "INR") {
+      throw new CheckoutConflictError(
+        "International checkout is not enabled yet."
+      );
+    }
+
+const productIds = [...quantities.keys()];
 
     // Only products belonging to this store can be billed.
     const products = await tx.product.findMany({
@@ -254,10 +273,10 @@ export async function createSale(
       },
     });
 
-    
+
     const allowedPayments = {
       CASH: settings.paymentCash,
-      UPI: settings.paymentUPI,
+      UPI: settings.paymentUPI && saleCurrency === "INR" && store.country === "India",
       CARD: settings.paymentCard
     };
 
@@ -372,6 +391,7 @@ export async function createSale(
 // Save sale, items and payment together.
     const completedSale = await tx.sale.create({
       data: {
+        currency: saleCurrency,
         storeId,
         userId,
         customerId: input.customerId ?? null,

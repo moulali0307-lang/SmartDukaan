@@ -1,4 +1,4 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import {
   authenticate,
@@ -30,6 +30,11 @@ router.get("/", authenticate, async (
     }
 
     const storeId = req.auth.storeId;
+    const storeCurrency = await prisma.store.findUniqueOrThrow({
+      where: { id: storeId },
+      select: { currency: true }
+    });
+
 
     const today = new Date(Date.now() + 19800000)
       .toISOString().slice(0, 10);
@@ -272,7 +277,7 @@ router.get("/", authenticate, async (
         transactions: rows.slice(0, 500),
         truncated: rows.length > 500,
 
-        currency: "INR",
+        currency: storeCurrency.currency,
 
         warnings: [
           "Totals reflect the selected filters.",

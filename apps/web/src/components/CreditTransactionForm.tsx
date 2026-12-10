@@ -1,3 +1,4 @@
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { apiRequest } from "../services/api";
@@ -21,6 +22,7 @@ export default function CreditTransactionForm({
   onClose,
   onSuccess,
 }: Props) {
+  const { currency } = useStoreCurrency();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerId, setCustomerId] = useState("");
   const [search, setSearch] = useState("");
@@ -184,7 +186,7 @@ export default function CreditTransactionForm({
             ))}
           </select>
 
-          <label>Amount (INR)</label>
+          <label>Amount ({currency})</label>
           <input
             required
             type="number"

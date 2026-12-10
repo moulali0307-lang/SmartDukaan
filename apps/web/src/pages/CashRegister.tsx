@@ -1,4 +1,5 @@
-﻿import CashRegisterHistory from "../components/cash-register/CashRegisterHistory";
+import { useStoreCurrency } from "../context/StoreCurrencyContext";
+import CashRegisterHistory from "../components/cash-register/CashRegisterHistory";
 import { useEffect, useRef, useState } from "react";
 import { ApiRequestError } from "../services/api";
 import {
@@ -7,7 +8,6 @@ import {
   openCashRegister,
   recordCashMovement,
   closeCashRegister,
-  formatCash,
 } from "../services/cashRegister.api";
 
 import type {
@@ -23,6 +23,12 @@ type Action = "OPEN" | "CASH_IN" | "CASH_OUT" | "CLOSE";
 const validAmount = /^\d{1,10}(\.\d{1,2})?$/;
 
 export default function CashRegister() {
+  const { money } = useStoreCurrency();
+
+  const formatCash = (
+    value: string | number | null | undefined
+  ) => money(value ?? 0);
+
   const [register, setRegister] = useState<Register | null>(null);
   const [balance, setBalance] = useState<CashBalance | null>(null);
   const [date, setDate] = useState("");
@@ -427,4 +433,3 @@ export default function CashRegister() {
     </section>
   );
 }
-

@@ -31,3 +31,12 @@ dist/
 # Generated Prisma client
 /apps/api/src/generated/prisma/
 
+# Smart Dukaan development backups
+*.bak
+*.bak.*
+*.backup
+*.backup-*
+*.old
+*.orig
+*.tmp
+smartdukaan-audit.txt
