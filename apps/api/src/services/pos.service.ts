@@ -1,3 +1,4 @@
+import { allocateSaleSerials } from "./industrySerialCheckout.service.js";
 import { inspectIndustryCheckout } from "./industryCheckout.service.js";
 import { Prisma } from "../generated/prisma/index.js";
 import { prisma } from "../lib/prisma.js";
@@ -84,8 +85,12 @@ export async function createSale(
             },
           },
           include: {
-            items: true,
-            payments: true,
+            items: {
+          include: {
+            industryAllocations: true,
+          },
+        },
+        payments: true,
           },
         });
 
@@ -103,6 +108,60 @@ export async function createSale(
       quantities.set(
         item.productId,
         previous ? previous.add(quantity) : quantity
+      );
+    }
+
+    // Collect serial selections across the complete cart.
+    const serialSelections = new Map<string, string[]>();
+    const usedSerialIds = new Set<string>();
+
+    for (const item of input.items) {
+      if (!item.serialIds?.length) {
+        continue;
+      }
+
+      if (item.quantity !== item.serialIds.length) {
+        throw new CheckoutConflictError(
+          "Serial selection must match product quantity."
+        );
+      }
+
+      const selected =
+        serialSelections.get(item.productId) ?? [];
+
+      for (const serialId of item.serialIds) {
+        if (usedSerialIds.has(serialId)) {
+          throw new CheckoutConflictError(
+            "Duplicate serial selection in cart."
+          );
+        }
+
+        usedSerialIds.add(serialId);
+        selected.push(serialId);
+      }
+
+      serialSelections.set(item.productId, selected);
+    }
+
+    for (const [productId, serialIds] of serialSelections) {
+      const quantity = quantities.get(productId);
+
+      if (
+        !quantity ||
+        !quantity.eq(serialIds.length) ||
+        serialIds.length > 100
+      ) {
+        throw new CheckoutConflictError(
+          "Invalid serial allocation quantity."
+        );
+      }
+    }
+
+    // Keep specialized checkout disabled until
+    // inventory and returns integration is verified.
+    if (serialSelections.size > 0) {
+      throw new CheckoutConflictError(
+        "Serial checkout is not enabled yet."
       );
     }
 
@@ -311,7 +370,7 @@ export async function createSale(
     }
 
 // Save sale, items and payment together.
-    return tx.sale.create({
+    const completedSale = await tx.sale.create({
       data: {
         storeId,
         userId,
@@ -342,10 +401,38 @@ export async function createSale(
         },
       },
       include: {
-        items: true,
+        items: {
+          include: {
+            industryAllocations: true,
+          },
+        },
         payments: true,
       },
     });
+
+    // Serial allocations must execute inside
+    // the same sale transaction.
+    for (const saleItem of completedSale.items) {
+      if (!saleItem.productId) {
+        continue;
+      }
+
+      const serialIds =
+        serialSelections.get(saleItem.productId);
+
+      if (!serialIds?.length) {
+        continue;
+      }
+
+      await allocateSaleSerials(tx, {
+        storeId,
+        productId: saleItem.productId,
+        saleItemId: saleItem.id,
+        serialIds,
+      });
+    }
+
+    return completedSale;
     });
   } catch (error) {
     if (requestId) {
@@ -357,8 +444,12 @@ export async function createSale(
           },
         },
         include: {
-          items: true,
-          payments: true,
+          items: {
+          include: {
+            industryAllocations: true,
+          },
+        },
+        payments: true,
         },
       });
 

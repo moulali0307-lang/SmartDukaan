@@ -359,3 +359,143 @@ Smart Dukaan - Built for Smarter Businesses.
 Migration: 20261208043213_add_purchase_management
 
 Status: Implementation added. End-to-end testing required.
+
+
+<!-- INDUSTRY-UPDATE-START -->
+
+## Multi-Industry Business Management Platform
+
+**One Software. Every Business.**
+
+Smart Dukaan is evolving into a multi-industry POS,
+inventory and business management platform.
+
+### Core Platform Modules
+
+- Authentication and role-based access
+- Multi-store business management
+- Dashboard and sales analytics
+- POS billing and barcode scanning
+- Product images and product management
+- Inventory and stock movements
+- Customer management and Udhaar ledger
+- Supplier and purchase management
+- Cash register management
+- Sales returns and refunds
+- Invoice branding and invoice history
+- Subscription and platform administration
+- Responsive desktop and mobile interface
+
+### Multi-Industry Architecture
+
+The platform includes a catalog of 19 business types.
+
+| Business Type | Development Status |
+|---|---|
+| General Retail | Enabled |
+| Kirana and Grocery | Enabled |
+| Supermarket | Enabled |
+| Medical and Pharmacy | Under development |
+| Machinery and Equipment | Under development |
+| Hardware and Tools | Under development |
+| Electronics | Under development |
+| Mobile and Accessories | Under development |
+| Clothing and Fashion | Under development |
+| Footwear | Under development |
+| Wholesale and Distribution | Under development |
+| Automobile Spare Parts | Planned |
+| Restaurant and Hotel | Planned |
+| Jewellery | Planned |
+| Agriculture Supplies | Under development |
+| Building Materials | Under development |
+| Service and Repair | Planned |
+| Manufacturing | Planned |
+| Other Business | Planned |
+
+### Industry Product Engine
+
+- Business type registration architecture
+- Business-specific permission foundation
+- Dynamic product information
+- Serial number and IMEI management
+- Warranty calculation
+- Batch number and expiry management
+- Size and color variants
+- Wholesale pricing configuration
+- Minimum order quantity
+- Industry-specific product management interface
+
+### Industry POS Development
+
+- Industry billing validation
+- Sale allocation database architecture
+- Serial checkout allocation service
+- Duplicate checkout request protection
+- Atomic transaction integration foundation
+- Batch checkout allocation service
+- Expired batch sale protection
+- Variant checkout allocation service
+- Quantity-based wholesale pricing service
+- Industry invoice API integration work
+
+### Transaction Safety
+
+- Store-level data isolation
+- Server-side price validation
+- Checkout request idempotency
+- Duplicate serial selection protection
+- Conditional stock deduction
+- Database transaction rollback
+- Industry-specific sale allocation records
+
+### Technology Stack
+
+- Frontend: React, TypeScript, Vite
+- Backend: Node.js, Express, TypeScript
+- Database: PostgreSQL
+- ORM: Prisma
+- Authentication: JWT
+- Validation: Zod
+- Version Control: Git and GitHub
+
+### Local Development
+
+API:
+
+    cd apps/api
+    npm install
+    npx prisma generate
+    npm run dev
+
+Frontend:
+
+    cd apps/web
+    npm install
+    npm run dev
+
+Local URLs:
+
+- API: http://localhost:4000
+- Web: http://localhost:5173
+
+### Current Development Status
+
+The multi-industry database and service foundations
+are under active development.
+
+Specialized checkout remains disabled until full POS
+integration, inventory synchronization, returns,
+permissions and runtime testing are completed.
+
+### Upcoming Development
+
+- Complete industry POS integration
+- Dynamic industry billing interface
+- Industry-specific printed invoices
+- Batch and variant stock synchronization
+- Specialized sales returns
+- Industry subscription permissions
+- Security and performance testing
+- Production deployment
+
+<!-- INDUSTRY-UPDATE-END -->

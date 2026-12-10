@@ -279,7 +279,31 @@ router.get("/invoice-history/:id", invoiceAuth, invoiceRole("OWNER", "MANAGER"),
   res.set("Cache-Control", "no-store");
   const id = req.params.id;
   if (typeof id !== "string") return res.status(400).json({success:false,message:"Invalid invoice"});
-  const sale = await invoiceDb.sale.findFirst({where:{id,storeId:req.auth!.storeId,status:"COMPLETED"},select:{invoiceNumber:true,createdAt:true,customerName:true,customerPhone:true,subtotal:true,discountAmount:true,taxAmount:true,totalAmount:true,items:{select:{productName:true,quantity:true,unit:true,unitPrice:true,lineTotal:true}},payments:{select:{method:true,amount:true}}}});
+  const sale = await invoiceDb.sale.findFirst({where:{id,storeId:req.auth!.storeId,status:"COMPLETED"},select:{invoiceNumber:true,createdAt:true,customerName:true,customerPhone:true,subtotal:true,discountAmount:true,taxAmount:true,totalAmount:true,items:{
+    select:{
+        productName:true,
+        quantity:true,
+        unit:true,
+        unitPrice:true,
+        lineTotal:true,
+        industryAllocations:{
+            select:{
+                type:true,
+                quantity:true,
+                unitPrice:true,
+                serialNumber:true,
+                imei:true,
+                batchNumber:true,
+                variantName:true,
+                size:true,
+                color:true,
+                expiryDate:true,
+                warrantyStart:true,
+                warrantyEnd:true
+            }
+        }
+    }
+},payments:{select:{method:true,amount:true}}}});
   if (!sale) return res.status(404).json({success:false,message:"Completed invoice unavailable"});
   return res.json({success:true,data:sale});
 });

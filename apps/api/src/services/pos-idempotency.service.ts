@@ -10,6 +10,11 @@ export function createCheckoutHash(
     items: input.items.map(item => ({
       productId: item.productId,
       quantity: item.quantity,
+      ...(item.serialIds?.length
+        ? {
+            serialIds: [...item.serialIds].sort(),
+          }
+        : {}),
     })),
     discountAmount: input.discountAmount,
     paymentMethod: input.paymentMethod,
