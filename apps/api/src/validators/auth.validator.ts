@@ -2,43 +2,15 @@
 import { z } from "zod";
 
 export const registerSchema = z.object({
-  countryCode: z.string().trim().toUpperCase()
-    .regex(/^[A-Z]{2}$/),
-
-  planCode: z.string().trim().toUpperCase()
-    .regex(/^[A-Z0-9_]{2,40}$/),
-
+  businessTypeCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9_]{2,40}$/).default("RETAIL"),
+  countryCode: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),
+  planCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9_]{2,40}$/),
   billingCycle: z.enum(["MONTHLY", "YEARLY"]),
-
-  storeName: z
-    .string()
-    .trim()
-    .min(2, "Store name must contain at least 2 characters")
-    .max(100, "Store name cannot exceed 100 characters"),
-
-  ownerName: z
-    .string()
-    .trim()
-    .min(2, "Owner name must contain at least 2 characters")
-    .max(100, "Owner name cannot exceed 100 characters"),
-
-  email: z
-    .string()
-    .trim()
-    .email("Enter a valid email address")
-    .max(254)
-    .transform((value) => value.toLowerCase()),
-
-  password: z
-    .string()
-    .min(8, "Password must contain at least 8 characters")
-    .max(72, "Password cannot exceed 72 characters"),
-
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+?[0-9]{7,15}$/, "Enter a valid phone number")
-    .optional(),
+  storeName: z.string().trim().min(2).max(100),
+  ownerName: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
+  password: z.string().min(8).max(72),
+  phone: z.string().trim().regex(/^\+?[0-9]{7,15}$/).optional(),
 });
 
 export const loginSchema = z.object({

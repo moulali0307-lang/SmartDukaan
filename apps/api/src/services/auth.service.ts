@@ -69,7 +69,22 @@ export async function registerStore(input: RegisterInput) {
       ) {
         throw new Error("COUNTRY_REGISTRATION_DISABLED");
       }
+      const businessType = await tx.businessType.findFirst({
+          where: {
+            code: input.businessTypeCode,
+            isActive: true,
+            registrationEnabled: true,
+          },
+          select: {
+            id: true,
+            code: true,
+            name: true,
+          },
+        });
 
+        if (!businessType) {
+            throw new Error("BUSINESS_TYPE_UNAVAILABLE");
+         }
       const price = await tx.subscriptionPlanPrice.findFirst({
         where: {
           countryId: country.id,
@@ -136,6 +151,7 @@ export async function registerStore(input: RegisterInput) {
       const store = await tx.store.create({
         data: {
           name: input.storeName,
+          businessTypeId: businessType.id,
           country: country.name,
           currency: country.currency,
           slug,
@@ -198,6 +214,7 @@ export async function registerStore(input: RegisterInput) {
           slug: store.slug,
           currency: store.currency,
           country: store.country,
+          businessType,
         },
         owner: store.users[0],
       };
@@ -251,6 +268,13 @@ export async function loginUser(input: LoginInput) {
           slug: true,
           currency: true,
           country: true,
+          businessType: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+            },
+          },
         },
       },
     },

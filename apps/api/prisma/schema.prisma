@@ -22,6 +22,8 @@ enum StoreStatus {
 }
 
 model Store {
+  businessTypeId              String?
+  businessType                BusinessType?                @relation(fields: [businessTypeId], references: [id], onDelete: Restrict)
   organizationId              String?
   organization                BusinessOrganization?        @relation("OrganizationShops", fields: [organizationId], references: [id], onDelete: Restrict)
   primaryOrganization         BusinessOrganization?        @relation("OrganizationPrimaryShop")
@@ -58,6 +60,7 @@ model Store {
   expenses  Expense[]
 
   @@index([status])
+  @@index([businessTypeId])
 }
 
 model User {
@@ -156,6 +159,7 @@ model Category {
 }
 
 model Product {
+  imageUrl             String?
   saleReturnItems      SaleReturnItem[]
   registrationRequests ProductRegistrationRequest[]
   stockMovements       StockMovement[]
@@ -1154,4 +1158,27 @@ model BusinessOrganization {
   shops          Store[]  @relation("OrganizationShops")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+// ============================================
+// MULTI-INDUSTRY BUSINESS MANAGEMENT
+// ============================================
+
+model BusinessType {
+  id                  String  @id @default(cuid())
+  code                String  @unique
+  name                String
+  description         String?
+  icon                String?
+  features            Json    @default("{}")
+  isActive            Boolean @default(false)
+  registrationEnabled Boolean @default(false)
+  sortOrder           Int     @default(0)
+
+  stores Store[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
 }

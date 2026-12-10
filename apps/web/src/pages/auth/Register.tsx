@@ -59,6 +59,47 @@ export default function Register({ onLogin }: RegisterProps) {
   const tr = useText();
 
   const [step, setStep] = useState(1);
+  const [businessTypeCode, setBusinessTypeCode] = useState("");
+  const [businessTypes, setBusinessTypes] = useState<{
+    id: string;
+    code: string;
+    name: string;
+    icon: string | null;
+  }[]>([]);
+  const [industryLoading, setIndustryLoading] = useState(true);
+  const [industryError, setIndustryError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    apiRequest<{
+      success: boolean;
+      data: typeof businessTypes;
+    }>("/api/auth/business-types", {
+      signal: controller.signal
+    })
+      .then(result => {
+        if (!controller.signal.aborted) {
+          setBusinessTypes(result.data);
+          if (!result.data.length) {
+            setIndustryError("No business types available.");
+          }
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setIndustryError("Unable to load business types. Refresh to retry.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIndustryLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
+
   const [storeName, setStoreName] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
@@ -187,7 +228,7 @@ export default function Register({ onLogin }: RegisterProps) {
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (step !== 3) return;
+    event.preventDefault(); if (step !== 4) return;
     setError("");
 
     if (
@@ -218,6 +259,7 @@ export default function Register({ onLogin }: RegisterProps) {
         {
           method: "POST",
           body: JSON.stringify({
+            businessTypeCode,
             countryCode,
             planCode,
             billingCycle,
@@ -245,9 +287,14 @@ export default function Register({ onLogin }: RegisterProps) {
   }
 
   function nextStep() {
+    if (step === 1 && !businessTypes.some(item => item.code === businessTypeCode)) {
+      setError("Please select an available business type.");
+      return;
+    }
+
     setError("");
 
-    if (step === 1) {
+    if (step === 2) {
       if (!selectedCountry || storeName.trim().length < 2) {
         setError("Enter your store name and select a country.");
         return;
@@ -259,12 +306,12 @@ export default function Register({ onLogin }: RegisterProps) {
       }
     }
 
-    if (step === 2 && (!selectedPlan || catalogLoading || catalogError)) {
+    if (step === 3 && (!selectedPlan || catalogLoading || catalogError)) {
       setError("Please select an available subscription plan.");
       return;
     }
 
-    setStep(value => Math.min(3, value + 1));
+    setStep(value => Math.min(4, value + 1));
   }
   return (
     <main className="login-page sd-register-page">
@@ -295,7 +342,7 @@ export default function Register({ onLogin }: RegisterProps) {
 </div>
 
 <div className="login-brand-footer">
-          Â© 2026 Smart Dukaan. Built for smarter businesses.
+          Ã‚Â© 2026 Smart Dukaan. Built for smarter businesses.
         </div>
       </section>
 
@@ -310,11 +357,11 @@ export default function Register({ onLogin }: RegisterProps) {
           <span className="login-welcome">{tr("CREATE YOUR ACCOUNT", "\u0C16\u0C3E\u0C24\u0C3E \u0C38\u0C43\u0C37\u0C4D\u0C1F\u0C3F\u0C02\u0C1A\u0C02\u0C21\u0C3F", "\u0916\u093E\u0924\u093E \u092C\u0928\u093E\u090F\u0902")}</span>
           <h2>{tr("Register your store", "\u0C2E\u0C40 \u0C26\u0C41\u0C15\u0C3E\u0C23\u0C02 \u0C28\u0C2E\u0C4B\u0C26\u0C41", "\u0905\u092A\u0928\u0940 \u0926\u0941\u0915\u093E\u0928 \u092A\u0902\u091C\u0940\u0915\u0943\u0924 \u0915\u0930\u0947\u0902")}</h2>
           <p className="login-subtitle">
-            Set up your business in three simple steps.
+            Set up your business in four simple steps.
           </p>
 
           <div className="sd-auth-stepper" aria-label="Registration progress">
-  {["Business", "Choose plan", "Account"].map((name, index) => (
+  {["Industry", "Business", "Plan", "Account"].map((name, index) => (
     <div
       key={name}
       className={`sd-auth-step ${step >= index + 1 ? "active" : ""}`}
@@ -327,8 +374,84 @@ export default function Register({ onLogin }: RegisterProps) {
 </div>
 
 <form onSubmit={handleSubmit}>
+{step === 1 && (
+  <div className="sd-step-content sd-industry-slide">
+    <div className="sd-industry-heading">
+      <span>YOUR BUSINESS JOURNEY</span>
+      <h3>Choose your business type</h3>
+      <p>One Software. Every Business.</p>
+    </div>
 
-            {step === 1 && (
+    {industryLoading && <p>Loading business types...</p>}
+
+    {industryError && (
+      <div className="login-error">{industryError}</div>
+    )}
+
+    <div className="sd-industry-grid">
+      {businessTypes.map(item => (
+        <button
+          key={item.id}
+          type="button"
+          aria-pressed={businessTypeCode === item.code}
+          className={`sd-industry-card ${item.code.toLowerCase()} ${businessTypeCode === item.code ? "selected" : ""}`}
+          onClick={() => {
+            setBusinessTypeCode(item.code);
+            setError("");
+          }}
+        >
+          <span className="sd-industry-icon">
+            {item.code === "RETAIL" ? "\u{1F3EA}" :
+             item.code === "GROCERY" ? "\u{1F6CD}" :
+             item.code === "SUPERMARKET" ? "\u{1F6D2}" : "\u{1F3E2}"}
+          </span>
+
+          <strong>{item.name}</strong>
+
+          <small>
+            {businessTypeCode === item.code
+              ? "Selected"
+              : "Select business"}
+          </small>
+        </button>
+      ))}
+
+      {[
+        ["PHARMACY", "Medical & Pharmacy", "\u{1F48A}"],
+        ["MACHINERY", "Machinery", "\u{2699}"],
+        ["HARDWARE", "Hardware & Tools", "\u{1F6E0}"],
+        ["ELECTRONICS", "Electronics", "\u{1F4BB}"],
+        ["MOBILE", "Mobile & Accessories", "\u{1F4F1}"],
+        ["FASHION", "Clothing & Fashion", "\u{1F455}"],
+        ["FOOTWEAR", "Footwear", "\u{1F45F}"],
+        ["WHOLESALE", "Wholesale", "\u{1F4E6}"],
+        ["AUTOMOBILE", "Automobile", "\u{1F697}"],
+        ["RESTAURANT", "Restaurant & Hotel", "\u{1F37D}"],
+        ["JEWELLERY", "Jewellery", "\u{1F48E}"],
+        ["AGRICULTURE", "Agriculture", "\u{1F33E}"],
+        ["CONSTRUCTION", "Construction", "\u{1F3D7}"],
+        ["SERVICE", "Service & Repair", "\u{1F527}"],
+        ["MANUFACTURING", "Manufacturing", "\u{1F3ED}"],
+        ["OTHER", "Other Business", "\u{1F3E2}"]
+      ].filter(([code]) =>
+        !businessTypes.some(item => item.code === code)
+      ).map(([code, name, icon]) => (
+        <button
+          key={code}
+          type="button"
+          disabled
+          className="sd-industry-card coming-soon"
+        >
+          <span className="sd-industry-icon">{icon}</span>
+          <strong>{name}</strong>
+          <small>Coming soon</small>
+        </button>
+      ))}
+    </div>
+  </div>
+)}
+
+            {step === 2 && (
   <div className="sd-step-content">
     <h3>Tell us about your business</h3>
     <div className="sd-register-catalog">
@@ -403,7 +526,7 @@ export default function Register({ onLogin }: RegisterProps) {
   </div>
 )}
 
-{step === 2 && (
+{step === 3 && (
   <div className="sd-step-content">
     <div className="sd-plan-section">
   <h3>Choose your business plan</h3>
@@ -477,7 +600,7 @@ export default function Register({ onLogin }: RegisterProps) {
   </div>
 )}
 
-{step === 3 && (
+{step === 4 && (
   <div className="sd-step-content">
     <h3>Create your owner account</h3>
     <label htmlFor="ownerName">{tr("Owner full name", "\u0C2F\u0C1C\u0C2E\u0C3E\u0C28\u0C3F \u0C2A\u0C47\u0C30\u0C41", "\u092E\u093E\u0932\u093F\u0915 \u0915\u093E \u0928\u093E\u092E")}</label>
@@ -567,12 +690,12 @@ export default function Register({ onLogin }: RegisterProps) {
     </button>
   )}
 
-  {step < 3 ? (
+  {step < 4 ? (
     <button
       type="button"
       className="login-submit"
       onClick={nextStep}
-      disabled={catalogLoading}
+      disabled={step === 1 ? industryLoading || !businessTypeCode : catalogLoading}
     >
       Continue
     </button>

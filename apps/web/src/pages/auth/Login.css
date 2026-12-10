@@ -812,3 +812,157 @@
   }
 }
 
+
+/* SD INDUSTRY ENGINE V1 */
+
+.sd-industry-heading {
+    margin-bottom: 20px;
+}
+
+.sd-industry-heading > span {
+    color: #8b5cf6;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.sd-industry-heading h3 {
+    font-size: 24px;
+    margin: 10px 0;
+}
+
+.sd-industry-heading p {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.sd-industry-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 12px;
+    max-height: 440px;
+    overflow-y: auto;
+    padding: 5px;
+    margin: 15px 0 24px;
+    scrollbar-width: thin;
+}
+
+.sd-industry-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px;
+    min-height: 140px;
+    border: 2px solid transparent;
+    border-radius: 18px;
+    background: #f1f5f9;
+    color: #172033;
+    text-align: left;
+    cursor: pointer;
+    transition: all .25s ease;
+}
+
+.sd-industry-card.retail {
+    background: linear-gradient(135deg,#dbeafe,#eff6ff);
+}
+
+.sd-industry-card.grocery {
+    background: linear-gradient(135deg,#dcfce7,#f0fdf4);
+}
+
+.sd-industry-card.supermarket {
+    background: linear-gradient(135deg,#ede9fe,#faf5ff);
+}
+
+.sd-industry-card:not(:disabled):hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px #00000015;
+}
+
+.sd-industry-card.selected {
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 3px #8b5cf633;
+}
+
+.sd-industry-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    background: #ffffffb3;
+    border-radius: 14px;
+    font-size: 26px;
+}
+
+.sd-industry-card strong {
+    font-size: 14px;
+    font-weight: 750;
+    line-height: 1.4;
+}
+
+.sd-industry-card small {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.sd-industry-card.selected small {
+    color: #7c3aed;
+    font-weight: 800;
+}
+
+.sd-industry-card.coming-soon {
+    opacity: .65;
+    cursor: not-allowed;
+}
+
+.sd-register-page .sd-auth-stepper {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 6px;
+}
+
+.sd-register-page .sd-step-content {
+    animation: sdIndustrySlide .35s ease both;
+}
+
+@keyframes sdIndustrySlide {
+    from {
+        opacity: 0;
+        transform: translateX(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@media(max-width:480px) {
+    .sd-industry-grid {
+        gap: 8px;
+        max-height: 400px;
+    }
+
+    .sd-industry-card {
+        padding: 12px;
+        min-height: 130px;
+    }
+
+    .sd-register-page .sd-auth-step strong {
+        font-size: 10px;
+    }
+}
+
+@media(max-width:320px) {
+    .sd-industry-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .sd-register-page .sd-step-content {
+        animation: none;
+    }
+}
+

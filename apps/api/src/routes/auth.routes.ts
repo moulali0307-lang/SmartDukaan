@@ -120,7 +120,40 @@ const resetPasswordLimiter = rateLimit({
     message: "Too many verification attempts. Please try again later.",
   },
 });
+// AVAILABLE BUSINESS TYPES
+router.get("/business-types", async (_req, res) => {
+  try {
+    const businessTypes = await prisma.businessType.findMany({
+      where: {
+        isActive: true,
+        registrationEnabled: true,
+      },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        description: true,
+        icon: true,
+      },
+      orderBy: [
+        { sortOrder: "asc" },
+        { name: "asc" },
+      ],
+    });
 
+    return res.status(200).json({
+      success: true,
+      data: businessTypes,
+    });
+  } catch (error) {
+    console.error("Business types error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to retrieve business types",
+    });
+  }
+});
 // REGISTER SHOP AND OWNER
 router.post("/register", async (req, res) => {
   try {
@@ -228,7 +261,15 @@ router.post("/register", async (req, res) => {
         message: "Enter a valid phone number for your country."
       });
     }
-
+      if (
+      error instanceof Error &&
+      error.message === "BUSINESS_TYPE_UNAVAILABLE"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Selected business type is currently unavailable.",
+      });
+    }
     console.error("Registration error:", error);
 
     return res.status(500).json({
@@ -435,6 +476,13 @@ router.get(
               address: true,
               phone: true,
               gstin: true,
+              businessType: {
+                select: {
+                  id: true,
+                  code: true,
+                  name: true,
+                },
+              },
             },
           },
         },
