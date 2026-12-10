@@ -1,3 +1,4 @@
+import IndustryProductManager from "../components/products/IndustryProductManager";
 import "./PremiumCatalog.css";
 import ProductImage from "../components/products/ProductImage";
 import ProductExcelExportButton from "../components/products/ProductExcelExportButton";
@@ -67,7 +68,7 @@ const initialForm = {
 };
 
 export default function Products() {
-  const { userRole, storeName } = useOutletContext<{ userRole: string; storeName?: string }>();
+  const { userRole, storeName, businessTypeCode } = useOutletContext<{ userRole: string; storeName?: string; businessTypeCode?: string }>();
   const [products, setProducts] = useState<Product[]>([]);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [printingProduct, setPrintingProduct] = useState<Product | null>(null);
@@ -463,6 +464,22 @@ export default function Products() {
                     </td>
                   
 <td><div className="sd-product-row-actions">
+  {userRole === "OWNER" &&
+    businessTypeCode &&
+    businessTypeCode !== "LOADING" &&
+    !showForm &&
+    !showCategories &&
+    !editingProduct &&
+    !printingProduct &&
+    !showExcelImport &&
+    !saving &&
+    !blocked && (
+      <IndustryProductManager
+        key={`${product.id}-${businessTypeCode}`}
+        product={product}
+        businessTypeCode={businessTypeCode}
+      />
+    )}
   <button
     type="button"
     className="sd-product-edit-btn"

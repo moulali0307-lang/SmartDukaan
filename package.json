@@ -17,5 +17,8 @@
   "bugs": {
     "url": "https://github.com/moulali0307-lang/SmartDukaan/issues"
   },
-  "homepage": "https://github.com/moulali0307-lang/SmartDukaan#readme"
+  "homepage": "https://github.com/moulali0307-lang/SmartDukaan#readme",
+  "dependencies": {
+    "@zxing/browser": "^0.2.1"
+  }
 }

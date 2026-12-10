@@ -1,3 +1,4 @@
+import { getBusinessConfig, canAccessBusinessModule } from "../../config/businessTypes";
 import ProductRequestNotifications from "./ProductRequestNotifications";
 import NotificationPanel from "./NotificationPanel";
 import { useProductRequestNotifications } from "../../hooks/useProductRequestNotifications";
@@ -18,6 +19,7 @@ import {
 import { Link } from "react-router-dom";
 
 interface HeaderProps {
+  businessTypeCode: string;
   userRole: string;
   storeId: string | undefined;
   title: string;
@@ -52,6 +54,7 @@ const modules = [
 ];
 
 export default function Header({
+  businessTypeCode,
   title,
   description,
   onLogout,
@@ -79,11 +82,14 @@ export default function Header({
         : 0
     ) +
     (productRequests.data?.total ?? 0);
+  const industry = getBusinessConfig(businessTypeCode);
   const theme = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const [query, setQuery] = useState("");
 
-  const results = modules.filter((item) =>
+  const results = modules.filter(item =>
+    canAccessBusinessModule(businessTypeCode, item.path)
+  ).filter((item) =>
     item.name.toLowerCase().includes(query.toLowerCase()) || t(moduleKeys[item.path]).toLowerCase().includes(query.toLowerCase())
   );
 
@@ -99,6 +105,12 @@ export default function Header({
 
       <div>
         <h1>{title}</h1>
+        {businessTypeCode !== "LOADING" && (
+          <div className="sd-header-industry" style={{ color: industry.color }}>
+            <span className="sd-industry-dot" />
+            {industry.name}
+          </div>
+        )}
         <p>{description}</p>
       </div>
 
@@ -227,8 +239,8 @@ export default function Header({
     }
   >
     <option value="en">English</option>
-    <option value="te">à°¤à±†à°²à±à°—à±</option>
-    <option value="hi">à¤¹à¤¿à¤¨à¥à¤¦à¥€</option>
+    <option value="te">Ã Â°Â¤Ã Â±â€ Ã Â°Â²Ã Â±ÂÃ Â°â€”Ã Â±Â</option>
+    <option value="hi">Ã Â¤Â¹Ã Â¤Â¿Ã Â¤Â¨Ã Â¥ÂÃ Â¤Â¦Ã Â¥â‚¬</option>
   </select>
 </div>
 <div className="profile-dropdown-divider" />

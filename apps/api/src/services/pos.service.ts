@@ -1,3 +1,4 @@
+import { inspectIndustryCheckout } from "./industryCheckout.service.js";
 import { Prisma } from "../generated/prisma/index.js";
 import { prisma } from "../lib/prisma.js";
 import type { CreateSaleInput } from "../validators/pos.validator.js";
@@ -123,6 +124,21 @@ export async function createSale(
     const productMap = new Map(
       products.map((product) => [product.id, product])
     );
+
+    // Validate industry stock before financial processing.
+    try {
+      await inspectIndustryCheckout(
+        tx,
+        storeId,
+        quantities
+      );
+    } catch (error) {
+      throw new CheckoutConflictError(
+        error instanceof Error
+          ? error.message
+          : "Industry checkout validation failed."
+      );
+    }
 
     let subtotal = new Prisma.Decimal(0);
 

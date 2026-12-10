@@ -1,3 +1,4 @@
+import { businessFeatureFor, hasBusinessPermission } from "../services/businessPermissions.service.js";
 import { getEntitlements, featureFor } from "../services/planEntitlements.service.js";
 
 import type { Request, Response, NextFunction } from "express";
@@ -84,6 +85,16 @@ export async function authenticate(
         id: true,
         storeId: true,
         role: true,
+        store: {
+          select: {
+            businessType: {
+              select: {
+                code: true,
+                isActive: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -101,6 +112,26 @@ export async function authenticate(
     };
 
     const path = (req.originalUrl.split("?")[0] ?? "").toLowerCase().replace(/\/+$/, "");
+    const industryFeature = businessFeatureFor(path);
+
+    if (industryFeature) {
+      const businessType = user.store.businessType;
+
+      const allowed = hasBusinessPermission(
+        businessType?.code,
+        businessType?.isActive ?? true,
+        industryFeature
+      );
+
+      if (!allowed) {
+        return res.status(403).json({
+          success: false,
+          code: "BUSINESS_FEATURE_UNAVAILABLE",
+          message: "This feature is unavailable for your business type.",
+        });
+      }
+    }
+
     const feature = featureFor(path, req.method);
     if (feature && process.env.SUBSCRIPTION_FEATURE_ENFORCEMENT === "true") {
       try {

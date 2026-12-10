@@ -1,3 +1,36 @@
+import {
+  wholesaleQuoteSchema,
+  getWholesaleQuote,
+} from "../services/industryWholesale.service.js";
+
+import {
+  createIndustryVariantSchema,
+  listIndustryVariants,
+  createIndustryVariant,
+} from "../services/industryVariant.service.js";
+
+import {
+  createIndustryBatchSchema,
+  listIndustryBatches,
+  createIndustryBatch,
+} from "../services/industryBatch.service.js";
+
+import {
+  getIndustryWarranty,
+} from "../services/industryWarranty.service.js";
+
+import {
+  createIndustrySerialSchema,
+  listIndustrySerials,
+  createIndustrySerial,
+} from "../services/industrySerial.service.js";
+
+import {
+  industryProductDetailsSchema,
+  getIndustryProductDetails,
+  saveIndustryProductDetails,
+} from "../services/industryProduct.service.js";
+
 import multer from "multer";
 import sharp from "sharp";
 import { randomUUID } from "node:crypto";
@@ -955,6 +988,774 @@ router.get(
           message: "Unable to load image.",
         });
       }
+    }
+  }
+);
+
+
+router.get(
+  "/:id/industry-details",
+  authorize("OWNER", "MANAGER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const productId = req.params.id;
+
+    if (
+      typeof productId !== "string" ||
+      !productId.trim() ||
+      productId.length > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID.",
+      });
+    }
+
+    try {
+      const data = await getIndustryProductDetails(
+        req.auth.storeId,
+        productId
+      );
+
+      return res.json({
+        success: true,
+        data,
+      });
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === "PRODUCT_NOT_FOUND"
+      ) {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found.",
+        });
+      }
+
+      console.error("Industry product details error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to load industry details.",
+      });
+    }
+  }
+);
+
+router.patch(
+  "/:id/industry-details",
+  authorize("OWNER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const productId = req.params.id;
+
+    if (
+      typeof productId !== "string" ||
+      !productId.trim() ||
+      productId.length > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID.",
+      });
+    }
+
+    const parsed = industryProductDetailsSchema.safeParse(
+      req.body
+    );
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid industry product details.",
+        errors: parsed.error.flatten(),
+      });
+    }
+
+    if (Object.keys(parsed.data).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide at least one product detail.",
+      });
+    }
+
+    try {
+      const data = await saveIndustryProductDetails(
+        req.auth.storeId,
+        productId,
+        parsed.data
+      );
+
+      return res.json({
+        success: true,
+        message: "Industry product details saved.",
+        data,
+      });
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === "PRODUCT_NOT_FOUND"
+      ) {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found.",
+        });
+      }
+
+      console.error("Industry product update error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to save industry details.",
+      });
+    }
+  }
+);
+
+
+router.get(
+  "/:id/serials",
+  authorize("OWNER", "MANAGER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const productId = req.params.id;
+
+    if (
+      typeof productId !== "string" ||
+      !productId.trim() ||
+      productId.length > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID.",
+      });
+    }
+
+    try {
+      const data = await listIndustrySerials(
+        req.auth.storeId,
+        productId
+      );
+
+      return res.json({
+        success: true,
+        data,
+      });
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === "PRODUCT_NOT_FOUND"
+      ) {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found.",
+        });
+      }
+
+      console.error("Serial list error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to load serial numbers.",
+      });
+    }
+  }
+);
+
+router.post(
+  "/:id/serials",
+  authorize("OWNER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const productId = req.params.id;
+
+    if (
+      typeof productId !== "string" ||
+      !productId.trim() ||
+      productId.length > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID.",
+      });
+    }
+
+    const parsed = createIndustrySerialSchema.safeParse(
+      req.body
+    );
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid serial number or IMEI.",
+        errors: parsed.error.flatten(),
+      });
+    }
+
+    try {
+      const data = await createIndustrySerial(
+        req.auth.storeId,
+        productId,
+        parsed.data
+      );
+
+      return res.status(201).json({
+        success: true,
+        message: "Serial number registered successfully.",
+        data,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "";
+
+      if (message === "PRODUCT_NOT_FOUND") {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found or inactive.",
+        });
+      }
+
+      if (message === "SERIAL_ALREADY_EXISTS") {
+        return res.status(409).json({
+          success: false,
+          code: message,
+          message: "Serial number already registered.",
+        });
+      }
+
+      if (message === "IMEI_ALREADY_EXISTS") {
+        return res.status(409).json({
+          success: false,
+          code: message,
+          message: "IMEI already registered.",
+        });
+      }
+
+      if (message === "INSUFFICIENT_UNASSIGNED_STOCK") {
+        return res.status(409).json({
+          success: false,
+          code: message,
+          message: "No unassigned whole-unit stock available.",
+        });
+      }
+
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        ["P2002", "P2034"].includes(error.code)
+      ) {
+        return res.status(409).json({
+          success: false,
+          code: "SERIAL_REGISTRATION_CONFLICT",
+          message: "Inventory changed or serial already exists. Refresh and retry.",
+        });
+      }
+
+      console.error("Serial registration error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to register serial number.",
+      });
+    }
+  }
+);
+
+
+router.get(
+  "/serials/:serialId/warranty",
+  authorize("OWNER", "MANAGER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const serialId = req.params.serialId;
+
+    if (
+      typeof serialId !== "string" ||
+      !serialId.trim() ||
+      serialId.length > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid serial ID.",
+      });
+    }
+
+    try {
+      const data = await getIndustryWarranty(
+        req.auth.storeId,
+        serialId
+      );
+
+      return res.status(200).json({
+        success: true,
+        data,
+      });
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === "SERIAL_NOT_FOUND"
+      ) {
+        return res.status(404).json({
+          success: false,
+          message: "Device serial not found.",
+        });
+      }
+
+      console.error("Warranty lookup error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to retrieve warranty details.",
+      });
+    }
+  }
+);
+
+
+router.get(
+  "/:id/batches",
+  authorize("OWNER", "MANAGER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const productId = req.params.id;
+
+    if (
+      typeof productId !== "string" ||
+      !productId.trim() ||
+      productId.length > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID.",
+      });
+    }
+
+    try {
+      const data = await listIndustryBatches(
+        req.auth.storeId,
+        productId
+      );
+
+      return res.status(200).json({
+        success: true,
+        data,
+      });
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === "PRODUCT_NOT_FOUND"
+      ) {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found.",
+        });
+      }
+
+      console.error("Batch list error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to retrieve product batches.",
+      });
+    }
+  }
+);
+
+router.post(
+  "/:id/batches",
+  authorize("OWNER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const productId = req.params.id;
+
+    if (
+      typeof productId !== "string" ||
+      !productId.trim() ||
+      productId.length > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID.",
+      });
+    }
+
+    const parsed = createIndustryBatchSchema.safeParse(
+      req.body
+    );
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid batch details.",
+        errors: parsed.error.flatten(),
+      });
+    }
+
+    try {
+      const data = await createIndustryBatch(
+        req.auth.storeId,
+        productId,
+        parsed.data
+      );
+
+      return res.status(201).json({
+        success: true,
+        message: "Product batch registered successfully.",
+        data,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "";
+
+      if (message === "PRODUCT_NOT_FOUND") {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found or inactive.",
+        });
+      }
+
+      if (message === "BATCH_ALREADY_EXISTS") {
+        return res.status(409).json({
+          success: false,
+          code: message,
+          message: "Batch number already exists.",
+        });
+      }
+
+      if (message === "INSUFFICIENT_UNASSIGNED_STOCK") {
+        return res.status(409).json({
+          success: false,
+          code: message,
+          message: "Batch quantity exceeds unassigned stock.",
+        });
+      }
+
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        ["P2002", "P2034"].includes(error.code)
+      ) {
+        return res.status(409).json({
+          success: false,
+          code: "BATCH_REGISTRATION_CONFLICT",
+          message: "Inventory changed or batch already exists. Refresh and retry.",
+        });
+      }
+
+      console.error("Batch registration error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to register product batch.",
+      });
+    }
+  }
+);
+
+
+router.get(
+  "/:id/variants",
+  authorize("OWNER", "MANAGER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const productId = req.params.id;
+
+    if (
+      typeof productId !== "string" ||
+      !productId.trim() ||
+      productId.length > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID.",
+      });
+    }
+
+    try {
+      const data = await listIndustryVariants(
+        req.auth.storeId,
+        productId
+      );
+
+      return res.status(200).json({
+        success: true,
+        data,
+      });
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === "PRODUCT_NOT_FOUND"
+      ) {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found.",
+        });
+      }
+
+      console.error("Variant list error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to retrieve product variants.",
+      });
+    }
+  }
+);
+
+router.post(
+  "/:id/variants",
+  authorize("OWNER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const productId = req.params.id;
+
+    if (
+      typeof productId !== "string" ||
+      !productId.trim() ||
+      productId.length > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID.",
+      });
+    }
+
+    const parsed = createIndustryVariantSchema.safeParse(
+      req.body
+    );
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product variant details.",
+        errors: parsed.error.flatten(),
+      });
+    }
+
+    try {
+      const data = await createIndustryVariant(
+        req.auth.storeId,
+        productId,
+        parsed.data
+      );
+
+      return res.status(201).json({
+        success: true,
+        message: "Product variant created successfully.",
+        data,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "";
+
+      if (message === "PRODUCT_NOT_FOUND") {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found or inactive.",
+        });
+      }
+
+      const conflicts: Record<string, string> = {
+        VARIANT_ALREADY_EXISTS:
+          "Product variant already exists.",
+
+        SKU_ALREADY_EXISTS:
+          "SKU already exists in this store.",
+
+        BARCODE_ALREADY_EXISTS:
+          "Barcode already exists in this store.",
+
+        INSUFFICIENT_UNASSIGNED_STOCK:
+          "Variant quantity exceeds unassigned stock.",
+      };
+
+      if (
+        Object.prototype.hasOwnProperty.call(
+          conflicts,
+          message
+        )
+      ) {
+        return res.status(409).json({
+          success: false,
+          code: message,
+          message: conflicts[message],
+        });
+      }
+
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        ["P2002", "P2034"].includes(error.code)
+      ) {
+        return res.status(409).json({
+          success: false,
+          code: "VARIANT_REGISTRATION_CONFLICT",
+          message: "Inventory changed or variant already exists. Refresh and retry.",
+        });
+      }
+
+      console.error("Variant creation error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to create product variant.",
+      });
+    }
+  }
+);
+
+
+router.post(
+  "/:id/wholesale-quote",
+  authorize("OWNER", "MANAGER", "CASHIER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const productId = req.params.id;
+
+    if (
+      typeof productId !== "string" ||
+      !productId.trim() ||
+      productId.length > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID.",
+      });
+    }
+
+    const parsed = wholesaleQuoteSchema.safeParse(
+      req.body
+    );
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid purchase quantity.",
+        errors: parsed.error.flatten(),
+      });
+    }
+
+    try {
+      const data = await getWholesaleQuote(
+        req.auth.storeId,
+        productId,
+        parsed.data.quantity
+      );
+
+      return res.status(200).json({
+        success: true,
+        data,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "";
+
+      if (message === "PRODUCT_NOT_FOUND") {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found or inactive.",
+        });
+      }
+
+      if (message === "INSUFFICIENT_STOCK") {
+        return res.status(409).json({
+          success: false,
+          code: message,
+          message: "Requested quantity exceeds available stock.",
+        });
+      }
+
+      if (message === "INVALID_QUANTITY") {
+        return res.status(400).json({
+          success: false,
+          code: message,
+          message: "Invalid purchase quantity.",
+        });
+      }
+
+      console.error("Wholesale quote error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to calculate wholesale price.",
+      });
     }
   }
 );

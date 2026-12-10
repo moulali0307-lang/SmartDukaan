@@ -23,6 +23,11 @@ interface UserProfile {
     slug: string;
     currency: string;
     country: string;
+    businessType?: {
+      id: string;
+      code: string;
+      name: string;
+    } | null;
   };
 }
 
@@ -191,6 +196,10 @@ export default function DashboardLayout({
   const storeName = profile?.store?.name || "Smart Dukaan";
   const userName = profile?.name || "User";
   const userRole = profile?.role || "";
+  const businessTypeCode = profile
+    ? profile.store.businessType?.code ?? "RETAIL"
+    : "LOADING";
+
   const shopInitials = getInitials(storeName);
   const userInitials = getInitials(userName);
 
@@ -201,6 +210,7 @@ export default function DashboardLayout({
       )}
       <Sidebar
         storeName={storeName}
+        businessTypeCode={businessTypeCode}
         userName={userName}
         userRole={userRole}
         shopInitials={shopInitials}
@@ -211,6 +221,7 @@ export default function DashboardLayout({
         <Header
           userRole={userRole}
           storeId={profile?.store.id} onMenuToggle={() => window.innerWidth <= 900 ? setSidebarOpen(value => !value) : setSidebarCollapsed(value => !value)}
+          businessTypeCode={businessTypeCode}
           title={pageKey ? t(pageKey) : page.title}
           description={page.description}
           onLogout={onLogout}
@@ -219,10 +230,10 @@ export default function DashboardLayout({
 
         {profile?.store.id && <SubscriptionBanner key={profile.store.id} owner={userRole === "OWNER"} />}
         {userRole === "OWNER" && location.pathname === "/" && profile && <BusinessPanel key={profile.store.id} />}
-        <Outlet context={{ userRole, storeId: profile?.store.id }} />
+        <Outlet context={{ userRole, storeId: profile?.store.id, businessTypeCode }} />
 
         <footer>
-          {"Ã‚Â© 2026 Smart Dukaan. Built for smarter businesses."}
+          {"Ãƒâ€šÃ‚Â© 2026 Smart Dukaan. Built for smarter businesses."}
         </footer>
       </main>
     </div>

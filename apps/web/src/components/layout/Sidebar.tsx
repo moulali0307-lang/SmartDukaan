@@ -1,3 +1,4 @@
+import { getBusinessConfig, canAccessBusinessModule } from "../../config/businessTypes";
 import { CreditCard as SubscriptionIcon } from "lucide-react";
 import { Wallet as ExpenseMenuIcon } from "lucide-react";
 import { RotateCcw as SalesReturnIcon } from "lucide-react";
@@ -22,6 +23,7 @@ import { NavLink, useLocation as useSidebarLocation } from "react-router-dom";
 
 interface SidebarProps {
   storeName: string;
+  businessTypeCode: string;
   userName: string;
   userRole: string;
   shopInitials: string;
@@ -46,12 +48,14 @@ const menuItems = [
 
 export default function Sidebar({
   storeName,
+  businessTypeCode,
   userName,
   userRole,
   shopInitials,
   userInitials,
 }: SidebarProps) {
   const sidebarLocation = useSidebarLocation();
+  const industry = getBusinessConfig(businessTypeCode);
 
   const supplierLedgerActive =
     sidebarLocation.pathname === "/supplier-ledger" ||
@@ -107,6 +111,12 @@ export default function Sidebar({
         <div className="brand-logo">{shopInitials || "SD"}</div>
         <div>
           <h2>{storeName}</h2>
+          {businessTypeCode !== "LOADING" && (
+            <div className="sd-business-type-badge" style={{ color: industry.color }}>
+              <span className="sd-industry-dot" />
+              {industry.name}
+            </div>
+          )}
           <span>SMART DUKAAN</span>
         </div>
       </div>
@@ -134,6 +144,8 @@ export default function Sidebar({
         )}
 
         {menuItems.filter(item =>
+          canAccessBusinessModule(businessTypeCode, item.path)
+        ).filter(item =>
           !["/cash-register", "/expenses", "/reports"].includes(item.path) ||
           canViewCashRegister
         ).map((item) => {
@@ -158,7 +170,7 @@ export default function Sidebar({
           );
         })}
 
-        {canReviewRequests && (
+        {canReviewRequests && canAccessBusinessModule(businessTypeCode, "/product-requests") && (
           <NavLink
             to="/product-requests"
             className={({ isActive }) =>
@@ -170,7 +182,7 @@ export default function Sidebar({
           </NavLink>
         )}
 
-        {canViewMyRequests && (
+        {canViewMyRequests && canAccessBusinessModule(businessTypeCode, "/my-product-requests") && (
           <NavLink
             to="/my-product-requests"
             className={({ isActive }) =>
