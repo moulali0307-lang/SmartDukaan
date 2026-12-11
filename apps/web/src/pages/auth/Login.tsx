@@ -1,3 +1,4 @@
+
 import LanguageSelector from "../../components/ui/LanguageSelector";
 import { useText } from "../../i18n/language";
 
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { apiRequest, saveAccessToken } from "../../services/api";
 import "./Login.css";
+import "./AuthLightFields.css";
 
 interface LoginResponse {
   success: boolean;
@@ -180,7 +182,7 @@ export default function Login({ onLogin }: LoginProps) {
   }
 
   return (
-    <main className="login-page sd-signature-workspace">
+    <main className="login-page sd-auth-light-marker">
       <section className="login-brand-panel">
         <div className="login-brand">
           <div className="login-brand-icon">
@@ -205,7 +207,7 @@ export default function Login({ onLogin }: LoginProps) {
 </div>
 
 <div className="login-brand-footer">
-          Â© 2026 Smart Dukaan. Built for smarter businesses.
+          {"\u00A9"} 2026 Smart Dukaan. Built for smarter businesses.
         </div>
       </section>
 

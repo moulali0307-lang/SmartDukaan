@@ -1,0 +1,133 @@
+/* Smart Dukaan authentication theme isolation */
+
+html:has(.sd-auth-light-marker),
+body:has(.sd-auth-light-marker) {
+    color-scheme: light !important;
+    scrollbar-color: #cbd5d1 #f4f7f5 !important;
+    background: #f4f7f5 !important;
+}
+
+html body .login-page.sd-auth-light-marker {
+    color-scheme: light !important;
+    background: #f4f7f5 !important;
+    color: #172820 !important;
+}
+
+html body .sd-auth-light-marker .login-form-panel {
+    background: #f4f7f5 !important;
+    color: #172820 !important;
+}
+
+html body .sd-auth-light-marker .login-form-container {
+    background: #ffffff !important;
+    color: #172820 !important;
+}
+
+html body .sd-auth-light-marker .login-form-container h2,
+html body .sd-auth-light-marker .login-form-container label {
+    color: #173d2d !important;
+}
+
+/* Single clean border around input fields */
+
+html body .sd-auth-light-marker .login-input-wrap {
+    background: #ffffff !important;
+    border: 1px solid #dce4de !important;
+    color: #84948a !important;
+}
+
+html body .sd-auth-light-marker .login-input-wrap input {
+    background: transparent !important;
+    background-image: none !important;
+    color: #172820 !important;
+    -webkit-text-fill-color: #172820 !important;
+    caret-color: #172820 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    color-scheme: light !important;
+}
+
+html body .sd-auth-light-marker input::placeholder {
+    color: #849087 !important;
+    -webkit-text-fill-color: #849087 !important;
+    opacity: 1 !important;
+}
+
+html body .sd-auth-light-marker .login-input-wrap:focus-within {
+    border-color: #059669 !important;
+    box-shadow: 0 0 0 3px rgba(5,150,105,.12) !important;
+}
+
+html body .sd-auth-light-marker select,
+html body .sd-auth-light-marker select option,
+html body .sd-auth-light-marker textarea {
+    background: #ffffff !important;
+    color: #172820 !important;
+    -webkit-text-fill-color: #172820 !important;
+    border-color: #dce4de !important;
+    color-scheme: light !important;
+}
+
+html body .sd-auth-light-marker select:focus-visible {
+    outline: 2px solid #059669 !important;
+    outline-offset: 2px;
+}
+
+html body .sd-auth-light-marker input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+    -webkit-text-fill-color: #172820 !important;
+}
+
+/* Desktop branding */
+
+html body .sd-auth-light-marker .login-brand {
+    color: #ffffff !important;
+    font-weight: 800;
+}
+
+html body .sd-auth-light-marker .login-brand strong {
+    color: #d5ad63 !important;
+}
+
+/* Mobile branding */
+
+html body .sd-auth-light-marker .login-mobile-brand,
+html body .sd-auth-light-marker .login-mobile-brand span {
+    color: #12382b !important;
+    font-weight: 800;
+}
+
+html body .sd-auth-light-marker .login-mobile-brand strong {
+    color: #a17b35 !important;
+}
+
+html body .sd-auth-light-marker .login-mobile-brand > svg {
+    color: #12382b !important;
+    background: #d5ad63 !important;
+    padding: 8px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+/* Light registration scrollbar */
+
+html body .sd-auth-light-marker * {
+    scrollbar-color: #cbd5d1 #f4f7f5 !important;
+    scrollbar-width: thin;
+}
+
+body:has(.sd-auth-light-marker) #sdp-theme-launcher {
+    display: none !important;
+}
+
+@media (max-width: 900px) {
+    html body .sd-auth-light-marker input,
+    html body .sd-auth-light-marker select {
+        font-size: 16px !important;
+    }
+}

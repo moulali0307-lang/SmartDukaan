@@ -1,3 +1,4 @@
+
 import LanguageSelector from "../../components/ui/LanguageSelector";
 import { useText } from "../../i18n/language";
 
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { apiRequest, saveAccessToken } from "../../services/api";
 import "./Login.css";
+import "./AuthLightFields.css";
 
 interface RegistrationCountry {
   code: string;
@@ -314,7 +316,7 @@ export default function Register({ onLogin }: RegisterProps) {
     setStep(value => Math.min(4, value + 1));
   }
   return (
-    <main className="login-page sd-register-page sd-signature-workspace">
+    <main className="login-page sd-register-page sd-auth-light-marker">
       <section className="login-brand-panel">
         <div className="login-brand">
           <div className="login-brand-icon">
@@ -342,7 +344,7 @@ export default function Register({ onLogin }: RegisterProps) {
 </div>
 
 <div className="login-brand-footer">
-          Ãƒâ€šÃ‚Â© 2026 Smart Dukaan. Built for smarter businesses.
+          {"\u00A9"} 2026 Smart Dukaan. Built for smarter businesses.
         </div>
       </section>
 
@@ -484,8 +486,7 @@ export default function Register({ onLogin }: RegisterProps) {
 
               {selectedCountry && (
                 <div className="sd-register-currency">
-                  Currency: {selectedCountry.currencySymbol}
-                  {" "}{selectedCountry.currency}
+                  Currency: {selectedCountry.currency}
                   <br />
                   Country code: {selectedCountry.phoneCode}
                 </div>
