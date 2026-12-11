@@ -55,7 +55,7 @@ export default function ReceiptActions({ receipt }: Props) {
     return () => controller.abort();
   }, []);
   const receiptText = [
-    branding?.name ?? "SMART DUKAAN",
+    branding?.name ?? "MANA BUSINESS",
     ...(branding?.address ? [branding.address] : []),
     ...(branding?.phone ? ["Shop phone: " + branding.phone] : []),
     ...(branding?.gstin ? ["GSTIN: " + branding.gstin] : []),
@@ -76,7 +76,7 @@ export default function ReceiptActions({ receipt }: Props) {
     "Grand Total: " + money(receipt.totalAmount),
     ...(receipt.payments?.map(payment => `${payment.method}: ${money(payment.amount)}`) ?? []),
     "Thank you for shopping with us!",
-    "Powered by Smart Dukaan",
+    "Powered by Mana Business",
   ].join("\n");
 
   async function downloadInvoicePdf() {
@@ -101,7 +101,7 @@ export default function ReceiptActions({ receipt }: Props) {
       if(y>245){doc.addPage();y=14;}
       autoTable(doc,{startY:y,body:[["Subtotal",amount(receipt.subtotal)],["Discount",amount(receipt.discountAmount)],["Tax",amount(receipt.taxAmount)],["GRAND TOTAL",amount(receipt.totalAmount)],...(receipt.payments??[]).map(p=>["Recorded " + p.method,amount(p.amount)])],theme:"grid",styles:{fontSize:10,cellPadding:3},columnStyles:{1:{halign:"right"}},margin:{left:80,right:14,top:14,bottom:18},didParseCell: d=>{if(d.section==="body" && d.row.index===3){d.cell.styles.fillColor=[6,95,70];d.cell.styles.textColor=[255,255,255];d.cell.styles.fontStyle="bold";}}});
       const pages=doc.getNumberOfPages();
-      for(let p=1;p<=pages;p++){doc.setPage(p);doc.setFontSize(9);doc.setTextColor(100,116,139);doc.text("Powered by Smart Dukaan",14,287);doc.text(`${p} / ${pages}`,196,287,{align:"right"});}
+      for(let p=1;p<=pages;p++){doc.setPage(p);doc.setFontSize(9);doc.setTextColor(100,116,139);doc.text("Powered by Mana Business",14,287);doc.text(`${p} / ${pages}`,196,287,{align:"right"});}
       doc.save("Invoice-" + receipt.invoiceNumber.replace(/[^a-zA-Z0-9_-]/g,"-") + ".pdf");
       setMessage("PDF download requested.");
     } catch { setMessage("Unable to generate PDF. Use Print A4 / Save as PDF instead."); }
@@ -208,7 +208,7 @@ export default function ReceiptActions({ receipt }: Props) {
     if (width === 210) {
       style.textContent = `@page{size:A4;margin:15mm} *{box-sizing:border-box} body{font:13px Arial,sans-serif;color:#172033;margin:0;background:white} .brand{border-bottom:3px solid #047857;padding:0 0 18px;margin-bottom:22px} h1{font-size:28px;color:#065f46;margin:0 0 8px} h2{font-size:16px;letter-spacing:2px;margin:0 0 12px} p{margin:5px 0;overflow-wrap:anywhere} .meta{background:#f0fdf4;padding:14px;margin-bottom:20px;border:1px solid #bbf7d0} table{width:100%;border-collapse:collapse;table-layout:fixed} th,td{padding:11px 7px;border-bottom:1px solid #dbe4e1;text-align:right;overflow-wrap:anywhere} th{background:#065f46;color:white} th:first-child,td:first-child{text-align:left;width:40%} thead{display:table-header-group} tr{break-inside:avoid} .totals{width: min(100%,340px);margin:22px 0 0 auto;break-inside:avoid} .line{display:flex;justify-content:space-between;gap:12px;padding:8px;border-bottom:1px solid #dbe4e1} .grand{background:#065f46;color:white;font-weight:bold;font-size:18px;padding:13px} footer{text-align:center;border-top:1px solid #dbe4e1;margin-top:28px;padding:15px;color:#065f46} @media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}`;
       const header = add(doc.body,"header","","brand");
-      add(header,"h1",branding?.name ?? "Smart Dukaan");
+      add(header,"h1",branding?.name ?? "Mana Business");
       if (branding?.address) add(header,"p",branding.address);
       if (branding?.phone) add(header,"p","Phone: " + branding.phone);
       if (branding?.gstin) add(header,"p","GSTIN: " + branding.gstin);
@@ -239,7 +239,7 @@ export default function ReceiptActions({ receipt }: Props) {
       for (const payment of receipt.payments ?? []) line("Recorded " + payment.method,money(payment.amount));
       const footer = add(doc.body,"footer");
       add(footer,"strong","Thank you for shopping with us!");
-      add(footer,"p","Powered by Smart Dukaan");
+      add(footer,"p","Powered by Mana Business");
     } else {
       style.textContent = `@page{margin:3mm} body{width:${width-6}mm;margin:0;color:#111;background:white;font:11px Arial,sans-serif} h2{text-align:center;font-size:16px;margin:5px 0} pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font:inherit} `;
       add(doc.body,"h2","SALES RECEIPT");

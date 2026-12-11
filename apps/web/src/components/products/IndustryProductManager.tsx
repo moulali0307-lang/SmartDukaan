@@ -523,7 +523,7 @@ export default function IndustryProductManager({
           <div className="sd-industry-content">
             <header className="sd-industry-header">
               <div>
-                <small>SMART DUKAAN</small>
+                <small>MANA BUSINESS</small>
                 <h2>Advanced Product Manager</h2>
                 <p>{product.name}</p>
               </div>

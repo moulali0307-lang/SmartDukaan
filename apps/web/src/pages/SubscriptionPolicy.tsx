@@ -85,7 +85,7 @@ export default function SubscriptionPolicy(props: Props) {
         </div>
 
         <div>
-          <span>SMART DUKAAN MEMBERSHIP</span>
+          <span>MANA BUSINESS MEMBERSHIP</span>
           <h2>Start smarter. Grow faster.</h2>
           <p>Transparent subscription and billing policy.</p>
         </div>

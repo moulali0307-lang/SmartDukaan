@@ -62,7 +62,7 @@ export async function exportReportExcel(
 
   const workbook = new ExcelJS.Workbook();
 
-  workbook.creator = "Smart Dukaan";
+  workbook.creator = "Mana Business";
   workbook.created = new Date();
 
   const usedNames = new Set<string>();
@@ -98,7 +98,7 @@ export async function exportReportExcel(
 
     const heading = sheet.getCell("A1");
 
-    heading.value = "SMART DUKAAN | " + options.title;
+    heading.value = "MANA BUSINESS | " + options.title;
 
     heading.font = {
       bold: true,

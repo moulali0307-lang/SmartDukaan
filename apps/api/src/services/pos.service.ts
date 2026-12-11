@@ -77,6 +77,45 @@ export async function createSale(
 
   try {
     return await prisma.$transaction(async (tx) => {
+
+      // Serialize operations for the same checkout reference.
+      if (requestId) {
+        const lockKey =
+          JSON.stringify(["sd-checkout-v1", storeId, requestId]);
+
+        await tx.$queryRaw`
+          SELECT 1 AS locked
+          FROM pg_advisory_xact_lock(
+            hashtextextended(${lockKey}, 0::bigint)
+          )
+        `;
+
+        const reconciliation =
+          await tx.checkoutReconciliation.findUnique({
+            where: {
+              storeId_requestId: {
+                storeId,
+                requestId
+              }
+            },
+            select: {
+              status: true
+            }
+          });
+
+        if (reconciliation?.status === "CANCELLED") {
+          throw new CheckoutConflictError(
+            "This checkout reference has been cancelled."
+          );
+        }
+
+        if (reconciliation?.status === "UNDER_REVIEW") {
+          throw new CheckoutConflictError(
+            "This checkout is under manager review."
+          );
+        }
+      }
+
       if (requestId) {
         const previous = await tx.sale.findUnique({
           where: {

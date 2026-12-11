@@ -25,7 +25,7 @@ export function printCreditReceipt(details: ReceiptDetails, currency: string) {
 
   const doc = popup.document;
 
-  doc.title = "Smart Dukaan - Payment Receipt";
+  doc.title = "Mana Business - Payment Receipt";
 
   const style = doc.createElement("style");
 
@@ -63,7 +63,7 @@ export function printCreditReceipt(details: ReceiptDetails, currency: string) {
     doc.body.appendChild(element);
   }
 
-  add("h1", "SMART DUKAAN");
+  add("h1", "MANA BUSINESS");
   add("h2", "PAYMENT RECEIPT");
   add("hr", "");
 
@@ -116,7 +116,7 @@ export function sendCreditReminder(
     "Kindly clear the pending amount at your convenience.",
     "",
     "Thank you,",
-    "Smart Dukaan",
+    "Mana Business",
   ].join("\n");
 
   window.open(

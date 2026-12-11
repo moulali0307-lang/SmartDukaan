@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Check,
@@ -195,7 +195,7 @@ export default function Pricing() {
       <header className="sp-header">
         <Link to="/login" className="sp-brand">
           <span>SD</span>
-          Smart Dukaan
+          Mana Business
         </Link>
 
         <Link to="/login" className="sp-login">
@@ -398,7 +398,7 @@ export default function Pricing() {
       )}
 
       <footer className="sp-footer">
-        Â© {new Date().getFullYear()} Smart Dukaan.
+        Â© {new Date().getFullYear()} Mana Business.
         Built for smarter businesses.
       </footer>
 

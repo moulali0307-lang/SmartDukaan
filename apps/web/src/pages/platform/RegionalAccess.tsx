@@ -239,7 +239,7 @@ export default function RegionalAccess({token}: {token: string}) {
               {
                 key: "launchEnabled",
                 title: "Global Launch",
-                description: "Allow eligible shops to access Smart Dukaan."
+                description: "Allow eligible shops to access Mana Business."
               },
               {
                 key: "registrationOpen",

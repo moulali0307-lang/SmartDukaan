@@ -1,0 +1,60 @@
+.sd-connectivity {
+  position: fixed;
+  left: 50%;
+  bottom: max(76px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 14px 18px;
+  border: 1px solid;
+  border-radius: 14px;
+  box-shadow: 0 12px 35px #00000025;
+  font-family: Inter, "Segoe UI", sans-serif;
+}
+
+.sd-connectivity strong,
+.sd-connectivity small {
+  display: block;
+}
+
+.sd-connectivity strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.sd-connectivity small {
+  font-size: 12px;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.sd-disconnected {
+  background: #fff7ed;
+  color: #9a3412;
+  border-color: #fdba74;
+}
+
+.sd-connected {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #6ee7b7;
+}
+
+.sd-connectivity-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@media print {
+  .sd-connectivity {
+    display: none;
+  }
+}

@@ -260,19 +260,19 @@ export default function Expenses() {
       <div className="exp-cards">
         <article>
           <span>Total Expenses</span>
-          <strong>{summary ? money(summary.totalExpenses) : "â€”"}</strong>
+          <strong>{summary ? money(summary.totalExpenses) : "—"}</strong>
           <small>Selected period</small>
         </article>
 
         <article>
           <span>Transactions</span>
-          <strong>{summary?.expenseCount ?? "â€”"}</strong>
+          <strong>{summary?.expenseCount ?? "—"}</strong>
           <small>Active expense records</small>
         </article>
 
         <article>
           <span>Expense Categories</span>
-          <strong>{summary?.categories.length ?? "â€”"}</strong>
+          <strong>{summary?.categories.length ?? "—"}</strong>
           <small>Categories used</small>
         </article>
       </div>

@@ -18,10 +18,10 @@ export async function sendPasswordResetEmail(
     body: JSON.stringify({
       from,
       to: [to],
-      subject: "Smart Dukaan - Password Reset OTP",
+      subject: "Mana Business - Password Reset OTP",
       html: `
         <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto">
-          <h2>Smart Dukaan</h2>
+          <h2>Mana Business</h2>
           <p>Your password reset verification code is:</p>
           <h1 style="letter-spacing:8px">${otp}</h1>
           <p>This code expires in 10 minutes.</p>

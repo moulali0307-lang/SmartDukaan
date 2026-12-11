@@ -169,7 +169,7 @@ export default function ProductExcelImportDialog({
           <h2 id="sd-excel-import-title">
             Import Products
           </h2>
-          <p>Upload your Smart Dukaan Excel template.</p>
+          <p>Upload your Mana Business Excel template.</p>
         </div>
 
         <button
@@ -252,7 +252,7 @@ export default function ProductExcelImportDialog({
       <div className="sd-excel-import-instructions">
         <strong>Before importing</strong>
         <ul>
-          <li>Use the Smart Dukaan Excel template.</li>
+          <li>Use the Mana Business Excel template.</li>
           <li>Maximum 1000 products per file.</li>
           <li>Keep SKU and barcode values as text.</li>
           <li>Leave barcode blank for automatic generation.</li>

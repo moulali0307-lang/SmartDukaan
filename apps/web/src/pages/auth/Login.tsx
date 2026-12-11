@@ -207,7 +207,7 @@ export default function Login({ onLogin }: LoginProps) {
 </div>
 
 <div className="login-brand-footer">
-          {"\u00A9"} 2026 Smart Dukaan. Built for smarter businesses.
+          {"\u00A9"} 2026 Mana Business. Built for smarter businesses.
         </div>
       </section>
 
@@ -294,12 +294,12 @@ export default function Login({ onLogin }: LoginProps) {
                   className="login-submit"
                   disabled={loading}
                 >
-                  {loading ? "Signing in..." : tr("Sign in to Smart Dukaan", "\u0C32\u0C3E\u0C17\u0C3F\u0C28\u0C4D", "\u0932\u0949\u0917\u093F\u0928")}
+                  {loading ? "Signing in..." : tr("Sign in to Mana Business", "\u0C32\u0C3E\u0C17\u0C3F\u0C28\u0C4D", "\u0932\u0949\u0917\u093F\u0928")}
                 </button>
               </form>
 
               <p className="login-help">
-                New to Smart Dukaan?{" "}
+                New to Mana Business?{" "}
                 <a href="/register">{tr("Create an account", "\u0C16\u0C3E\u0C24\u0C3E \u0C38\u0C43\u0C37\u0C4D\u0C1F\u0C3F\u0C02\u0C1A\u0C02\u0C21\u0C3F", "\u0916\u093E\u0924\u093E \u092C\u0928\u093E\u090F\u0902")}</a>
               </p>
 

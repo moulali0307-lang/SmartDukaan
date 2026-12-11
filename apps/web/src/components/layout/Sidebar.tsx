@@ -117,7 +117,7 @@ export default function Sidebar({
               {industry.name}
             </div>
           )}
-          <span>SMART DUKAAN</span>
+          <span>MANA BUSINESS</span>
         </div>
       </div>
 

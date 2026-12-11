@@ -311,4 +311,104 @@ router.get("/invoice-history/:id", invoiceAuth, invoiceRole("OWNER", "MANAGER"),
   if (!sale) return res.status(404).json({success:false,message:"Completed invoice unavailable"});
   return res.json({success:true,data:sale});
 });
+// Read-only transaction recovery.
+router.get(
+  "/sales/recovery/:requestId",
+  authorize("OWNER", "MANAGER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    try {
+      if (!req.auth) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required."
+        });
+      }
+
+      const requestId = req.params.requestId;
+
+      if (
+        typeof requestId !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid transaction reference."
+        });
+      }
+
+      const sale = await prisma.sale.findUnique({
+        where: {
+          storeId_requestId: {
+            storeId: req.auth.storeId,
+            requestId
+          }
+        },
+        select: {
+          id: true,
+          invoiceNumber: true,
+          currency: true,
+          createdAt: true,
+          customerName: true,
+          customerPhone: true,
+          subtotal: true,
+          discountAmount: true,
+          taxRate: true,
+          taxAmount: true,
+          totalAmount: true,
+          status: true,
+          items: {
+            include: {
+              industryAllocations: true
+            }
+          },
+          payments: {
+            select: {
+              method: true,
+              amount: true
+            }
+          }
+        }
+      });
+
+      if (!sale) {
+        return res.json({
+          success: true,
+          data: {
+            state: "NOT_FOUND",
+            sale: null
+          }
+        });
+      }
+
+      if (sale.status !== "COMPLETED") {
+        return res.json({
+          success: true,
+          data: {
+            state: "REVIEW_REQUIRED",
+            sale: null
+          }
+        });
+      }
+
+      return res.json({
+        success: true,
+        data: {
+          state: "CONFIRMED",
+          sale
+        }
+      });
+
+    } catch (error) {
+      console.error("Transaction recovery failed:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to verify transaction."
+      });
+    }
+  }
+);
+
 export default router;

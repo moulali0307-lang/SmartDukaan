@@ -344,7 +344,7 @@ export default function Register({ onLogin }: RegisterProps) {
 </div>
 
 <div className="login-brand-footer">
-          {"\u00A9"} 2026 Smart Dukaan. Built for smarter businesses.
+          {"\u00A9"} 2026 Mana Business. Built for smarter businesses.
         </div>
       </section>
 

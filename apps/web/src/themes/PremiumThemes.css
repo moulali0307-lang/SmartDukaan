@@ -1,4 +1,4 @@
-﻿/* SMART DUKAAN SIGNATURE PREMIUM THEME SYSTEM */
+/* MANA BUSINESS SIGNATURE PREMIUM THEME SYSTEM */
 
 html[data-sd-premium-theme] {
   background: var(--sdp-bg);
@@ -444,3 +444,164 @@ html[data-sd-premium-theme] .app :is(
     display: none !important;
   }
 }
+
+/* SD MEGA MODE UI START */
+
+html[data-sd-premium-theme] .app .sds-page {
+  color: var(--sdp-text) !important;
+  min-width: 0;
+  padding-bottom: 80px;
+}
+
+html[data-sd-premium-theme] .app .sds-heading h2,
+html[data-sd-premium-theme] .app .sds-panel h3,
+html[data-sd-premium-theme] .app .sds-plan-heading h2 {
+  color: var(--sdp-text) !important;
+}
+
+html[data-sd-premium-theme] .app .sds-page :is(
+  .sds-heading p,
+  .sds-plan-heading p,
+  .sds-details span,
+  .sds-footnote,
+  .sds-tax,
+  .sds-empty,
+  .sds-price small
+) {
+  color: var(--sdp-muted) !important;
+}
+
+html[data-sd-premium-theme] .app .sds-page :is(
+  .sds-panel,
+  .sds-plan,
+  .sds-details > div,
+  .sds-notice,
+  .sds-message
+) {
+  background: var(--sdp-surface) !important;
+  color: var(--sdp-text) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app .sds-page .sds-price {
+  color: var(--sdp-text) !important;
+}
+
+html[data-sd-premium-theme] .app .sds-page .sds-cycle {
+  background: var(--sdp-soft) !important;
+}
+
+html[data-sd-premium-theme] .app .sds-page .sds-cycle button {
+  color: var(--sdp-text) !important;
+}
+
+html[data-sd-premium-theme] .app .sds-page :is(
+  .sds-action,
+  .sds-cycle button.active
+) {
+  background: var(--sdp-accent) !important;
+  color: var(--sdp-on-accent) !important;
+}
+
+html[data-sd-premium-theme] .app .sds-page .sds-warning {
+  background: #f59e0b18 !important;
+  color: var(--sdp-text) !important;
+  border-color: #f59e0b66 !important;
+}
+
+html[data-sd-premium-theme] .app .sds-page .sds-refresh {
+  background: var(--sdp-surface) !important;
+  color: var(--sdp-text) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+/* Header alignment */
+
+html .app .topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 14px !important;
+  min-width: 0;
+}
+
+html .app .topbar > div:not(.top-actions) {
+  flex: 1 1 auto !important;
+  min-width: 0;
+  text-align: left !important;
+}
+
+html .app .topbar h1 {
+  overflow-wrap: anywhere;
+}
+
+html .app .topbar .top-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex: 0 0 auto !important;
+  gap: 8px !important;
+  margin-left: auto !important;
+  width: auto !important;
+}
+
+html .app .topbar .top-actions > button {
+  flex-shrink: 0 !important;
+}
+
+html .app .topbar .sd-premium-search {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  width: auto !important;
+  min-width: 40px !important;
+  padding: 0 12px !important;
+  height: 40px !important;
+  white-space: nowrap !important;
+}
+
+html .app .topbar .sd-premium-search svg {
+  display: block !important;
+  flex-shrink: 0 !important;
+}
+
+@media (max-width: 1200px) {
+  html .app .topbar .sd-premium-search span {
+    display: none !important;
+  }
+
+  html .app .topbar .sd-premium-search {
+    width: 40px !important;
+    padding: 0 !important;
+  }
+}
+
+@media (max-width: 600px) {
+  html .app .topbar {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 12px !important;
+  }
+
+  html .app .topbar h1 {
+    font-size: 18px !important;
+  }
+
+  html .app .topbar .top-actions {
+    gap: 6px !important;
+  }
+
+  html .app .sds-page .sds-plans,
+  html .app .sds-page .sds-stats,
+  html .app .sds-page .sds-details {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html .app .sds-page .sds-panel {
+    padding: 14px !important;
+    min-width: 0;
+  }
+}
+
+/* SD MEGA MODE UI END */

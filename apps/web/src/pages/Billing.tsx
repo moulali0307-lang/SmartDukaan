@@ -1,3 +1,15 @@
+import {
+  beginCheckout,
+  getPendingCheckout,
+  acknowledgeConfirmedSale
+} from "../services/checkoutJournal";
+
+import type {
+  PendingCheckout
+} from "../services/checkoutJournal";
+
+import OfflineDraftPanel from "../components/billing/OfflineDraftPanel";
+import { getSharedSessionId } from "../services/api";
 import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import "./PremiumCatalog.css";
 import ProductImage from "../components/products/ProductImage";
@@ -96,9 +108,10 @@ function quantityStep(unit: string) {
 }
 
 export default function Billing() {
-  const { userRole } = useOutletContext<{
+  const { userRole, storeId, userId } = useOutletContext<{
     userRole: string;
     storeId?: string;
+    userId?: string;
   }>();
 
   const canRegisterProduct = userRole === "OWNER";
@@ -138,6 +151,71 @@ export default function Billing() {
   const [refresh, setRefresh] = useState(0);
   const [checkoutBlocked, setCheckoutBlocked] = useState(false);
   const checkoutLock = useRef(false);
+  const [posOnline, setPosOnline] =
+    useState(navigator.onLine);
+
+  const checkoutRequestId = useRef<string | null>(null);
+  const [pendingCheckout, setPendingCheckout] =
+    useState<PendingCheckout | null>(null);
+
+  const [journalReady, setJournalReady] =
+    useState(false);
+
+  const [journalError, setJournalError] =
+    useState("");
+
+  const [recovering, setRecovering] =
+    useState(false);
+
+  const [recoveryMessage, setRecoveryMessage] =
+    useState("");
+
+  useEffect(() => {
+    function readJournal() {
+      try {
+        if (!storeId || !userId) {
+          setJournalReady(false);
+          return;
+        }
+
+        const pending = getPendingCheckout(storeId);
+
+        setPendingCheckout(pending);
+        setJournalReady(true);
+        setJournalError("");
+
+      } catch {
+        setJournalReady(false);
+        setJournalError(
+          "Transaction journal unavailable. Checkout disabled."
+        );
+      }
+    }
+
+    readJournal();
+
+    window.addEventListener("storage", readJournal);
+    window.addEventListener("focus", readJournal);
+
+    return () => {
+      window.removeEventListener("storage", readJournal);
+      window.removeEventListener("focus", readJournal);
+    };
+  }, [storeId, userId]);
+
+
+  useEffect(() => {
+    const update = () => setPosOnline(navigator.onLine);
+
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+
 
   const [showScanner, setShowScanner] = useState(false);
   const [scanLoading, setScanLoading] = useState(false);
@@ -289,7 +367,7 @@ export default function Billing() {
       }[paymentMethod]
     : false;
 
-  const canCheckout = requestBarcode === null &&
+  const canCheckout = journalReady && !pendingCheckout && !recovering && !!storeId && !!userId && !!navigator.locks && posOnline && requestBarcode === null &&
     registrationBarcode === null &&
     !scanLoading &&
     !showScanner &&
@@ -301,6 +379,103 @@ export default function Billing() {
     paymentAllowed &&
     !saving &&
     !checkoutBlocked;
+
+  async function recoverPendingSale() {
+    if (
+      !storeId ||
+      !userId ||
+      recovering ||
+      checkoutLock.current ||
+      !navigator.onLine
+    ) return;
+
+    if (userRole !== "OWNER" && userRole !== "MANAGER") {
+      setRecoveryMessage(
+        "Ask the store owner or manager to verify this sale."
+      );
+      return;
+    }
+
+    const session = getSharedSessionId();
+
+    checkoutLock.current = true;
+    setRecovering(true);
+    setRecoveryMessage("");
+
+    try {
+      const pending = getPendingCheckout(storeId);
+
+      if (!pending) {
+        setPendingCheckout(null);
+        setRecoveryMessage(
+          "No pending transaction on this browser."
+        );
+        return;
+      }
+
+      const response = await apiRequest<{
+        success: boolean;
+        data: {
+          state: "CONFIRMED" | "NOT_FOUND" | "REVIEW_REQUIRED";
+          sale: SaleResult | null;
+        };
+      }>(
+        "/api/pos/sales/recovery/" +
+        encodeURIComponent(pending.requestId),
+        { cache: "no-store" }
+      );
+
+      if (
+        session !== getSharedSessionId() ||
+        !billingActive.current
+      ) {
+        throw new Error("Account session changed.");
+      }
+
+      if (
+        response.success &&
+        response.data.state === "CONFIRMED" &&
+        response.data.sale?.invoiceNumber
+      ) {
+        await acknowledgeConfirmedSale(
+          storeId,
+          pending.userId,
+          pending.requestId
+        );
+
+        setPendingCheckout(null);
+        checkoutRequestId.current = null;
+        setCheckoutBlocked(false);
+        setCart([]);
+        setDiscount("0");
+        setCartError("");
+        setReceipt(response.data.sale);
+        setMobileCartOpen(true);
+        setRefresh(previous => previous + 1);
+
+        setRecoveryMessage(
+          "Existing invoice recovered. No new sale created."
+        );
+
+      } else {
+        setRecoveryMessage(
+          "Sale is not confirmed. Do not collect payment again. " +
+          "Verify sales records and external payment status."
+        );
+      }
+
+    } catch (error) {
+      setRecoveryMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to verify transaction."
+      );
+
+    } finally {
+      checkoutLock.current = false;
+      setRecovering(false);
+    }
+  }
 
   async function completeSale() {
     if (requestBarcode !== null) return;
@@ -319,7 +494,14 @@ export default function Billing() {
       ". Final amount is calculated by the server."
     );
 
-    if (!confirmed) return;
+    if (!confirmed || !navigator.onLine) return;
+
+    if (!storeId || !userId) return;
+
+    const requestId = crypto.randomUUID();
+    const checkoutSession = getSharedSessionId();
+
+    checkoutRequestId.current = requestId;
 
     checkoutLock.current = true;
     setSaving(true);
@@ -327,11 +509,30 @@ export default function Billing() {
     setReceipt(null);
 
     try {
+      const pending = await beginCheckout(
+        storeId,
+        userId,
+        requestId
+      );
+
+      setPendingCheckout(pending);
+
+      if (
+        checkoutSession !== getSharedSessionId() ||
+        !billingActive.current ||
+        !navigator.onLine
+      ) {
+        throw new Error(
+          "Checkout session changed. Verification required."
+        );
+      }
+
       const response = await apiRequest<SaleResponse>(
         "/api/pos/sales",
         {
           method: "POST",
           body: JSON.stringify({
+            requestId,
             items: cart.map(item => ({
               productId: item.id,
               quantity: item.quantity
@@ -346,6 +547,21 @@ export default function Billing() {
         throw new Error("Sale confirmation was not received.");
       }
 
+      if (
+        checkoutSession !== getSharedSessionId() ||
+        !billingActive.current
+      ) {
+        throw new Error("Checkout session changed.");
+      }
+
+      await acknowledgeConfirmedSale(
+        storeId,
+        userId,
+        requestId
+      );
+
+      setPendingCheckout(null);
+      checkoutRequestId.current = null;
       setReceipt(response.data);
       setCart([]);
       setDiscount("0");
@@ -572,6 +788,97 @@ function updateQuantity(id: string, quantity: number) {
     setCart(previous =>
       previous.filter(item => item.id !== id)
     );
+    setCartError("");
+  }
+
+  async function restoreOfflineCart(
+    items: { productId: string; quantity: number }[]
+  ) {
+    if (
+      checkoutLock.current ||
+      checkoutBlocked ||
+      scanLock.current ||
+      !navigator.onLine ||
+      cart.length > 0
+    ) {
+      throw new Error("Cart cannot be restored right now.");
+    }
+
+    const session = getSharedSessionId();
+
+    const response = await apiRequest<ProductResponse>(
+      "/api/pos/products?search="
+    );
+
+    if (
+      session !== getSharedSessionId() ||
+      !billingActive.current
+    ) {
+      throw new Error("Billing session changed.");
+    }
+
+    if (!response.success || !Array.isArray(response.data)) {
+      throw new Error("Unable to verify current products.");
+    }
+
+    const restored: CartItem[] = [];
+
+    if (!items.length || items.length > 100) {
+      throw new Error("Invalid draft item count.");
+    }
+
+    const seen = new Set<string>();
+
+    for (const item of items) {
+      const product = response.data.find(
+        row => row.id === item.productId
+      );
+
+      if (!product) {
+        throw new Error(
+          "A saved product is unavailable in the current catalog."
+        );
+      }
+
+      if (
+        seen.has(item.productId) ||
+        !Number.isFinite(item.quantity) ||
+        item.quantity <= 0 ||
+        item.quantity > Number(product.stock) ||
+        roundQuantity(item.quantity) !== item.quantity ||
+        (
+          quantityStep(product.unit) === 1 &&
+          !Number.isInteger(item.quantity)
+        )
+      ) {
+        throw new Error(
+          "Review saved quantity for " + product.name
+        );
+      }
+
+      seen.add(item.productId);
+
+      restored.push({
+        ...product,
+        quantity: item.quantity
+      });
+    }
+
+    if (
+      checkoutLock.current ||
+      scanLock.current ||
+      session !== getSharedSessionId() ||
+      !billingActive.current
+    ) {
+      throw new Error("Billing state changed.");
+    }
+
+    setCart(previous =>
+      previous.length ? previous : restored
+    );
+
+    setDiscount("0");
+    setReceipt(null);
     setCartError("");
   }
 
@@ -1130,6 +1437,81 @@ function updateQuantity(id: string, quantity: number) {
             </div>
           )}
 
+          {storeId && userId && (
+            <OfflineDraftPanel
+              key={storeId + ":" + userId}
+              storeId={storeId}
+              userId={userId}
+              items={cart.map(item => ({
+                productId: item.id,
+                quantity: item.quantity
+              }))}
+              disabled={
+                saving ||
+                checkoutBlocked ||
+                scanLoading ||
+                showScanner ||
+                registrationBarcode !== null ||
+                requestBarcode !== null
+              }
+              onRestore={restoreOfflineCart}
+            />
+          )}
+          {(pendingCheckout || journalError || recoveryMessage) && (
+            <div className="sd-offline-panel" role="status">
+              <strong>
+                Transaction Verification
+              </strong>
+
+              {journalError && (
+                <p>{journalError}</p>
+              )}
+
+              {pendingCheckout && (
+                <>
+                  <p>
+                    Previous checkout requires verification.
+                    Do not collect payment again.
+                  </p>
+
+                  <small>
+                    Reference: {pendingCheckout.requestId}
+                  </small>
+
+                  <small>
+                    {new Date(
+                      pendingCheckout.createdAt
+                    ).toLocaleString()}
+                  </small>
+
+                  {userRole === "OWNER" ||
+                   userRole === "MANAGER" ? (
+                    <div className="sd-offline-actions">
+                      <button
+                        type="button"
+                        disabled={
+                          recovering || saving || !posOnline
+                        }
+                        onClick={() => void recoverPendingSale()}
+                      >
+                        {recovering
+                          ? "Verifying..."
+                          : "Verify Transaction"}
+                      </button>
+                    </div>
+                  ) : (
+                    <p>
+                      Contact the store owner or manager.
+                    </p>
+                  )}
+                </>
+              )}
+
+              {recoveryMessage && (
+                <p>{recoveryMessage}</p>
+              )}
+            </div>
+          )}
           <div className="sd-pos-summary">
             <div className="sd-pos-summary-row">
               <span>Subtotal</span>

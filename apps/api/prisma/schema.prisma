@@ -1382,3 +1382,27 @@ model PlatformCity {
   @@unique([stateId, code])
   @@index([stateId, launchApproved])
 }
+
+
+enum CheckoutReconciliationStatus {
+  UNDER_REVIEW
+  CONFIRMED
+  CANCELLED
+}
+
+model CheckoutReconciliation {
+  id               String   @id @default(cuid())
+  storeId          String
+  requestId        String   @db.Uuid
+  initiatedById    String
+  reviewedById     String?
+  status           CheckoutReconciliationStatus @default(UNDER_REVIEW)
+  paymentReference String?  @db.VarChar(150)
+  resolutionReason String?  @db.VarChar(500)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  resolvedAt       DateTime?
+
+  @@unique([storeId, requestId])
+  @@index([storeId, status, createdAt])
+}

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
   Wallet,
@@ -335,7 +335,7 @@ export default function Subscription() {
       <div className="sds-hero">
 
         <div>
-          <span>SMART DUKAAN MEMBERSHIP</span>
+          <span>MANA BUSINESS MEMBERSHIP</span>
           <h2>{current.store.name}</h2>
           <p>
             {current.store.country} | {current.store.currency}
@@ -372,7 +372,7 @@ export default function Subscription() {
         {["Current subscription", "Choose plan", "Review & confirm"].map((label,i) => <span key={label} aria-current={step===i+1?"step":undefined} style={{padding:"10px 14px",borderRadius:10,fontWeight:700,background:step===i+1?"#065f46":"transparent",color:step===i+1?"white":undefined}}>{i+1}. {label}</span>)}
       </div>
       {step === 1 && <>
-      {(!subscription || subscription.status === "PENDING_AUTHORIZATION") && <div className="sds-panel"><button className="sds-action" onClick={()=>{setChosen(null);setStep(2);}}>{subscription?"Change Plan":"Choose Plan"} Ã¢â€ â€™</button></div>}
+      {(!subscription || subscription.status === "PENDING_AUTHORIZATION") && <div className="sds-panel"><button className="sds-action" onClick={()=>{setChosen(null);setStep(2);}}>{subscription?"Change Plan":"Choose Plan"} →</button></div>}
       <div className="sds-stats">
 
         <article>
@@ -507,7 +507,7 @@ export default function Subscription() {
       </>}
       {step === 2 && (!subscription || subscription.status === "PENDING_AUTHORIZATION") && (
         <div className="sds-panel">
-          <button className="sds-refresh" onClick={()=>setStep(1)}>Ã¢â€ Â Back</button>
+          <button className="sds-refresh" onClick={()=>setStep(1)}>← Back</button>
           <div className="sds-plan-heading">
 
             <div>
@@ -625,7 +625,7 @@ export default function Subscription() {
           <div><span>Users</span><strong>{chosen.plan.includedUsers}</strong></div>
         </div>
         <p>{chosen.taxInclusive ? "Tax inclusive." : "Applicable taxes extra."} No payment will be collected now. Your trial will not start until authorization.</p>
-        <div style={{display:"flex",gap:12,flexWrap:"wrap"}}><button className="sds-refresh" disabled={saving} onClick={()=>setStep(2)}>Ã¢â€ Â Back</button><button className="sds-action" disabled={saving} onClick={()=>void selectPlan(chosen)}>{saving?"Saving...":"Confirm Plan Change"}</button></div>
+        <div style={{display:"flex",gap:12,flexWrap:"wrap"}}><button className="sds-refresh" disabled={saving} onClick={()=>setStep(2)}>← Back</button><button className="sds-action" disabled={saving} onClick={()=>void selectPlan(chosen)}>{saving?"Saving...":"Confirm Plan Change"}</button></div>
       </div>}
       {step === 1 && <>
       <div className="sds-panel">

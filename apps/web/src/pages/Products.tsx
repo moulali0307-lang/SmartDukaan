@@ -561,7 +561,7 @@ export default function Products() {
       {printingProduct && printingProduct.barcode && userRole === "OWNER" && (
   <BarcodePrintDialog
     key={printingProduct.id}
-    shopName={storeName || "Smart Dukaan"}
+    shopName={storeName || "Mana Business"}
     productName={printingProduct.name}
     barcode={printingProduct.barcode}
     sellingPrice={printingProduct.sellingPrice}

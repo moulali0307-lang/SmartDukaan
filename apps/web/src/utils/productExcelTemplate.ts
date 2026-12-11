@@ -3,7 +3,7 @@ export async function downloadProductExcelTemplate(): Promise<void> {
 
   const workbook = new ExcelJS.Workbook();
 
-  workbook.creator = "Smart Dukaan";
+  workbook.creator = "Mana Business";
   workbook.created = new Date();
 
   const sheet = workbook.addWorksheet("Products");

@@ -241,7 +241,7 @@ export default function DashboardLayout({
   }, [location.pathname]);
 
   const page = pageDetails[location.pathname] ?? {
-    title: "Smart Dukaan",
+    title: "Mana Business",
     description: "Shop management",
   };
 
@@ -259,7 +259,7 @@ export default function DashboardLayout({
 
   const pageKey = pageKeys[location.pathname];
 
-  const storeName = profile?.store?.name || "Smart Dukaan";
+  const storeName = profile?.store?.name || "Mana Business";
   const userName = profile?.name || "User";
   const userRole = profile?.role || "";
   const businessTypeCode = profile
@@ -303,7 +303,7 @@ export default function DashboardLayout({
             fontWeight: 800
           }}>SD</div>
 
-          <h2>Smart Dukaan</h2>
+          <h2>Mana Business</h2>
 
           <h3>
             {accessLoading
@@ -411,6 +411,7 @@ export default function DashboardLayout({
     <Outlet context={{
       userRole,
       storeId: profile.store.id,
+      userId: profile.id,
       businessTypeCode
     }} />
   </StoreCurrencyProvider>
@@ -423,7 +424,7 @@ export default function DashboardLayout({
   </div>
 )}
 
-        <footer>{"\u00A9 2026 Smart Dukaan. Built for smarter businesses."}</footer>
+        <footer>{"\u00A9 2026 Mana Business. Built for smarter businesses."}</footer>
       </main>
     </div>
   );

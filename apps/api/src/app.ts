@@ -90,7 +90,7 @@ app.use(jsonErrorHandler);
 app.get("/", (_req, res) => {
   res.json({
     success: true,
-    message: "Smart Dukaan API is running",
+    message: "Mana Business API is running",
   });
 });
 

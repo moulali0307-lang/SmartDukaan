@@ -190,7 +190,7 @@ export default function Header({
                   </div>
                   <div>
                     <strong>{t("account")}</strong>
-                    <span>Smart Dukaan</span>
+                    <span>Mana Business</span>
                   </div>
                 </div>
 
@@ -239,8 +239,8 @@ export default function Header({
     }
   >
     <option value="en">English</option>
-    <option value="te">ÃƒÂ Ã‚Â°Ã‚Â¤ÃƒÂ Ã‚Â±Ã¢â‚¬Â ÃƒÂ Ã‚Â°Ã‚Â²ÃƒÂ Ã‚Â±Ã‚ÂÃƒÂ Ã‚Â°Ã¢â‚¬â€ÃƒÂ Ã‚Â±Ã‚Â</option>
-    <option value="hi">ÃƒÂ Ã‚Â¤Ã‚Â¹ÃƒÂ Ã‚Â¤Ã‚Â¿ÃƒÂ Ã‚Â¤Ã‚Â¨ÃƒÂ Ã‚Â¥Ã‚ÂÃƒÂ Ã‚Â¤Ã‚Â¦ÃƒÂ Ã‚Â¥Ã¢â€šÂ¬</option>
+    <option value="te">{"\u0C24\u0C46\u0C32\u0C41\u0C17\u0C41"}</option>
+    <option value="hi">{"\u0939\u093F\u0928\u094D\u0926\u0940"}</option>
   </select>
 </div>
 <div className="profile-dropdown-divider" />

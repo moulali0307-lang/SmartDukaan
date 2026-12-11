@@ -58,7 +58,7 @@ export default function ReturnReceipt({
         <div className="sr-print-receipt">
 
           <header className="sr-receipt-header">
-            <h2>SMART DUKAAN</h2>
+            <h2>MANA BUSINESS</h2>
             <h3>Sales Return Receipt</h3>
             <p>
               {completed
@@ -218,7 +218,7 @@ export default function ReturnReceipt({
             )}
 
             <p>Thank you for shopping with us.</p>
-            <small>Powered by Smart Dukaan</small>
+            <small>Powered by Mana Business</small>
 
           </footer>
 

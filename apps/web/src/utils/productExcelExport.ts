@@ -22,7 +22,7 @@ export async function exportProductsToExcel(
 
   const workbook = new ExcelJS.Workbook();
 
-  workbook.creator = "Smart Dukaan";
+  workbook.creator = "Mana Business";
   workbook.created = new Date();
 
   const sheet = workbook.addWorksheet("Products");
@@ -124,7 +124,7 @@ export async function exportProductsToExcel(
   instructions.getColumn(1).width = 100;
 
   instructions.addRows([
-    ["SMART DUKAAN - PRODUCT EXPORT"],
+    ["MANA BUSINESS - PRODUCT EXPORT"],
     ["Exported products: " + products.length],
     ["Export date: " + new Date().toISOString()],
     ["Opening Stock contains the current stock at export time."],

@@ -807,7 +807,7 @@ export default function PlatformAdmin() {
       <div className="pa-login">
         <section className="pa-login-brand">
           <ShieldCheck size={52} />
-          <h1>Smart Dukaan</h1>
+          <h1>Mana Business</h1>
           <h2>Platform Administration</h2>
           <p>Manage your entire business platform securely.</p>
         </section>
@@ -1022,7 +1022,7 @@ export default function PlatformAdmin() {
         <div className="pa-brand">
           <ShieldCheck size={30} />
           <div>
-            <strong>Smart Dukaan</strong>
+            <strong>Mana Business</strong>
             <small>SUPER ADMIN</small>
           </div>
         </div>
@@ -1105,7 +1105,7 @@ export default function PlatformAdmin() {
             <>
               <div className="pa-welcome">
                 <h1>Welcome, {admin.name}</h1>
-                <p>Monitor your Smart Dukaan platform in one place.</p>
+                <p>Monitor your Mana Business platform in one place.</p>
               </div>
 
               <div className="pa-stats">

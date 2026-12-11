@@ -1,4 +1,4 @@
-/* Smart Dukaan authentication theme isolation */
+/* Mana Business authentication theme isolation */
 
 html:has(.sd-auth-light-marker),
 body:has(.sd-auth-light-marker) {

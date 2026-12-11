@@ -368,7 +368,7 @@ export default function Settings() {
           <>
             <div className="sd-section-heading">
               <h3>{st("Users & Staff")}</h3>
-              <p>Manage access to your Smart Dukaan account.</p>
+              <p>Manage access to your Mana Business account.</p>
             </div>
             <div className="sd-info-card">
               <Users size={25} />

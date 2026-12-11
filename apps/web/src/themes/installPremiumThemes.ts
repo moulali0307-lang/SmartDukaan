@@ -1,4 +1,4 @@
-﻿import {
+import {
   premiumThemes,
   getSavedTheme,
   applyPremiumTheme,
@@ -18,7 +18,7 @@ export function installPremiumThemeSelector() {
 
   launcher.id = "sdp-theme-launcher";
   launcher.type = "button";
-  launcher.title = "Smart Dukaan themes";
+  launcher.title = "Mana Business themes";
   launcher.setAttribute("aria-label", "Choose application theme");
 
   launcher.innerHTML = `
@@ -49,7 +49,7 @@ export function installPremiumThemeSelector() {
     dialog.innerHTML = `
       <div class="sdp-theme-header">
         <div>
-          <small>SMART DUKAAN SIGNATURE</small>
+          <small>MANA BUSINESS SIGNATURE</small>
           <h2 id="sdp-theme-title">Make it yours.</h2>
           <p>Choose from 10 premium appearances.</p>
         </div>
@@ -68,7 +68,7 @@ export function installPremiumThemeSelector() {
               style="background:${t.background};color:${t.text}">
               <div class="sdp-mini-header">
                 <span style="background:${t.accent}"></span>
-                SMART DUKAAN
+                MANA BUSINESS
               </div>
               <div class="sdp-mini-revenue"
                 style="background:${t.surface}">

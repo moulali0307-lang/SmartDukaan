@@ -123,7 +123,7 @@ export function printBarcodeLabels(options: PrintOptions): void {
   try {
     const doc = printWindow.document;
 
-    doc.title = "Smart Dukaan - Barcode Labels";
+    doc.title = "Mana Business - Barcode Labels";
     doc.body.replaceChildren();
 
     const style = doc.createElement("style");

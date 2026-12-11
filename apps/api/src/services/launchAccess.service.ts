@@ -81,14 +81,14 @@ export async function getLaunchAccess(
     if (control?.maintenanceMode) {
       return denied(
         "MAINTENANCE_MODE",
-        "Smart Dukaan is temporarily under maintenance."
+        "Mana Business is temporarily under maintenance."
       );
     }
 
     if (!control?.launchEnabled) {
       return denied(
         "GLOBAL_LAUNCH_HOLD",
-        "Smart Dukaan is currently unavailable."
+        "Mana Business is currently unavailable."
       );
     }
 

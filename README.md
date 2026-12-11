@@ -1,8 +1,8 @@
-# Smart Dukaan
+# Mana Business
 
 ### Smart Retail Billing & Shop Management Platform
 
-Smart Dukaan is a modern retail management platform designed
+Mana Business is a modern retail management platform designed
 for kirana stores, grocery shops, supermarkets and small businesses.
 
 The platform aims to simplify billing, inventory, customer credit,
@@ -287,7 +287,7 @@ private customer information to the repository.
 
 **Shaik Moulali**
 
-Project: Smart Dukaan
+Project: Mana Business
 
 GitHub: https://github.com/moulali0307-lang
 
@@ -298,7 +298,7 @@ businesses through a simple, reliable and affordable digital platform.
 
 ---
 
-Smart Dukaan - Built for Smarter Businesses.
+Mana Business - Built for Smarter Businesses.
 
 ## Supplier and Purchase Management - December 8, 2026
 
@@ -367,7 +367,7 @@ Status: Implementation added. End-to-end testing required.
 
 **One Software. Every Business.**
 
-Smart Dukaan is evolving into a multi-industry POS,
+Mana Business is evolving into a multi-industry POS,
 inventory and business management platform.
 
 ### Core Platform Modules
@@ -503,7 +503,7 @@ permissions and runtime testing are completed.
 
 ## Global Currency Integration
 
-Smart Dukaan is being extended into a multi-country POS
+Mana Business is being extended into a multi-country POS
 and business management platform.
 
 ### Supported Currency Foundations

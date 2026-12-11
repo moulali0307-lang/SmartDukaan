@@ -84,13 +84,13 @@ app.use("/api/subscription-access", subscriptionAccessRoutes);
 app.use("/api/business", businessRoutes);
 
 const server = app.listen(PORT, () => {
-  console.log(`Smart Dukaan API running at http://localhost:${PORT}`);
+  console.log(`Mana Business API running at http://localhost:${PORT}`);
   startSubscriptionExpiryEngine();
 });
 
 async function shutdown() {
   await stopSubscriptionExpiryEngine();
-  console.log("Shutting down Smart Dukaan API...");
+  console.log("Shutting down Mana Business API...");
 
   server.close(async () => {
     await prisma.$disconnect();

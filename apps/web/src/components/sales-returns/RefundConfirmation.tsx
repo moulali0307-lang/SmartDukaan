@@ -168,7 +168,7 @@ export default function RefundConfirmation({
 
           <div className="sr-warning">
             This action records an external payment.
-            Smart Dukaan does not transfer money.
+            Mana Business does not transfer money.
           </div>
 
           {error && (

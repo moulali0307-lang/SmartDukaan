@@ -78,7 +78,7 @@ export async function exportReportPdf(
     doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
 
-    doc.text("SMART DUKAAN", margin, 11);
+    doc.text("MANA BUSINESS", margin, 11);
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
@@ -260,7 +260,7 @@ export async function exportReportPdf(
     doc.setFontSize(8);
 
     doc.text(
-      `Smart Dukaan | ${generatedAt} | ${options.timezone}`,
+      `Mana Business | ${generatedAt} | ${options.timezone}`,
       margin,
       height - 8
     );

@@ -188,7 +188,7 @@ export default function SupplierStatement() {
             <div className="ss-identity">
               <div className="ss-avatar"><Truck size={28} /></div>
               <div>
-                <small>SMART DUKAAN - SUPPLIER ACCOUNTS</small>
+                <small>MANA BUSINESS - SUPPLIER ACCOUNTS</small>
                 <h2>{data.supplier.name}</h2>
                 <p>Supplier Account Statement</p>
                 <p>{data.supplier.phone || ""}</p>

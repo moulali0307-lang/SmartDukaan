@@ -12,7 +12,7 @@ router.get("/", async (_req, res) => {
       success: true,
       status: "healthy",
       database: "connected",
-      service: "Smart Dukaan API",
+      service: "Mana Business API",
       timestamp: new Date().toISOString(),
     });
   } catch {
@@ -20,7 +20,7 @@ router.get("/", async (_req, res) => {
       success: false,
       status: "unhealthy",
       database: "disconnected",
-      service: "Smart Dukaan API",
+      service: "Mana Business API",
     });
   }
 });

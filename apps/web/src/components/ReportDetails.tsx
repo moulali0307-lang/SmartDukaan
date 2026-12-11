@@ -304,7 +304,7 @@ function display(key: string, value: unknown): string {
     <div className="rd-report">
       {exportError && <div role="alert" className="rpt-error">{exportError}</div>}
       <div className="rd-print-heading">
-        <h2>Smart Dukaan</h2>
+        <h2>Mana Business</h2>
         <h3>{title}</h3>
         <p>Currency: {currency} | Timezone: {timezone}</p>
       </div>
