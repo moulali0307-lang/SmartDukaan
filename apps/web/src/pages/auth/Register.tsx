@@ -314,7 +314,7 @@ export default function Register({ onLogin }: RegisterProps) {
     setStep(value => Math.min(4, value + 1));
   }
   return (
-    <main className="login-page sd-register-page">
+    <main className="login-page sd-register-page sd-signature-workspace">
       <section className="login-brand-panel">
         <div className="login-brand">
           <div className="login-brand-icon">
@@ -342,7 +342,7 @@ export default function Register({ onLogin }: RegisterProps) {
 </div>
 
 <div className="login-brand-footer">
-          Ã‚Â© 2026 Smart Dukaan. Built for smarter businesses.
+          Ãƒâ€šÃ‚Â© 2026 Smart Dukaan. Built for smarter businesses.
         </div>
       </section>
 

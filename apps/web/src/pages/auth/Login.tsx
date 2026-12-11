@@ -180,7 +180,7 @@ export default function Login({ onLogin }: LoginProps) {
   }
 
   return (
-    <main className="login-page">
+    <main className="login-page sd-signature-workspace">
       <section className="login-brand-panel">
         <div className="login-brand">
           <div className="login-brand-icon">
@@ -205,7 +205,7 @@ export default function Login({ onLogin }: LoginProps) {
 </div>
 
 <div className="login-brand-footer">
-          © 2026 Smart Dukaan. Built for smarter businesses.
+          Â© 2026 Smart Dukaan. Built for smarter businesses.
         </div>
       </section>
 

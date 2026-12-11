@@ -140,7 +140,7 @@ export default function Purchases() {
   });
 
   return (
-    <section className="pur-page">
+    <section className="pur-page sd-signature-workspace">
       {paymentPurchase && (
         <SupplierPaymentForm
           purchaseId={paymentPurchase.id}

@@ -9,6 +9,24 @@ import {
   type AuthenticatedRequest
 } from "../middleware/auth.middleware.js";
 
+import { activateMockTrial } from "../services/mockTrial.service.js";
+import { cancelMockAutopay } from "../services/mockAutopayCancellation.service.js";
+import { assertMockPaymentAllowed } from "../services/mockPaymentGateway.service.js";
+
+async function mockAvailable(): Promise<boolean> {
+  try {
+    assertMockPaymentAllowed();
+
+    const db = await prisma.$queryRaw<
+      Array<{ database: string }>
+    >`SELECT current_database() AS database`;
+
+    return db[0]?.database === "smartdukaan_test";
+  } catch {
+    return false;
+  }
+}
+
 const router = Router();
 
 router.use(authenticate, authorize("OWNER"));
@@ -78,6 +96,7 @@ router.get("/current", async (req: AuthenticatedRequest, res) => {
       data: {
         store,
         subscription,
+        mockPaymentAvailable: await mockAvailable(),
         checkoutAvailable: false
       }
     });
@@ -392,6 +411,64 @@ router.get("/payments", async (req: AuthenticatedRequest, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to load payment history"
+    });
+  }
+});
+
+router.post("/mock/activate", async (req: AuthenticatedRequest, res) => {
+  if (!(await mockAvailable())) {
+    return res.status(403).json({
+      success: false,
+      message: "Mock payments are unavailable."
+    });
+  }
+
+  const input = z.object({
+    consentAccepted: z.literal(true)
+  }).strict().safeParse(req.body);
+
+  if (!input.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Explicit test consent is required."
+    });
+  }
+
+  try {
+    const data = await activateMockTrial({
+      storeId: req.auth!.storeId,
+      userId: req.auth!.userId,
+      consentAccepted: true
+    });
+
+    return res.json({ success: true, data });
+  } catch {
+    return res.status(409).json({
+      success: false,
+      message: "Test trial activation failed. Check subscription eligibility."
+    });
+  }
+});
+
+router.post("/mock/cancel", async (req: AuthenticatedRequest, res) => {
+  if (!(await mockAvailable())) {
+    return res.status(403).json({
+      success: false,
+      message: "Mock payments are unavailable."
+    });
+  }
+
+  try {
+    const data = await cancelMockAutopay({
+      storeId: req.auth!.storeId,
+      userId: req.auth!.userId
+    });
+
+    return res.json({ success: true, data });
+  } catch {
+    return res.status(409).json({
+      success: false,
+      message: "Test AutoPay cancellation failed."
     });
   }
 });

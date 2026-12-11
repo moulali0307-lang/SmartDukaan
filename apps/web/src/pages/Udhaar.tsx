@@ -82,7 +82,7 @@ export default function Udhaar() {
   });
 
   return (
-    <section className="udhaar-page">
+    <section className="udhaar-page sd-signature-workspace">
       {ledgerCustomerId && (
         <CreditLedger
           key={ledgerCustomerId}

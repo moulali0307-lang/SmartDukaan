@@ -5,7 +5,7 @@ import { useProductRequestNotifications } from "../../hooks/useProductRequestNot
 import { useNotifications } from "../../hooks/useNotifications";
 
 import { useLanguage, type Language, type TranslationKey } from "../../i18n/language";
-import { useTheme, setTheme, type Theme } from "../../hooks/useTheme";
+
 import { useState } from "react";
 import {
   Bell,
@@ -83,7 +83,7 @@ export default function Header({
     ) +
     (productRequests.data?.total ?? 0);
   const industry = getBusinessConfig(businessTypeCode);
-  const theme = useTheme();
+
   const { language, setLanguage, t } = useLanguage();
   const [query, setQuery] = useState("");
 
@@ -213,18 +213,18 @@ export default function Header({
                 </Link>
 
                 <div className="sd-theme-picker">
-  <label htmlFor="sd-header-theme">{t("appearance")}</label>
-  <select
-    id="sd-header-theme"
-    value={theme}
-    onChange={(event) =>
-      setTheme(event.target.value as Theme)
-    }
+  <label>{t("appearance")}</label>
+  <button
+    type="button"
+    className="sd-enterprise-theme-button"
+    onClick={() => {
+      setPanel(null);
+      document.getElementById("sdp-theme-launcher")?.click();
+    }}
   >
-    <option value="Light">{t("light")}</option>
-    <option value="Dark">{t("dark")}</option>
-    <option value="System">{t("system")}</option>
-  </select>
+    <span>Premium Themes</span>
+    <span>10 styles</span>
+  </button>
 </div>
 <div className="sd-theme-picker">
   <label htmlFor="sd-language">
@@ -239,8 +239,8 @@ export default function Header({
     }
   >
     <option value="en">English</option>
-    <option value="te">Ã Â°Â¤Ã Â±â€ Ã Â°Â²Ã Â±ÂÃ Â°â€”Ã Â±Â</option>
-    <option value="hi">Ã Â¤Â¹Ã Â¤Â¿Ã Â¤Â¨Ã Â¥ÂÃ Â¤Â¦Ã Â¥â‚¬</option>
+    <option value="te">ÃƒÂ Ã‚Â°Ã‚Â¤ÃƒÂ Ã‚Â±Ã¢â‚¬Â ÃƒÂ Ã‚Â°Ã‚Â²ÃƒÂ Ã‚Â±Ã‚ÂÃƒÂ Ã‚Â°Ã¢â‚¬â€ÃƒÂ Ã‚Â±Ã‚Â</option>
+    <option value="hi">ÃƒÂ Ã‚Â¤Ã‚Â¹ÃƒÂ Ã‚Â¤Ã‚Â¿ÃƒÂ Ã‚Â¤Ã‚Â¨ÃƒÂ Ã‚Â¥Ã‚ÂÃƒÂ Ã‚Â¤Ã‚Â¦ÃƒÂ Ã‚Â¥Ã¢â€šÂ¬</option>
   </select>
 </div>
 <div className="profile-dropdown-divider" />
@@ -319,7 +319,3 @@ export default function Header({
     </header>
   );
 }
-
-
-
-

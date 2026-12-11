@@ -1,0 +1,104 @@
+﻿/* SMART DUKAAN FINAL WORKSPACE REFINEMENTS */
+
+@media screen {
+
+html[data-sd-premium-theme] {
+  accent-color: var(--sdp-accent);
+  scrollbar-color: var(--sdp-border) var(--sdp-bg);
+  scrollbar-width: thin;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace {
+  min-width: 0;
+  line-height: 1.5;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace :is(
+  h1, h2, h3
+) {
+  letter-spacing: -.45px;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace :is(
+  button, a, input, select, textarea, summary
+):focus-visible {
+  outline: 2px solid var(--sdp-accent);
+  outline-offset: 3px;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace details {
+  background: var(--sdp-surface);
+  color: var(--sdp-text);
+  border: 1px solid var(--sdp-border);
+  border-radius: 14px;
+  padding: 14px;
+  margin-block: 10px;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 5px;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace details[open] > summary {
+  margin-bottom: 14px;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace input[type="checkbox"],
+html[data-sd-premium-theme] .sd-signature-workspace input[type="radio"] {
+  accent-color: var(--sdp-accent);
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace select option {
+  background: var(--sdp-surface);
+  color: var(--sdp-text);
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace :is(
+  .sd-barcode-label,
+  .sd-barcode-preview-paper
+) {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+
+/* Mobile theme launcher clearance */
+
+@media (max-width: 700px) {
+  #sdp-theme-launcher {
+    bottom: auto;
+    top: max(8px, env(safe-area-inset-top));
+    right: 8px;
+    font-size: 11px;
+  }
+
+  html[data-sd-premium-theme] .sd-signature-workspace details {
+    padding: 10px;
+  }
+
+  html[data-sd-premium-theme] .sd-signature-workspace :is(
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea
+  ) {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sdp-theme-dialog *,
+  #sdp-theme-launcher {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+}
+
+@media print {
+  #sdp-theme-launcher,
+  #sdp-theme-dialog {
+    display: none !important;
+  }
+}

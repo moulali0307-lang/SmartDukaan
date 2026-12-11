@@ -1,4 +1,4 @@
-﻿import CustomerHistory from "./CustomerHistory";
+import CustomerHistory from "./CustomerHistory";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { apiRequest } from "../services/api";
@@ -165,7 +165,7 @@ export default function Customers() {
   }
 
   return (
-    <section className="sd-customers">
+    <section className="sd-customers sd-signature-workspace">
       {historyId && (
         <CustomerHistory
           customerId={historyId}
@@ -409,7 +409,3 @@ export default function Customers() {
     </section>
   );
 }
-
-
-
-

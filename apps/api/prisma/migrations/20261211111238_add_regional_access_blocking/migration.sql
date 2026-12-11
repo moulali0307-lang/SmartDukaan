@@ -1,0 +1,9 @@
+BEGIN;
+
+ALTER TABLE "PlatformState"
+ADD COLUMN "accessBlocked" BOOLEAN NOT NULL DEFAULT false;
+
+ALTER TABLE "PlatformCity"
+ADD COLUMN "accessBlocked" BOOLEAN NOT NULL DEFAULT false;
+
+COMMIT;

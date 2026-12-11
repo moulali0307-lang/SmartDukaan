@@ -31,14 +31,14 @@ interface Outstanding {
 }
 
 const reportTypes = [
-  { name: "Sales Report", path: "sales", icon: "↗" },
-  { name: "Purchase Report", path: "purchases", icon: "▣" },
-  { name: "Inventory Report", path: "inventory", icon: "▦" },
+  { name: "Sales Report", path: "sales", icon: "â†—" },
+  { name: "Purchase Report", path: "purchases", icon: "â–£" },
+  { name: "Inventory Report", path: "inventory", icon: "â–¦" },
   { name: "Payment Report", path: "payments", icon: "$" },
   { name: "GST Report", path: "gst", icon: "%" },
-  { name: "Expense Report", path: "expenses", icon: "−" },
-  { name: "Profit & Loss", path: "profit-loss", icon: "↗" },
-  { name: "Outstanding Balances", path: "outstanding", icon: "⇄" },
+  { name: "Expense Report", path: "expenses", icon: "âˆ’" },
+  { name: "Profit & Loss", path: "profit-loss", icon: "â†—" },
+  { name: "Outstanding Balances", path: "outstanding", icon: "â‡„" },
 ];
 
 
@@ -244,7 +244,7 @@ export default function Reports() {
   ];
 
   return (
-    <section className="rpt-page">
+    <section className="rpt-page sd-signature-workspace">
 
       <div className="rpt-heading">
         <div>
@@ -404,7 +404,7 @@ export default function Reports() {
               onClick={() => setSelected(report.path)}>
               <span className="rpt-report-icon">{report.icon}</span>
               <span>{report.name}</span>
-              <span className="rpt-arrow">›</span>
+              <span className="rpt-arrow">â€º</span>
             </button>
           ))}
         </div>

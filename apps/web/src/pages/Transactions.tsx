@@ -353,14 +353,14 @@ export default function Transactions() {
     {
       label: "Total Money In",
       value: money(data?.summary.moneyIn),
-      icon: "↙",
+      icon: "â†™",
       color: "green",
       note: "Recorded collections",
     },
     {
       label: "Total Money Out",
       value: money(data?.summary.moneyOut),
-      icon: "↗",
+      icon: "â†—",
       color: "red",
       note: "Recorded payments",
     },
@@ -375,14 +375,14 @@ export default function Transactions() {
       label: "Total Transactions",
       value: data?.summary.totalTransactions.toLocaleString("en-IN")
         ?? "Unavailable",
-      icon: "≡",
+      icon: "â‰¡",
       color: "purple",
       note: "Selected date and payment filters",
     },
   ];
 
   return (
-    <section className="txn-page">
+    <section className="txn-page sd-signature-workspace">
       <InvoiceHistory />
 
       <div className="txn-heading">

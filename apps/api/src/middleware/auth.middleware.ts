@@ -1,3 +1,5 @@
+import { getMandatorySubscriptionAccess } from "../services/subscriptionGate.service.js";
+import { getLaunchAccess } from "../services/launchAccess.service.js";
 import { businessFeatureFor, hasBusinessPermission } from "../services/businessPermissions.service.js";
 import { getEntitlements, featureFor } from "../services/planEntitlements.service.js";
 
@@ -112,6 +114,95 @@ export async function authenticate(
     };
 
     const path = (req.originalUrl.split("?")[0] ?? "").toLowerCase().replace(/\/+$/, "");
+
+    // Only the authenticated approval-status endpoint
+    // is available while shop access is on hold.
+    if (
+      req.method === "GET" &&
+      path === "/api/auth/launch-status"
+    ) {
+      return next();
+    }
+
+    try {
+      const launchAccess = await getLaunchAccess(user.storeId);
+
+      if (!launchAccess.allowed) {
+        res.setHeader("Cache-Control", "no-store");
+
+        return res.status(403).json({
+          success: false,
+          code: launchAccess.code,
+          message: launchAccess.message
+        });
+      }
+    } catch {
+      return res.status(503).json({
+        success: false,
+        code: "LAUNCH_ACCESS_UNAVAILABLE",
+        message: "Unable to verify shop access. Please try again."
+      });
+    }
+
+
+    // Subscription management remains available
+    // to authenticated customers who need to renew.
+
+    const subscriptionSetupAllowed =
+      (req.method === "GET" &&
+        [
+          "/api/auth/me",
+          "/api/subscriptions/current",
+          "/api/subscriptions/plans",
+          "/api/subscriptions/payments",
+          "/api/subscription-access/current",
+          "/api/auth/subscription-status"
+        ].includes(path)) ||
+      (req.method === "POST" &&
+        [
+          "/api/subscriptions/select",
+          "/api/subscriptions/mock/activate",
+          "/api/subscriptions/mock/cancel"
+        ].includes(path));
+
+    if (!subscriptionSetupAllowed) {
+      try {
+        const access =
+          await getMandatorySubscriptionAccess(user.storeId);
+
+        if (!access.allowed) {
+          res.setHeader("Cache-Control", "no-store");
+
+          return res.status(403).json({
+            success: false,
+            code: access.code,
+            message: access.message
+          });
+        }
+      } catch {
+        return res.status(503).json({
+          success: false,
+          code: "SUBSCRIPTION_CHECK_UNAVAILABLE",
+          message: "Unable to verify subscription access."
+        });
+      }
+    }
+
+    if (
+      req.method === "GET" &&
+      path === "/api/auth/subscription-status"
+    ) {
+      try {
+        const access = await getMandatorySubscriptionAccess(user.storeId);
+        return res.json({ success: true, data: access });
+      } catch {
+        return res.status(503).json({
+          success: false,
+          message: "Unable to verify subscription status."
+        });
+      }
+    }
+
     const industryFeature = businessFeatureFor(path);
 
     if (industryFeature) {

@@ -25,6 +25,7 @@ import { apiRequest, ApiRequestError } from "../services/api";
 import { useText } from "../i18n/language";
 import "./Billing.css";
 import "./LuxuryPOS.css";
+import "./SignaturePOS.css";
 
 interface Product {
   imageUrl?: string | null;
@@ -991,10 +992,10 @@ function updateQuantity(id: string, quantity: number) {
             disabled={saving}
           >
             <span>Continue Shopping</span>
-            <span aria-hidden="true">✕</span>
+            <span aria-hidden="true">&#10005;</span>
           </button>
           <div className="sd-pos-cart-title">
-            <section className="sd-pos-panel"></section>
+
             <ShoppingCart size={22} />
             <h3>Current Bill ({cart.length})</h3>
 
@@ -1324,7 +1325,7 @@ function updateQuantity(id: string, quantity: number) {
             </span>
 
             <span>
-              {receipt ? "View Receipt" : "View Bill"} ↑
+              {receipt ? "View Receipt" : "View Bill"} &#8593;
             </span>
           </button>
         )}

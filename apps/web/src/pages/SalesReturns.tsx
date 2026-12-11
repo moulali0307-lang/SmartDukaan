@@ -1,4 +1,4 @@
-import ReturnHistory from "../components/sales-returns/ReturnHistory";
+﻿import ReturnHistory from "../components/sales-returns/ReturnHistory";
 import { useRef, useState } from "react";
 
 import {
@@ -227,7 +227,7 @@ export default function SalesReturns() {
   }
 
   return (
-    <section className="sr-page">
+    <section className="sr-page sd-signature-workspace">
 
       <div className="sr-heading">
         <div className="sr-heading-icon">

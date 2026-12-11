@@ -1,22 +1,23 @@
-import Subscription from "./pages/Subscription";
-import Pricing from "./pages/Pricing";
-import PlatformAdmin from "./pages/platform/PlatformAdmin";
-import Staff from "./pages/Staff";
-import SalesReturns from "./pages/SalesReturns";
-import CashRegister from './pages/CashRegister';
-import Transactions from "./pages/Transactions";
-import Reports from "./pages/Reports";
-import Expenses from "./pages/Expenses";
-import SupplierStatement from "./pages/SupplierStatement";
-import SupplierLedger from "./pages/SupplierLedger";
-import Purchases from "./pages/Purchases";
-import Suppliers from "./pages/Suppliers";
-import Udhaar from "./pages/Udhaar";
-import Customers from "./pages/Customers";
-import MyProductRequests from "./pages/MyProductRequests";
-import ProductRequests from "./pages/ProductRequests";
-import Inventory from "./pages/Inventory";
-import Products from "./pages/Products";
+import { lazy as sdRouteLazy, Suspense as SdRouteSuspense } from "react";
+const Subscription = sdRouteLazy(() => import("./pages/Subscription"));
+const Pricing = sdRouteLazy(() => import("./pages/Pricing"));
+const PlatformAdmin = sdRouteLazy(() => import("./pages/platform/PlatformAdmin"));
+const Staff = sdRouteLazy(() => import("./pages/Staff"));
+const SalesReturns = sdRouteLazy(() => import("./pages/SalesReturns"));
+const CashRegister = sdRouteLazy(() => import("./pages/CashRegister"));
+const Transactions = sdRouteLazy(() => import("./pages/Transactions"));
+const Reports = sdRouteLazy(() => import("./pages/Reports"));
+const Expenses = sdRouteLazy(() => import("./pages/Expenses"));
+const SupplierStatement = sdRouteLazy(() => import("./pages/SupplierStatement"));
+const SupplierLedger = sdRouteLazy(() => import("./pages/SupplierLedger"));
+const Purchases = sdRouteLazy(() => import("./pages/Purchases"));
+const Suppliers = sdRouteLazy(() => import("./pages/Suppliers"));
+const Udhaar = sdRouteLazy(() => import("./pages/Udhaar"));
+const Customers = sdRouteLazy(() => import("./pages/Customers"));
+const MyProductRequests = sdRouteLazy(() => import("./pages/MyProductRequests"));
+const ProductRequests = sdRouteLazy(() => import("./pages/ProductRequests"));
+const Inventory = sdRouteLazy(() => import("./pages/Inventory"));
+const Products = sdRouteLazy(() => import("./pages/Products"));
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
@@ -29,8 +30,8 @@ import {
 
 import DashboardLayout from "./components/layout/DashboardLayout";
 import Dashboard from "./pages/Dashboard";
-import Billing from "./pages/Billing";
-import Settings from "./pages/Settings";
+const Billing = sdRouteLazy(() => import("./pages/Billing"));
+const Settings = sdRouteLazy(() => import("./pages/Settings"));
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import {
@@ -173,7 +174,19 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <Routes>
+      <SdRouteSuspense fallback={
+  <div
+    role="status"
+    style={{
+      padding: 32,
+      color: "var(--sdp-muted)",
+      textAlign: "center"
+    }}
+  >
+    Loading workspace...
+  </div>
+}>
+<Routes>
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/super-admin/*" element={<PlatformAdmin />} />
         <Route
@@ -257,10 +270,7 @@ export default function App() {
 
         <Route path="*" element={<NotFound />} />
       </Routes>
+</SdRouteSuspense>
     </BrowserRouter>
   );
 }
-
-
-
-

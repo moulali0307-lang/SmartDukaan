@@ -561,7 +561,7 @@ export default function Settings() {
   const activeSection = sections.find((section) => section.id === active);
 
   return (
-    <div className="sd-settings">
+    <div className="sd-settings sd-signature-workspace">
       <div className="sd-settings-top">
         <div>
           <h2>{st("Application Settings")}</h2>

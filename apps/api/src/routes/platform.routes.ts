@@ -594,6 +594,249 @@ router.patch("/pricing-management/:kind/:id",
   }
 );
 
+router.get("/subscription-summary", async (_req, res, next) => {
+  try {
+
+    const now = new Date();
+
+    const upcoming = new Date(
+      now.getTime() + 7 * 86400000
+    );
+
+    const data = await prisma.$transaction(async tx => {
+
+      const [
+        totalStores,
+        activeStores,
+        suspendedStores,
+        totalSubscriptions,
+        currentTrials,
+        currentPaidPeriods,
+        pendingAuthorization,
+        expiredSubscriptions,
+        cancelledSubscriptions,
+        suspendedSubscriptions,
+        autoRenewEnabled,
+        autoRenewDisabled,
+        monthlySubscriptions,
+        yearlySubscriptions,
+        trialsEndingSoon,
+        renewalsDueSoon,
+        failedPayments,
+        paymentTotals,
+        mandateSummary,
+        globalControl
+      ] = await Promise.all([
+
+        tx.store.count(),
+
+        tx.store.count({
+          where: { status: "ACTIVE" }
+        }),
+
+        tx.store.count({
+          where: { status: "SUSPENDED" }
+        }),
+
+        tx.subscription.count(),
+
+        tx.subscription.count({
+          where: {
+            status: "TRIAL",
+            trialStartedAt: { lte: now },
+            trialEndsAt: { gt: now }
+          }
+        }),
+
+        tx.subscription.count({
+          where: {
+            status: "ACTIVE",
+            periodStartedAt: { lte: now },
+            periodEndsAt: { gt: now }
+          }
+        }),
+
+        tx.subscription.count({
+          where: {
+            status: "PENDING_AUTHORIZATION"
+          }
+        }),
+
+        tx.subscription.count({
+          where: {
+            OR: [
+              { status: "EXPIRED" },
+              {
+                status: "TRIAL",
+                trialEndsAt: { lte: now }
+              },
+              {
+                status: "ACTIVE",
+                periodEndsAt: { lte: now }
+              },
+              {
+                status: "GRACE_PERIOD",
+                graceEndsAt: { lte: now }
+              }
+            ]
+          }
+        }),
+
+        tx.subscription.count({
+          where: { status: "CANCELLED" }
+        }),
+
+        tx.subscription.count({
+          where: { status: "SUSPENDED" }
+        }),
+
+        tx.subscription.count({
+          where: { autoRenew: true }
+        }),
+
+        tx.subscription.count({
+          where: { autoRenew: false }
+        }),
+
+        tx.subscription.count({
+          where: { billingCycle: "MONTHLY" }
+        }),
+
+        tx.subscription.count({
+          where: { billingCycle: "YEARLY" }
+        }),
+
+        tx.subscription.count({
+          where: {
+            status: "TRIAL",
+            trialEndsAt: {
+              gt: now,
+              lte: upcoming
+            }
+          }
+        }),
+
+        tx.subscription.count({
+          where: {
+            status: "ACTIVE",
+            autoRenew: true,
+            periodEndsAt: {
+              gt: now,
+              lte: upcoming
+            }
+          }
+        }),
+
+        tx.subscriptionPayment.count({
+          where: { status: "FAILED" }
+        }),
+
+        tx.subscriptionPayment.groupBy({
+          by: ["currency", "gateway"],
+          where: {
+            status: "PAID",
+            paidAt: { not: null }
+          },
+          _sum: {
+            amount: true,
+            taxAmount: true,
+            totalAmount: true
+          },
+          _count: {
+            _all: true
+          }
+        }),
+
+        tx.subscriptionMandate.groupBy({
+          by: ["status", "gateway", "gatewayMode"],
+          _count: {
+            _all: true
+          }
+        }),
+
+        tx.platformLaunchControl.findUnique({
+          where: { id: "GLOBAL" }
+        })
+
+      ]);
+
+      return {
+
+        generatedAt: now.toISOString(),
+
+        shops: {
+          total: totalStores,
+          active: activeStores,
+          suspended: suspendedStores
+        },
+
+        subscriptions: {
+          total: totalSubscriptions,
+          currentTrials,
+          currentPaidPeriods,
+          pendingAuthorization,
+          expired: expiredSubscriptions,
+          cancelled: cancelledSubscriptions,
+          suspended: suspendedSubscriptions,
+          monthly: monthlySubscriptions,
+          yearly: yearlySubscriptions
+        },
+
+        autoPay: {
+          enabled: autoRenewEnabled,
+          disabled: autoRenewDisabled,
+          mandates: mandateSummary
+        },
+
+        upcoming: {
+          monitoringDays: 7,
+          trialsEnding: trialsEndingSoon,
+          renewalsDue: renewalsDueSoon
+        },
+
+        payments: {
+
+          failed: failedPayments,
+
+          mockTotals: paymentTotals
+            .filter(row => row.gateway === "MOCK"),
+
+          otherRecordedTotals: paymentTotals
+            .filter(row => row.gateway !== "MOCK"),
+
+          liveRevenueVerified: false
+        },
+
+        platform: {
+          launchEnabled:
+            globalControl?.launchEnabled ?? false,
+
+          registrationOpen:
+            globalControl?.registrationOpen ?? false,
+
+          maintenanceMode:
+            globalControl?.maintenanceMode ?? false,
+
+          livePaymentsEnabled: false
+        }
+
+      };
+
+    }, {
+      isolationLevel:
+        Prisma.TransactionIsolationLevel.RepeatableRead
+    });
+
+    res.json({
+      success: true,
+      data
+    });
+
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.get("/subscription-management", async (_req, res, next) => {
   try {
     const [
@@ -858,7 +1101,7 @@ router.patch("/tax-management/:countryId",
 );
 
 const trialPolicySchema = z.object({
-  trialDays: z.number().int().min(0).max(90),
+  trialDays: z.literal(14),
   graceDays: z.number().int().min(0).max(30),
   expectedUpdatedAt: z.string().datetime()
 }).strict();

@@ -1,0 +1,344 @@
+﻿/* SMART DUKAAN SIGNATURE WORKSPACE */
+
+@media screen {
+
+html[data-sd-premium-theme] :is(
+  .sd-products-page,
+  .sd-inventory,
+  .sd-product-requests
+) {
+  color: var(--sdp-text);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-products-heading,
+  .sd-inventory-heading,
+  .sd-pr-heading
+) h2 {
+  color: var(--sdp-text);
+  font-size: clamp(23px, 3vw, 32px);
+  font-weight: 800;
+  letter-spacing: -.7px;
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-products-heading,
+  .sd-inventory-heading,
+  .sd-pr-heading
+) p {
+  color: var(--sdp-muted);
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-products-panel,
+  .sd-inventory-panel,
+  .sd-product-summary-card,
+  .sd-category-card,
+  .sd-pr-card
+) {
+  background: var(--sdp-surface) !important;
+  color: var(--sdp-text) !important;
+  border: 1px solid var(--sdp-border) !important;
+  border-radius: 18px;
+  box-shadow: var(--sdp-shadow);
+  min-width: 0;
+}
+
+html[data-sd-premium-theme] .sd-product-summary-card {
+  padding: 20px;
+}
+
+html[data-sd-premium-theme] .sd-product-summary-card strong {
+  font-size: clamp(24px, 3vw, 32px);
+  color: var(--sdp-text);
+  font-weight: 800;
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-products-search,
+  .sd-stock-search,
+  .sd-category-search
+) {
+  background: var(--sdp-bg) !important;
+  border: 1px solid var(--sdp-border) !important;
+  border-radius: 12px;
+  color: var(--sdp-muted);
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-products-table-wrap,
+  .sd-stock-table-wrap,
+  .sd-excel-preview-scroll
+) {
+  overflow-x: auto;
+  border-radius: 14px;
+  scrollbar-width: thin;
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-products-table,
+  .sd-stock-table,
+  .sd-excel-preview-table
+) th {
+  background: var(--sdp-soft) !important;
+  color: var(--sdp-muted) !important;
+  font-size: 11px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  padding: 14px;
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-products-table,
+  .sd-stock-table
+) td {
+  color: var(--sdp-text);
+  border-color: var(--sdp-border);
+  padding: 14px;
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-products-table,
+  .sd-stock-table
+) tbody tr:hover {
+  background: var(--sdp-soft);
+}
+
+html[data-sd-premium-theme] .sd-table-product-photo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  border-radius: 11px;
+  background: var(--sdp-soft);
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-product-modal,
+  .sd-edit-modal,
+  .sd-movement-modal,
+  .sd-category-modal,
+  .sd-request-modal,
+  .sd-excel-import-dialog,
+  .sd-barcode-print-dialog,
+  .sd-industry-dialog
+) {
+  background: var(--sdp-surface) !important;
+  color: var(--sdp-text) !important;
+  border: 1px solid var(--sdp-border);
+  border-radius: 20px;
+  box-shadow: var(--sdp-shadow);
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-product-primary,
+  .sd-edit-save,
+  .sd-adjustment-save,
+  .sd-movement-save,
+  .sd-request-submit,
+  .sd-print-primary,
+  .sd-industry-launch
+) {
+  background: var(--sdp-accent) !important;
+  color: var(--sdp-on-accent) !important;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  min-height: 42px;
+  font-weight: 700;
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-product-secondary,
+  .sd-product-edit-btn,
+  .sd-product-print-btn,
+  .sd-product-scan-btn,
+  .sd-manage-categories-btn,
+  .sd-generate-barcode-button,
+  .sd-excel-export-button,
+  .sd-excel-import-button,
+  .sd-excel-template-button,
+  .sd-inventory-export,
+  .sd-inventory-refresh
+) {
+  background: var(--sdp-soft) !important;
+  color: var(--sdp-text) !important;
+  border: 1px solid var(--sdp-border);
+  border-radius: 10px;
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-barcode-preview,
+  .sd-print-preview,
+  .sd-photo-editor,
+  .sd-movement-summary,
+  .sd-industry-records article,
+  .sd-industry-result
+) {
+  background: var(--sdp-bg) !important;
+  color: var(--sdp-text);
+  border-color: var(--sdp-border);
+  border-radius: 14px;
+}
+
+/* Preserve barcode contrast and printing dimensions */
+
+html[data-sd-premium-theme] .sd-barcode-preview-paper,
+html[data-sd-premium-theme] .sd-barcode-label {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+
+html[data-sd-premium-theme] .sd-barcode-label .sd-label-price {
+  color: #000000 !important;
+}
+
+html[data-sd-premium-theme] :is(
+  .sd-products-empty,
+  .sd-stock-empty,
+  .sd-category-empty,
+  .sd-pr-empty
+) {
+  padding: 28px 16px;
+  color: var(--sdp-muted);
+  text-align: center;
+}
+
+/* Shared enterprise workspace */
+
+html[data-sd-premium-theme] .sd-signature-workspace {
+  color: var(--sdp-text);
+  min-width: 0;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]),
+  select,
+  textarea
+) {
+  background: var(--sdp-bg) !important;
+  color: var(--sdp-text) !important;
+  border: 1px solid var(--sdp-border);
+  border-radius: 10px;
+  font: inherit;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace :is(
+  input, select, textarea
+):focus-visible {
+  outline: 2px solid var(--sdp-accent);
+  outline-offset: 2px;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace input::placeholder {
+  color: var(--sdp-muted);
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace button {
+  font-family: inherit;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace button:focus-visible {
+  outline: 2px solid var(--sdp-accent);
+  outline-offset: 3px;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace table {
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace th {
+  background: var(--sdp-soft);
+  color: var(--sdp-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace td {
+  border-color: var(--sdp-border);
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace dialog {
+  background: var(--sdp-surface);
+  color: var(--sdp-text);
+  border-color: var(--sdp-border);
+  border-radius: 18px;
+  max-height: 90dvh;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace dialog::backdrop {
+  background: #02061799;
+  backdrop-filter: blur(4px);
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace :is(
+  .sd-signature-panel
+) {
+  background: var(--sdp-surface) !important;
+  color: var(--sdp-text);
+  border: 1px solid var(--sdp-border);
+  border-radius: 18px;
+  box-shadow: var(--sdp-shadow);
+  min-width: 0;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace .sd-signature-heading {
+  color: var(--sdp-text);
+  font-weight: 750;
+  letter-spacing: -.5px;
+}
+
+html[data-sd-premium-theme] .sd-signature-workspace .sd-signature-heading p {
+  color: var(--sdp-muted);
+}
+
+@media (max-width: 700px) {
+  html[data-sd-premium-theme] :is(
+    .sd-products-heading,
+    .sd-inventory-heading,
+    .sd-products-heading-actions,
+    .sd-inventory-header-actions,
+    .sd-product-filters,
+    .sd-stock-toolbar
+  ) {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  html[data-sd-premium-theme] :is(
+    .sd-product-form-grid,
+    .sd-edit-grid,
+    .sd-pr-approval-grid
+  ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-sd-premium-theme] :is(
+    .sd-products-panel,
+    .sd-inventory-panel
+  ) {
+    padding: 12px;
+  }
+
+  html[data-sd-premium-theme] .sd-signature-workspace {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-sd-premium-theme] .sd-signature-workspace * {
+    scroll-behavior: auto;
+  }
+}
+
+}

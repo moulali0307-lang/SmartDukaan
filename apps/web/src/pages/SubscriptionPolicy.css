@@ -1,0 +1,197 @@
+.sdsp-policy {
+  margin: 20px 0 24px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  color: #172033;
+}
+
+.sdsp-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 13px;
+  background: #12352d;
+  color: #ffffff;
+}
+
+.sdsp-header-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  background: #ffffff18;
+  border-radius: 14px;
+}
+
+.sdsp-header span {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #a7f3d0;
+}
+
+.sdsp-header h2 {
+  color: #ffffff;
+  font-size: 23px;
+  margin: 6px 0;
+}
+
+.sdsp-header p {
+  color: #d1fae5;
+  font-size: 13px;
+  margin: 0;
+}
+
+.sdsp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.sdsp-card {
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.sdsp-card.blue {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.sdsp-card.green {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.sdsp-card.purple {
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
+.sdsp-card h3 {
+  font-size: 25px;
+  margin: 12px 0 5px;
+}
+
+.sdsp-card strong {
+  font-size: 14px;
+}
+
+.sdsp-card p {
+  font-size: 12px;
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+
+.sdsp-trial,
+.sdsp-information {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 12px;
+  margin-top: 18px;
+}
+
+.sdsp-trial {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.sdsp-information {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.sdsp-information svg,
+.sdsp-trial svg {
+  flex-shrink: 0;
+}
+
+.sdsp-information p,
+.sdsp-trial p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.sdsp-trial h3 {
+  margin: 0;
+}
+
+.sdsp-authorization {
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+}
+
+.sdsp-authorization h3 {
+  margin-top: 0;
+}
+
+.sdsp-price {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 18px;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.sdsp-price strong {
+  font-size: 27px;
+  color: #065f46;
+}
+
+.sdsp-price span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.sdsp-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 18px 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.sdsp-consent input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #047857;
+}
+
+.sdsp-payment-button {
+  border: 0;
+  border-radius: 9px;
+  padding: 13px 20px;
+  background: #94a3b8;
+  color: white;
+  font-weight: 600;
+  cursor: not-allowed;
+}
+
+.sdsp-small {
+  color: #64748b;
+  font-size: 12px !important;
+}
+
+@media (max-width: 750px) {
+  .sdsp-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sdsp-policy {
+    padding: 14px;
+  }
+
+  .sdsp-header {
+    padding: 16px;
+  }
+}

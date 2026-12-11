@@ -201,7 +201,7 @@ export default function CashRegister() {
   ] as const;
 
   return (
-    <section className="cr-page">
+    <section className="cr-page sd-signature-workspace">
       <header className="cr-header">
         <div>
           <h2>Cash Register</h2>

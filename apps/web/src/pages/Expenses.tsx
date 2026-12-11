@@ -222,7 +222,7 @@ export default function Expenses() {
   }
 
   return (
-    <section className="exp-page">
+    <section className="exp-page sd-signature-workspace">
       <div className="exp-heading">
         <div>
           <span className="exp-eyebrow">BUSINESS FINANCE</span>
@@ -260,19 +260,19 @@ export default function Expenses() {
       <div className="exp-cards">
         <article>
           <span>Total Expenses</span>
-          <strong>{summary ? money(summary.totalExpenses) : "—"}</strong>
+          <strong>{summary ? money(summary.totalExpenses) : "â€”"}</strong>
           <small>Selected period</small>
         </article>
 
         <article>
           <span>Transactions</span>
-          <strong>{summary?.expenseCount ?? "—"}</strong>
+          <strong>{summary?.expenseCount ?? "â€”"}</strong>
           <small>Active expense records</small>
         </article>
 
         <article>
           <span>Expense Categories</span>
-          <strong>{summary?.categories.length ?? "—"}</strong>
+          <strong>{summary?.categories.length ?? "â€”"}</strong>
           <small>Categories used</small>
         </article>
       </div>

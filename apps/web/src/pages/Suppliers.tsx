@@ -1,4 +1,4 @@
-import { Truck as SdSupplierTruck, UserCheck as SdSupplierActive, UserX as SdSupplierInactive } from "lucide-react";
+﻿import { Truck as SdSupplierTruck, UserCheck as SdSupplierActive, UserX as SdSupplierInactive } from "lucide-react";
 import { Link as SupplierLedgerLink } from "react-router-dom";
 import { BookOpen as SupplierLedgerIcon } from "lucide-react";
 import SupplierForm from "../components/SupplierForm";
@@ -107,7 +107,7 @@ export default function Suppliers() {
   });
 
   return (
-    <section className="sd-suppliers">
+    <section className="sd-suppliers sd-signature-workspace">
 <div className="supplier-ledger-toolbar">
   <SupplierLedgerLink
     to="/supplier-ledger"

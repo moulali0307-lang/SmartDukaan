@@ -18,6 +18,8 @@ import {
 import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 import PlatformPolicies from "./PlatformPolicies";
 import { Receipt, CalendarClock } from "lucide-react";
+import SubscriptionSummary from "./SubscriptionSummary";
+import RegionalAccess from "./RegionalAccess";
 import "./PlatformAdmin.css";
 
 const API = import.meta.env.VITE_API_URL ||
@@ -305,7 +307,7 @@ export default function PlatformAdmin() {
     kind: "plan" | "addon"
   ) {
     return (
-      <div className="pa-price-grid">
+      <div className="pa-price-grid sd-signature-workspace">
         {prices.map(price => {
           const draft = priceDrafts[price.id] ?? price;
 
@@ -1164,6 +1166,8 @@ export default function PlatformAdmin() {
             </section>
           )}
 
+          {tab === "countries" && <RegionalAccess token={token} />}
+
           {tab === "countries" && (
             <section className="pa-panel">
               <h3>Country Management</h3>
@@ -1280,6 +1284,10 @@ export default function PlatformAdmin() {
                   </div>
                 ))}
             </section>
+          )}
+
+                    {tab === "subscriptions" && (
+            <SubscriptionSummary token={token} />
           )}
 
           {tab === "subscriptions" && (

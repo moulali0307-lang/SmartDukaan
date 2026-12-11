@@ -3,7 +3,7 @@ import "./PremiumLayout.css";
 import BusinessPanel from "./BusinessPanel";
 import { useLanguage, type TranslationKey } from "../../i18n/language";
 import { useEffect, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, Navigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import SubscriptionBanner from "./SubscriptionBanner";
@@ -142,32 +142,97 @@ export default function DashboardLayout({
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
+  const [accessLoading, setAccessLoading] = useState(true);
+  const [accessError, setAccessError] = useState("");
+  const [subscriptionAllowed, setSubscriptionAllowed] = useState(false);
+  const [subscriptionMessage, setSubscriptionMessage] = useState("");
+  const [accessRefresh, setAccessRefresh] = useState(0);
+
   useEffect(() => {
     let active = true;
 
     async function loadProfile() {
-      try {
-        const response = await apiRequest<ProfileResponse>("/api/auth/me");
+      setAccessLoading(true);
+      setAccessError("");
+      setProfile(null);
+      setSubscriptionAllowed(false);
 
-        if (active && response.success && response.data) {
-          setProfile(response.data);
-        }
-      } catch (error) {
-        if (error instanceof ApiRequestError && error.status === 401) {
-          onLogout();
+      try {
+        type AccessResponse = {
+          success: boolean;
+          data: {
+            allowed: boolean;
+            code: string;
+            message: string;
+          };
+        };
+
+        const launch = await apiRequest<AccessResponse>(
+          "/api/auth/launch-status"
+        );
+
+        if (!active) return;
+
+        if (!launch.success || !launch.data.allowed) {
+          setAccessError(
+            launch.data?.message || "Service unavailable."
+          );
           return;
         }
 
-        console.error("Unable to load user profile:", error);
+        const response = await apiRequest<ProfileResponse>(
+          "/api/auth/me"
+        );
+
+        if (!active) return;
+
+        if (!response.success || !response.data?.store?.currency) {
+          throw new Error("Store configuration is unavailable.");
+        }
+
+        const subscription = await apiRequest<AccessResponse>(
+          "/api/auth/subscription-status"
+        );
+
+        if (!active) return;
+
+        setSubscriptionAllowed(
+          subscription.success && subscription.data.allowed
+        );
+
+        setSubscriptionMessage(
+          subscription.data.message
+        );
+
+        setProfile(response.data);
+
+      } catch (error) {
+        if (!active) return;
+
+        if (
+          error instanceof ApiRequestError &&
+          error.status === 401
+        ) {
+          setAccessError("Your session has expired. Please sign in again.");
+          return;
+        }
+
+        setAccessError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load your account."
+        );
+      } finally {
+        if (active) setAccessLoading(false);
       }
     }
 
-    loadProfile();
+    void loadProfile();
 
     return () => {
       active = false;
     };
-  }, [onLogout]);
+  }, [onLogout, accessRefresh, location.pathname]);
 
   const [sidebarOpen, setSidebarOpen] = useState(false); const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -201,6 +266,111 @@ export default function DashboardLayout({
     ? profile.store.businessType?.code ?? "RETAIL"
     : "LOADING";
 
+  if (
+    accessLoading ||
+    accessError ||
+    !profile ||
+    (!subscriptionAllowed && profile.role !== "OWNER")
+  ) {
+    return (
+      <div style={{
+        minHeight: "100vh",
+        display: "grid",
+        placeItems: "center",
+        padding: 24,
+        background: "#f1f5f9",
+        color: "#0f172a"
+      }}>
+        <section style={{
+          width: "100%",
+          maxWidth: 460,
+          padding: 32,
+          borderRadius: 20,
+          background: "#ffffff",
+          boxShadow: "0 16px 60px rgba(15,23,42,.12)",
+          textAlign: "center"
+        }}>
+          <div style={{
+            width: 64,
+            height: 64,
+            display: "grid",
+            placeItems: "center",
+            margin: "0 auto 20px",
+            borderRadius: 18,
+            background: "#7c3aed",
+            color: "white",
+            fontSize: 24,
+            fontWeight: 800
+          }}>SD</div>
+
+          <h2>Smart Dukaan</h2>
+
+          <h3>
+            {accessLoading
+              ? "Checking your account..."
+              : "Access temporarily unavailable"}
+          </h3>
+
+          <p role="status" style={{
+            lineHeight: 1.7,
+            color: "#64748b"
+          }}>
+            {accessLoading
+              ? "Please wait while we verify your shop."
+              : accessError ||
+                subscriptionMessage ||
+                "Please contact your store administrator."}
+          </p>
+
+          {!accessLoading && (
+            <div style={{
+              display: "flex",
+              justifyContent: "center",
+              gap: 12,
+              marginTop: 24
+            }}>
+              <button
+                onClick={() => setAccessRefresh(v => v + 1)}
+                style={{
+                  padding: "12px 24px",
+                  border: 0,
+                  borderRadius: 10,
+                  background: "#7c3aed",
+                  color: "white",
+                  cursor: "pointer"
+                }}
+              >
+                Try again
+              </button>
+
+              <button
+                onClick={onLogout}
+                style={{
+                  padding: "12px 24px",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 10,
+                  background: "white",
+                  color: "#0f172a",
+                  cursor: "pointer"
+                }}
+              >
+                Sign out
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
+    );
+  }
+
+  if (
+    !subscriptionAllowed &&
+    profile.role === "OWNER" &&
+    location.pathname !== "/subscription"
+  ) {
+    return <Navigate to="/subscription" replace />;
+  }
+
   const shopInitials = getInitials(storeName);
   const userInitials = getInitials(userName);
 
@@ -229,8 +399,8 @@ export default function DashboardLayout({
           userInitials={userInitials}
         />
 
-        {profile?.store.id && <SubscriptionBanner key={profile.store.id} owner={userRole === "OWNER"} />}
-        {userRole === "OWNER" && location.pathname === "/" && profile && <BusinessPanel key={profile.store.id} />}
+        {subscriptionAllowed && profile?.store.id && <SubscriptionBanner key={profile.store.id} owner={userRole === "OWNER"} />}
+        {subscriptionAllowed && userRole === "OWNER" && location.pathname === "/" && profile && <BusinessPanel key={profile.store.id} />}
         {profile?.store.id && profile.store.currency ? (
   <StoreCurrencyProvider
     key={profile.store.id}
@@ -253,9 +423,7 @@ export default function DashboardLayout({
   </div>
 )}
 
-        <footer>
-          {"Ãƒâ€šÃ‚Â© 2026 Smart Dukaan. Built for smarter businesses."}
-        </footer>
+        <footer>{"\u00A9 2026 Smart Dukaan. Built for smarter businesses."}</footer>
       </main>
     </div>
   );

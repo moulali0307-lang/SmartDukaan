@@ -59,6 +59,19 @@ export async function registerStore(input: RegisterInput) {
 
   try {
     return await prisma.$transaction(async (tx) => {
+      const launchControl =
+        await tx.platformLaunchControl.findUnique({
+          where: { id: "GLOBAL" }
+        });
+
+      if (
+        !launchControl?.registrationOpen ||
+        !launchControl.launchEnabled ||
+        launchControl.maintenanceMode
+      ) {
+        throw new Error("GLOBAL_REGISTRATION_DISABLED");
+      }
+
       const country = await tx.platformCountry.findUnique({
         where: { code: input.countryCode }
       });

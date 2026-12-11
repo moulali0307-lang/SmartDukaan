@@ -22,6 +22,13 @@ enum StoreStatus {
 }
 
 model Store {
+  launchApprovalStatus LaunchApprovalStatus @default(PENDING)
+  launchCityId         String?
+  launchCity           PlatformCity?        @relation(fields: [launchCityId], references: [id], onDelete: Restrict)
+  launchApprovedAt     DateTime?
+  launchApprovedById   String?
+  launchApprovalNote   String?
+
   businessTypeId              String?
   businessType                BusinessType?                @relation(fields: [businessTypeId], references: [id], onDelete: Restrict)
   organizationId              String?
@@ -229,7 +236,7 @@ enum PaymentMethod {
 }
 
 model Sale {
-  currency String? @db.VarChar(3)
+  currency       String?               @db.VarChar(3)
   returns        SaleReturn[]
   creditEntries  CustomerCreditEntry[]
   requestId      String?               @db.Uuid
@@ -771,6 +778,9 @@ model PlatformAdminSession {
 }
 
 model PlatformCountry {
+  launchApproved Boolean         @default(false)
+  launchStates   PlatformState[]
+
   subscriptionPrices  SubscriptionPlanPrice[]
   addonPrices         SubscriptionAddonPrice[]
   taxSetting          CountryTaxSetting?
@@ -1320,4 +1330,55 @@ model IndustrySaleAllocation {
   @@index([serialId])
   @@index([batchId])
   @@index([variantId])
+}
+
+enum LaunchApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+model PlatformLaunchControl {
+  id               String   @id @default("GLOBAL")
+  launchEnabled    Boolean  @default(false)
+  registrationOpen Boolean  @default(false)
+  maintenanceMode  Boolean  @default(false)
+  updatedByAdminId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model PlatformState {
+  accessBlocked Boolean @default(false)
+  id             String   @id @default(cuid())
+  countryId      String
+  code           String
+  name           String
+  launchApproved Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  country PlatformCountry @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  cities  PlatformCity[]
+
+  @@unique([countryId, code])
+  @@index([countryId, launchApproved])
+}
+
+model PlatformCity {
+  accessBlocked Boolean @default(false)
+  id             String   @id @default(cuid())
+  stateId        String
+  code           String
+  name           String
+  launchApproved Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  state  PlatformState @relation(fields: [stateId], references: [id], onDelete: Restrict)
+  stores Store[]
+
+  @@unique([stateId, code])
+  @@index([stateId, launchApproved])
 }

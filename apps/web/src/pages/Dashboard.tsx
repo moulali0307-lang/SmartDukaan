@@ -221,7 +221,7 @@ export default function Dashboard() {
             width={22}
             height={height}
             rx={5}
-            fill="#a5b4fc"
+            fill="var(--sdp-accent)"
             opacity={0.4 + index * 0.1}
           >
             <title>

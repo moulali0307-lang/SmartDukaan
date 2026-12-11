@@ -1,3 +1,4 @@
+import { getLaunchAccess } from "../services/launchAccess.service.js";
 import type { Request, Response } from "express";
 import {
   createRefreshSession,
@@ -234,11 +235,11 @@ router.post("/register", async (req, res) => {
 
     if (
       error instanceof Error &&
-      error.message === "COUNTRY_REGISTRATION_DISABLED"
+      ["COUNTRY_REGISTRATION_DISABLED", "GLOBAL_REGISTRATION_DISABLED"].includes(error.message)
     ) {
       return res.status(403).json({
         success: false,
-        message: "New shop registration is unavailable in the selected country."
+        message: "New shop registration is currently unavailable."
       });
     }
 
@@ -607,5 +608,72 @@ router.post("/logout", async (req, res) => {
     });
   }
 });
+
+
+// CUSTOMER LAUNCH APPROVAL STATUS
+
+router.get(
+  "/launch-status",
+  authenticate,
+  async (req: AuthenticatedRequest, res) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required."
+      });
+    }
+
+    try {
+      const access = await getLaunchAccess(req.auth.storeId);
+
+      return res.json({
+        success: true,
+        data: access
+      });
+    } catch {
+      return res.status(503).json({
+        success: false,
+        code: "LAUNCH_ACCESS_UNAVAILABLE",
+        message: "Unable to verify approval status."
+      });
+    }
+  }
+);
+
+router.get(
+  "/subscription-status",
+  authenticate,
+  async (req: AuthenticatedRequest, res) => {
+    try {
+      if (!req.auth) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required."
+        });
+      }
+
+      const { getMandatorySubscriptionAccess } =
+        await import("../services/subscriptionGate.service.js");
+
+      const data = await getMandatorySubscriptionAccess(
+        req.auth.storeId
+      );
+
+      res.setHeader("Cache-Control", "no-store");
+
+      return res.json({
+        success: true,
+        data
+      });
+    } catch {
+      return res.status(503).json({
+        success: false,
+        message: "Unable to verify subscription status."
+      });
+    }
+  }
+);
 
 export default router;

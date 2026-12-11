@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+﻿import { useEffect, useState, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
   Wallet,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { apiRequest } from "../services/api";
+import SubscriptionPolicy from "./SubscriptionPolicy";
 import "./Subscription.css";
 
 type Cycle = "MONTHLY" | "YEARLY";
@@ -58,6 +59,7 @@ interface CurrentData {
   };
   subscription: SubscriptionData | null;
   checkoutAvailable: boolean;
+  mockPaymentAvailable?: boolean;
 }
 
 interface Payment {
@@ -278,7 +280,7 @@ export default function Subscription() {
 
   if (userRole !== "OWNER") {
     return (
-      <div className="sds-message">
+      <div className="sds-message sd-signature-workspace">
         Only the store owner can manage subscriptions.
       </div>
     );
@@ -344,6 +346,24 @@ export default function Subscription() {
 
       </div>
 
+
+      {step === 1 &&
+        current.store.id === storeId &&
+        userRole === "OWNER" && (
+          <SubscriptionPolicy
+            key={`${current.store.id}-${subscription?.id ?? "none"}-${subscription?.agreedPrice ?? ""}-${subscription?.billingCycle ?? ""}`}
+            country={current.store.country}
+            mockAvailable={current.mockPaymentAvailable === true}
+            onRefresh={() => setRefresh(v => v + 1)}
+            currency={current.store.currency}
+            status={subscription?.status}
+            autoRenew={subscription?.autoRenew}
+            trialEndsAt={subscription?.trialEndsAt}
+            agreedPrice={subscription?.agreedPrice}
+            billingCycle={subscription?.billingCycle}
+          />
+      )}
+
       {notice && (
         <div className="sds-notice" role="status">{notice}</div>
       )}
@@ -352,7 +372,7 @@ export default function Subscription() {
         {["Current subscription", "Choose plan", "Review & confirm"].map((label,i) => <span key={label} aria-current={step===i+1?"step":undefined} style={{padding:"10px 14px",borderRadius:10,fontWeight:700,background:step===i+1?"#065f46":"transparent",color:step===i+1?"white":undefined}}>{i+1}. {label}</span>)}
       </div>
       {step === 1 && <>
-      {(!subscription || subscription.status === "PENDING_AUTHORIZATION") && <div className="sds-panel"><button className="sds-action" onClick={()=>{setChosen(null);setStep(2);}}>{subscription?"Change Plan":"Choose Plan"} →</button></div>}
+      {(!subscription || subscription.status === "PENDING_AUTHORIZATION") && <div className="sds-panel"><button className="sds-action" onClick={()=>{setChosen(null);setStep(2);}}>{subscription?"Change Plan":"Choose Plan"} Ã¢â€ â€™</button></div>}
       <div className="sds-stats">
 
         <article>
@@ -487,7 +507,7 @@ export default function Subscription() {
       </>}
       {step === 2 && (!subscription || subscription.status === "PENDING_AUTHORIZATION") && (
         <div className="sds-panel">
-          <button className="sds-refresh" onClick={()=>setStep(1)}>← Back</button>
+          <button className="sds-refresh" onClick={()=>setStep(1)}>Ã¢â€ Â Back</button>
           <div className="sds-plan-heading">
 
             <div>
@@ -605,7 +625,7 @@ export default function Subscription() {
           <div><span>Users</span><strong>{chosen.plan.includedUsers}</strong></div>
         </div>
         <p>{chosen.taxInclusive ? "Tax inclusive." : "Applicable taxes extra."} No payment will be collected now. Your trial will not start until authorization.</p>
-        <div style={{display:"flex",gap:12,flexWrap:"wrap"}}><button className="sds-refresh" disabled={saving} onClick={()=>setStep(2)}>← Back</button><button className="sds-action" disabled={saving} onClick={()=>void selectPlan(chosen)}>{saving?"Saving...":"Confirm Plan Change"}</button></div>
+        <div style={{display:"flex",gap:12,flexWrap:"wrap"}}><button className="sds-refresh" disabled={saving} onClick={()=>setStep(2)}>Ã¢â€ Â Back</button><button className="sds-action" disabled={saving} onClick={()=>void selectPlan(chosen)}>{saving?"Saving...":"Confirm Plan Change"}</button></div>
       </div>}
       {step === 1 && <>
       <div className="sds-panel">
@@ -666,8 +686,7 @@ export default function Subscription() {
       </div>
 
       <p className="sds-footnote">
-        No automatic payment or trial activation is performed
-        by this page. Plan limits are not enforced yet.
+        Live payments are disabled. Simulated payments are available only in an isolated test environment.
       </p>
 
       </>}

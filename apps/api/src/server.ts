@@ -1,3 +1,4 @@
+import platformLaunchRoutes from "./routes/platformLaunch.routes.js";
 import businessRoutes from "./routes/business.routes.js";
 import { startSubscriptionExpiryEngine, stopSubscriptionExpiryEngine } from "./services/subscriptionExpiry.service.js";
 import subscriptionRoutes from "./routes/subscription.routes.js";
@@ -72,6 +73,7 @@ app.use("/api/sales-returns", salesReturnsRoutes);
 app.use("/api/staff", staffRoutes);
 app.use("/api/platform/auth", platformAuthRoutes);
 
+app.use("/api/platform/launch", platformLaunchRoutes);
 app.use("/api/platform", platformRoutes);
 
 app.use("/api/subscription-catalog", subscriptionCatalogRoutes);
@@ -98,5 +100,3 @@ async function shutdown() {
 
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
-
-
