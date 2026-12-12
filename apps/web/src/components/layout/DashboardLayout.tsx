@@ -1,3 +1,4 @@
+import { BRANDING, BRAND_COPYRIGHT } from "../../config/branding";
 import { StoreCurrencyProvider } from "../../context/StoreCurrencyContext";
 import "./PremiumLayout.css";
 import BusinessPanel from "./BusinessPanel";
@@ -301,9 +302,9 @@ export default function DashboardLayout({
             color: "white",
             fontSize: 24,
             fontWeight: 800
-          }}>SD</div>
+          }}>{BRANDING.initials}</div>
 
-          <h2>Mana Business</h2>
+          <h2>{BRANDING.productName}</h2>
 
           <h3>
             {accessLoading
@@ -424,7 +425,7 @@ export default function DashboardLayout({
   </div>
 )}
 
-        <footer>{"\u00A9 2026 Mana Business. Built for smarter businesses."}</footer>
+        <footer><div>{BRAND_COPYRIGHT}</div></footer>
       </main>
     </div>
   );

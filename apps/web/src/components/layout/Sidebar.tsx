@@ -1,3 +1,4 @@
+import { BRANDING } from "../../config/branding";
 import { getBusinessConfig, canAccessBusinessModule } from "../../config/businessTypes";
 import { CreditCard as SubscriptionIcon } from "lucide-react";
 import { Wallet as ExpenseMenuIcon } from "lucide-react";
@@ -108,7 +109,7 @@ export default function Sidebar({
   return (
     <aside className="sidebar">
       <div className="brand">
-        <div className="brand-logo">{shopInitials || "SD"}</div>
+        <div className="brand-logo">{shopInitials || BRANDING.initials}</div>
         <div>
           <h2>{storeName}</h2>
           {businessTypeCode !== "LOADING" && (
@@ -117,7 +118,7 @@ export default function Sidebar({
               {industry.name}
             </div>
           )}
-          <span>MANA BUSINESS</span>
+          <span>{BRANDING.brandFirst} {BRANDING.brandSecond}</span>
         </div>
       </div>
 

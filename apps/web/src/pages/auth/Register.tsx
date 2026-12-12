@@ -1,3 +1,4 @@
+import { BRANDING, BRAND_COPYRIGHT } from "../../config/branding";
 
 import LanguageSelector from "../../components/ui/LanguageSelector";
 import { useText } from "../../i18n/language";
@@ -322,7 +323,7 @@ export default function Register({ onLogin }: RegisterProps) {
           <div className="login-brand-icon">
             <Store size={30} />
           </div>
-          <span>SMART <strong>DUKAAN</strong></span>
+          <span>{BRANDING.brandFirst} <strong>{BRANDING.brandSecond}</strong></span>
         </div>
 
         <div className="login-brand-content">
@@ -343,9 +344,7 @@ export default function Register({ onLogin }: RegisterProps) {
   <div><span>03</span> Business reports and customer management</div>
 </div>
 
-<div className="login-brand-footer">
-          {"\u00A9"} 2026 Mana Business. Built for smarter businesses.
-        </div>
+<div className="login-brand-footer"><div>{BRAND_COPYRIGHT}</div></div>
       </section>
 
       <section className="login-form-panel">
@@ -353,7 +352,7 @@ export default function Register({ onLogin }: RegisterProps) {
           <LanguageSelector />
           <div className="login-mobile-brand">
             <Store size={27} />
-            <span>SMART <strong>DUKAAN</strong></span>
+            <span>{BRANDING.brandFirst} <strong>{BRANDING.brandSecond}</strong></span>
           </div>
 
           <span className="login-welcome">{tr("CREATE YOUR ACCOUNT", "\u0C16\u0C3E\u0C24\u0C3E \u0C38\u0C43\u0C37\u0C4D\u0C1F\u0C3F\u0C02\u0C1A\u0C02\u0C21\u0C3F", "\u0916\u093E\u0924\u093E \u092C\u0928\u093E\u090F\u0902")}</span>

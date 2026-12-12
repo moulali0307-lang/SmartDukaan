@@ -108,7 +108,7 @@ export async function downloadProductExcelTemplate(): Promise<void> {
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = "SmartDukaan_Product_Template.xlsx";
+  link.download = "ManaBusiness_Product_Template.xlsx";
 
   document.body.appendChild(link);
 

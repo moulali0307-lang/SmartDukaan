@@ -1,3 +1,4 @@
+import { BRANDING, BRAND_COPYRIGHT } from "../../config/branding";
 
 import LanguageSelector from "../../components/ui/LanguageSelector";
 import { useText } from "../../i18n/language";
@@ -188,7 +189,7 @@ export default function Login({ onLogin }: LoginProps) {
           <div className="login-brand-icon">
             <Store size={30} />
           </div>
-          <span>SMART <strong>DUKAAN</strong></span>
+          <span>{BRANDING.brandFirst} <strong>{BRANDING.brandSecond}</strong></span>
         </div>
 
         <div className="login-brand-content">
@@ -206,9 +207,7 @@ export default function Login({ onLogin }: LoginProps) {
   <div><span>03</span> Access your business insights</div>
 </div>
 
-<div className="login-brand-footer">
-          {"\u00A9"} 2026 Mana Business. Built for smarter businesses.
-        </div>
+<div className="login-brand-footer"><div>{BRAND_COPYRIGHT}</div></div>
       </section>
 
       <section className="login-form-panel">
@@ -216,7 +215,7 @@ export default function Login({ onLogin }: LoginProps) {
           <LanguageSelector />
           <div className="login-mobile-brand">
             <Store size={27} />
-            <span>SMART <strong>DUKAAN</strong></span>
+            <span>{BRANDING.brandFirst} <strong>{BRANDING.brandSecond}</strong></span>
           </div>
 
           {view === "login" && (

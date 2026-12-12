@@ -153,7 +153,7 @@ export async function exportProductsToExcel(
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = `SmartDukaan-Products-${date}.xlsx`;
+  link.download = `ManaBusiness-Products-${date}.xlsx`;
 
   document.body.appendChild(link);
 

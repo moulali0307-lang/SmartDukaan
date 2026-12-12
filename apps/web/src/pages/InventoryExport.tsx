@@ -100,7 +100,7 @@ export default function InventoryExport() {
 
       link.href = url;
       link.download =
-        "SmartDukaan-Inventory-" +
+        "ManaBusiness-Inventory-" +
         new Date().toISOString().slice(0, 10) +
         ".csv";
 

@@ -19,7 +19,7 @@ export async function cancelMockAutopay(
       { database: string }[]
     >`SELECT current_database() AS database`;
 
-    if (database[0]?.database !== "smartdukaan_test") {
+    if (database[0]?.database !== "manabusiness_test") {
       throw new Error("ISOLATED_TEST_DATABASE_REQUIRED");
     }
 

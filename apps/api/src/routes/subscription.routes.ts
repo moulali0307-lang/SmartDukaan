@@ -21,7 +21,7 @@ async function mockAvailable(): Promise<boolean> {
       Array<{ database: string }>
     >`SELECT current_database() AS database`;
 
-    return db[0]?.database === "smartdukaan_test";
+    return db[0]?.database === "manabusiness_test";
   } catch {
     return false;
   }

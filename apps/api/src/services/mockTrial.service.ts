@@ -30,7 +30,7 @@ export async function activateMockTrial(input: {
       Array<{ database: string }>
     >`SELECT current_database() AS database`;
 
-    if (databases[0]?.database !== "smartdukaan_test") {
+    if (databases[0]?.database !== "manabusiness_test") {
       throw new Error("MOCK_TEST_DATABASE_REQUIRED");
     }
 
