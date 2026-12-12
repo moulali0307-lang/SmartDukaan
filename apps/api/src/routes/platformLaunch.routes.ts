@@ -111,15 +111,13 @@ router.get("/", async (_req, res, next) => {
 
         prisma.platformCountry.findMany({
           orderBy: { name: "asc" },
-          include: {
-            launchStates: {
-              orderBy: { name: "asc" },
-              include: {
-                cities: {
-                  orderBy: { name: "asc" }
-                }
-              }
-            }
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            currency: true,
+            isEnabled: true,
+            registrationEnabled: true
           }
         }),
 
@@ -759,6 +757,145 @@ router.patch(
 
       res.json({ success: true, data: result });
 
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+
+// LOAD REGIONS ON DEMAND
+
+router.get("/countries/:id/states", async (req, res, next) => {
+  try {
+    const id = idSchema.parse(req.params.id);
+
+    const states = await prisma.platformState.findMany({
+      where: { countryId: id },
+      select: {
+        id: true,
+        name: true,
+        accessBlocked: true
+      },
+      orderBy: { name: "asc" }
+    });
+
+    res.json({ success: true, data: states });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/states/:id/cities", async (req, res, next) => {
+  try {
+    const id = idSchema.parse(req.params.id);
+
+    const input = z.object({
+      page: z.coerce.number().int().min(1).max(10000).default(1),
+      q: z.string().trim().max(100).default("")
+    }).parse(req.query);
+
+    const where: Prisma.PlatformCityWhereInput = {
+      stateId: id,
+      ...(input.q ? {
+        name: {
+          contains: input.q,
+          mode: "insensitive"
+        }
+      } : {})
+    };
+
+    const [total, cities] = await prisma.$transaction([
+      prisma.platformCity.count({ where }),
+      prisma.platformCity.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          accessBlocked: true
+        },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
+        skip: (input.page - 1) * 50,
+        take: 50
+      })
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        cities,
+        total,
+        page: input.page,
+        totalPages: Math.max(1, Math.ceil(total / 50))
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// COUNTRY MASTER ACCESS AND REGISTRATION CONTROL
+
+router.patch(
+  "/countries/:id/access",
+  async (req: PlatformAuthenticatedRequest, res, next) => {
+    try {
+      const actor = adminId(req);
+      const id = idSchema.parse(req.params.id);
+
+      const input = z.object({
+        isEnabled: z.boolean(),
+        registrationEnabled: z.boolean(),
+        reason: reasonSchema
+      }).strict().parse(req.body);
+
+      if (!input.isEnabled && input.registrationEnabled) {
+        throw new LaunchError(
+          400,
+          "Registration requires country access."
+        );
+      }
+
+      const result = await prisma.$transaction(async tx => {
+        const previous = await tx.platformCountry.findUnique({
+          where: { id }
+        });
+
+        if (!previous) {
+          throw new LaunchError(404, "Country not found.");
+        }
+
+        const updated = await tx.platformCountry.update({
+          where: { id },
+          data: {
+            isEnabled: input.isEnabled,
+            registrationEnabled: input.registrationEnabled
+          }
+        });
+
+        await audit(
+          tx,
+          actor,
+          "COUNTRY_ACCESS_UPDATED",
+          "PlatformCountry",
+          id,
+          {
+            previous: {
+              isEnabled: previous.isEnabled,
+              registrationEnabled: previous.registrationEnabled
+            },
+            current: {
+              isEnabled: input.isEnabled,
+              registrationEnabled: input.registrationEnabled
+            },
+            reason: input.reason
+          }
+        );
+
+        return updated;
+      }, transactionOptions);
+
+      res.json({ success: true, data: result });
     } catch (error) {
       next(error);
     }

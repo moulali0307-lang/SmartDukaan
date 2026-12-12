@@ -16,13 +16,16 @@ type State = {
   id: string;
   name: string;
   accessBlocked: boolean;
-  cities: City[];
+
 };
 
 type Country = {
   id: string;
   name: string;
-  launchStates: State[];
+  code: string;
+  currency: string;
+  isEnabled: boolean;
+  registrationEnabled: boolean;
 };
 
 const API = import.meta.env.VITE_API_URL ||
@@ -30,6 +33,15 @@ const API = import.meta.env.VITE_API_URL ||
 
 export default function RegionalAccess({token}: {token: string}) {
   const [countries, setCountries] = useState<Country[]>([]);
+  const [countrySearch, setCountrySearch] = useState("");
+  const [selectedCountryId, setSelectedCountryId] = useState("");
+  const [selectedStateId, setSelectedStateId] = useState("");
+  const [regionStates, setRegionStates] = useState<State[]>([]);
+  const [regionCities, setRegionCities] = useState<City[]>([]);
+  const [citySearch, setCitySearch] = useState("");
+  const [cityPage, setCityPage] = useState(1);
+  const [cityPages, setCityPages] = useState(1);
+  const [regionLoading, setRegionLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [globalControl, setGlobalControl] =
@@ -97,6 +109,130 @@ export default function RegionalAccess({token}: {token: string}) {
     void load();
     return () => controller.abort();
   }, [token, refresh]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setRegionStates([]);
+
+    if (!selectedCountryId) return;
+
+    fetch(
+      `${API}/api/platform/launch/countries/${selectedCountryId}/states`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
+        cache: "no-store"
+      }
+    )
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Unable to load states");
+        }
+        return result.data;
+      })
+      .then(data => {
+        if (!controller.signal.aborted) setRegionStates(data);
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) setError(err.message);
+      });
+
+    return () => controller.abort();
+  }, [selectedCountryId, token, refresh]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setRegionCities([]);
+    setRegionLoading(false);
+
+    if (!selectedStateId) return;
+
+    setRegionLoading(true);
+
+    const query = new URLSearchParams({
+      page: String(cityPage),
+      q: citySearch
+    });
+
+    fetch(
+      `${API}/api/platform/launch/states/${selectedStateId}/cities?${query}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
+        cache: "no-store"
+      }
+    )
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Unable to load cities");
+        }
+        return result.data;
+      })
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setRegionCities(data.cities);
+          setCityPages(data.totalPages);
+        }
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) setError(err.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setRegionLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [selectedStateId, cityPage, citySearch, token, refresh]);
+
+  async function updateCountry(
+    country: Country,
+    enabled: boolean,
+    registration: boolean
+  ) {
+    const reason = window.prompt(
+      `Reason for changing ${country.name} access:`
+    )?.trim();
+
+    if (!reason || reason.length < 3 || reason.length > 300) return;
+
+    setBusy(true);
+    setError("");
+
+    try {
+      const response = await fetch(
+        `${API}/api/platform/launch/countries/${country.id}/access`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            isEnabled: enabled,
+            registrationEnabled: enabled && registration,
+            reason
+          })
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Country update failed");
+      }
+
+      setNotice(`${country.name} access updated.`);
+      setRefresh(value => value + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Update failed");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function saveGlobalControl() {
     if (!draft || !globalControl || busy) return;
@@ -365,27 +501,156 @@ export default function RegionalAccess({token}: {token: string}) {
 
       {!countries.length && <p>No regional records loaded.</p>}
 
-      {countries.map(country => (
-        <details key={country.id} style={{marginTop: 16}}>
-          <summary style={{fontWeight: 700, cursor: "pointer"}}>
-            {country.name}
-          </summary>
+      <div style={{display: "grid", gap: 12, marginTop: 16}}>
+        <input
+          aria-label="Search countries"
+          placeholder="Search countries..."
+          value={countrySearch}
+          onChange={e => setCountrySearch(e.target.value)}
+        />
 
-          {!country.launchStates?.length && <p>No states configured.</p>}
+        <select
+          aria-label="Select country"
+          value={selectedCountryId}
+          onChange={e => {
+            setSelectedCountryId(e.target.value);
+            setSelectedStateId("");
+            setRegionStates([]);
+            setRegionCities([]);
+            setCityPage(1);
+            setCitySearch("");
+          }}
+        >
+          <option value="">Select country</option>
 
-          {country.launchStates?.map(state => (
-            <div key={state.id} style={{paddingLeft: 16}}>
-              {control("states", state)}
-
-              <div style={{paddingLeft: 20}}>
-                {state.cities?.map(city => (
-                  <div key={city.id}>{control("cities", city)}</div>
-                ))}
-              </div>
-            </div>
+          {countries.filter(country =>
+            country.id === selectedCountryId ||
+            `${country.name} ${country.code} ${country.currency}`
+              .toLowerCase().includes(countrySearch.toLowerCase())
+          ).map(country => (
+            <option key={country.id} value={country.id}>
+              {country.name} - {country.currency}
+            </option>
           ))}
-        </details>
-      ))}
+        </select>
+
+        <p>{countries.length} countries and territories configured.</p>
+
+        {countries.filter(country =>
+          country.id === selectedCountryId
+        ).map(country => (
+          <div key={country.id}>
+            <h3>{country.name}</h3>
+
+            <p>
+              Service access: {country.isEnabled ? "ON" : "OFF"}
+            </p>
+
+            <button
+              disabled={busy}
+              onClick={() => void updateCountry(
+                country,
+                !country.isEnabled,
+                false
+              )}
+            >
+              {country.isEnabled ? "Stop country" : "Start country"}
+            </button>
+
+            <p>
+              Registration: {country.registrationEnabled ? "ON" : "OFF"}
+            </p>
+
+            <button
+              disabled={busy || !country.isEnabled}
+              onClick={() => void updateCountry(
+                country,
+                country.isEnabled,
+                !country.registrationEnabled
+              )}
+            >
+              {country.registrationEnabled
+                ? "Close registration"
+                : "Open registration"}
+            </button>
+          </div>
+        ))}
+
+        {selectedCountryId && (
+          <>
+            <h3>State / Province</h3>
+
+            <select
+              aria-label="Select state"
+              value={selectedStateId}
+              onChange={e => {
+                setSelectedStateId(e.target.value);
+                setCityPage(1);
+                setCitySearch("");
+                setRegionCities([]);
+              }}
+            >
+              <option value="">Select state</option>
+              {regionStates.map(state => (
+                <option key={state.id} value={state.id}>
+                  {state.name}
+                  {state.accessBlocked ? " (Blocked)" : ""}
+                </option>
+              ))}
+            </select>
+
+            {regionStates.filter(state =>
+              state.id === selectedStateId
+            ).map(state => (
+              <div key={state.id}>
+                {control("states", state)}
+              </div>
+            ))}
+          </>
+        )}
+
+        {selectedStateId && (
+          <>
+            <h3>City / Town</h3>
+
+            <input
+              aria-label="Search cities"
+              placeholder="Search cities..."
+              value={citySearch}
+              onChange={e => {
+                setCitySearch(e.target.value);
+                setCityPage(1);
+              }}
+            />
+
+            {regionLoading && <p>Loading cities...</p>}
+
+            {regionCities.map(city => (
+              <div key={city.id}>
+                {control("cities", city)}
+              </div>
+            ))}
+
+            <div style={{display: "flex", gap: 12, alignItems: "center"}}>
+              <button
+                disabled={cityPage <= 1 || regionLoading}
+                onClick={() => setCityPage(page => page - 1)}
+              >
+                Previous
+              </button>
+
+              <span>Page {cityPage} / {cityPages}</span>
+
+              <button
+                disabled={cityPage >= cityPages || regionLoading}
+                onClick={() => setCityPage(page => page + 1)}
+              >
+                Next
+              </button>
+            </div>
+          </>
+        )}
+      </div>
     </section>
   );
 }

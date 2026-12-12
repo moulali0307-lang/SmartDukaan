@@ -1,45 +1,44 @@
 {
-    "name":  "api",
-    "version":  "1.0.0",
-    "description":  "",
-    "main":  "index.js",
-    "scripts":  {
-                    "test":  "echo \"Error: no test specified\" \u0026\u0026 exit 1",
-                    "dev":  "node start-local.cjs normal",
-                    "build":  "tsc",
-                    "start":  "node dist/server.js",
-                    "typecheck":  "tsc --noEmit",
-                    "dev:normal":  "node start-local.cjs normal",
-                    "dev:test":  "node start-local.cjs test"
-                },
-    "keywords":  [
-
-                 ],
-    "author":  "",
-    "license":  "ISC",
-    "type":  "module",
-    "dependencies":  {
-                         "@prisma/client":  "^6.19.3",
-                         "bcryptjs":  "^3.0.3",
-                         "cors":  "^2.8.6",
-                         "dotenv":  "^18.0.10",
-                         "express":  "^5.3.0",
-                         "express-rate-limit":  "^8.7.5",
-                         "helmet":  "^8.3.0",
-                         "jsonwebtoken":  "^9.0.3",
-                         "multer":  "^2.5.0",
-                         "razorpay":  "^2.9.8",
-                         "sharp":  "^0.35.6",
-                         "zod":  "^4.6.7"
-                     },
-    "devDependencies":  {
-                            "@types/cors":  "^2.8.19",
-                            "@types/express":  "^5.0.6",
-                            "@types/jsonwebtoken":  "^9.0.10",
-                            "@types/multer":  "^2.3.0",
-                            "@types/node":  "^26.6.11",
-                            "prisma":  "^6.19.3",
-                            "tsx":  "^4.23.15",
-                            "typescript":  "^7.0.2"
-                        }
+    "name": "api",
+    "version": "1.0.0",
+    "description": "",
+    "main": "index.js",
+    "scripts": {
+        "test": "echo \"Error: no test specified\" && exit 1",
+        "dev": "node start-local.cjs normal",
+        "build": "tsc",
+        "start": "node dist/server.js",
+        "typecheck": "tsc --noEmit",
+        "dev:normal": "node start-local.cjs normal",
+        "dev:test": "node start-local.cjs test"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "type": "module",
+    "dependencies": {
+        "@prisma/client": "^6.19.3",
+        "bcryptjs": "^3.0.3",
+        "cors": "^2.8.6",
+        "country-state-city": "^3.2.1",
+        "dotenv": "^18.0.10",
+        "express": "^5.3.0",
+        "express-rate-limit": "^8.7.5",
+        "helmet": "^8.3.0",
+        "jsonwebtoken": "^9.0.3",
+        "multer": "^2.5.0",
+        "razorpay": "^2.9.8",
+        "sharp": "^0.35.6",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@types/cors": "^2.8.19",
+        "@types/express": "^5.0.6",
+        "@types/jsonwebtoken": "^9.0.10",
+        "@types/multer": "^2.3.0",
+        "@types/node": "^26.6.11",
+        "prisma": "^6.19.3",
+        "tsx": "^4.23.15",
+        "typescript": "^7.0.2"
+    }
 }

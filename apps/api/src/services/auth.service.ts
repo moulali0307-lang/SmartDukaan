@@ -83,6 +83,22 @@ export async function registerStore(input: RegisterInput) {
       ) {
         throw new Error("COUNTRY_REGISTRATION_DISABLED");
       }
+      const city = await tx.platformCity.findFirst({
+        where: {
+          id: input.cityId,
+          stateId: input.stateId,
+          accessBlocked: false,
+          state: {
+            countryId: country.id,
+            accessBlocked: false
+          }
+        }
+      });
+
+      if (!city) {
+        throw new Error("COUNTRY_REGISTRATION_DISABLED");
+      }
+
       const businessType = await tx.businessType.findFirst({
           where: {
             code: input.businessTypeCode,
@@ -165,6 +181,7 @@ export async function registerStore(input: RegisterInput) {
       const store = await tx.store.create({
         data: {
           name: input.storeName,
+          launchCityId: city.id,
           businessTypeId: businessType.id,
           country: country.name,
           currency: country.currency,

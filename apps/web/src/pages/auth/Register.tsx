@@ -117,6 +117,103 @@ export default function Register({ onLogin }: RegisterProps) {
     useState<RegistrationCountry[]>([]);
 
   const [countryCode, setCountryCode] = useState("");
+
+  const [states, setStates] = useState<
+    { id: string; name: string }[]
+  >([]);
+
+  const [cities, setCities] = useState<
+    { id: string; name: string }[]
+  >([]);
+
+  const [stateId, setStateId] = useState("");
+  const [cityId, setCityId] = useState("");
+  const [regionError, setRegionError] = useState("");
+  const [statesLoading, setStatesLoading] = useState(false);
+  const [citiesLoading, setCitiesLoading] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setStates([]);
+    setCities([]);
+    setStateId("");
+    setCityId("");
+    setRegionError("");
+
+    if (!countryCode) return;
+
+    setStatesLoading(true);
+
+    apiRequest<{
+      success: boolean;
+      data: { id: string; name: string }[];
+    }>(
+      `/api/subscription-catalog/states?country=${encodeURIComponent(countryCode)}`,
+      { signal: controller.signal }
+    )
+      .then(result => {
+        if (!controller.signal.aborted) {
+          setStates(result.data);
+          if (!result.data.length) {
+            setRegionError("No states available for this country.");
+          }
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setRegionError("Unable to load states.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setStatesLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [countryCode]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setCities([]);
+    setCityId("");
+    setCitiesLoading(false);
+
+    if (!stateId) return;
+
+    setRegionError("");
+    setCitiesLoading(true);
+
+    apiRequest<{
+      success: boolean;
+      data: { id: string; name: string }[];
+    }>(
+      `/api/subscription-catalog/cities?state=${encodeURIComponent(stateId)}`,
+      { signal: controller.signal }
+    )
+      .then(result => {
+        if (!controller.signal.aborted) {
+          setCities(result.data);
+          if (!result.data.length) {
+            setRegionError("No cities available for this state.");
+          }
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setRegionError("Unable to load cities.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setCitiesLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [stateId]);
   const [plans, setPlans] =
     useState<RegistrationPlan[]>([]);
 
@@ -264,6 +361,8 @@ export default function Register({ onLogin }: RegisterProps) {
           body: JSON.stringify({
             businessTypeCode,
             countryCode,
+            stateId,
+            cityId,
             planCode,
             billingCycle,
             storeName: storeName.trim(),
@@ -298,6 +397,15 @@ export default function Register({ onLogin }: RegisterProps) {
     setError("");
 
     if (step === 2) {
+      if (
+        statesLoading ||
+        citiesLoading ||
+        !states.some(item => item.id === stateId) ||
+        !cities.some(item => item.id === cityId)
+      ) {
+        setError("Please select your state and city.");
+        return;
+      }
       if (!selectedCountry || storeName.trim().length < 2) {
         setError("Enter your store name and select a country.");
         return;
@@ -482,6 +590,58 @@ export default function Register({ onLogin }: RegisterProps) {
                   </option>
                 ))}
               </select>
+
+              <label htmlFor="businessState">
+                State / Province
+              </label>
+
+              <select
+                id="businessState"
+                value={stateId}
+                disabled={loading || statesLoading || !states.length}
+                onChange={e => {
+                  setCityId("");
+                  setCities([]);
+                  setStateId(e.target.value);
+                }}
+                required
+              >
+                <option value="">
+                  {statesLoading ? "Loading states..." : "Select state"}
+                </option>
+
+                {states.map(item => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="businessCity">
+                City / Town
+              </label>
+
+              <select
+                id="businessCity"
+                value={cityId}
+                disabled={loading || citiesLoading || !cities.length}
+                onChange={e => setCityId(e.target.value)}
+                required
+              >
+                <option value="">
+                  {citiesLoading ? "Loading cities..." : "Select city"}
+                </option>
+
+                {cities.map(item => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+
+              {regionError && (
+                <p role="alert">{regionError}</p>
+              )}
 
               {selectedCountry && (
                 <div className="sd-register-currency">

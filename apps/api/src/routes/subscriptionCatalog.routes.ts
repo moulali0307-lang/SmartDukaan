@@ -138,4 +138,80 @@ router.get("/plans", async (req, res) => {
   }
 });
 
+router.get("/states", async (req, res, next) => {
+  try {
+    const countryCode = String(req.query.country || "")
+      .trim().toUpperCase();
+
+    if (!/^[A-Z]{2}$/.test(countryCode)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid country."
+      });
+      return;
+    }
+
+    const states = await prisma.platformState.findMany({
+      where: {
+        accessBlocked: false,
+        country: {
+          code: countryCode,
+          isEnabled: true,
+          registrationEnabled: true
+        }
+      },
+      select: {
+        id: true,
+        name: true,
+        code: true
+      },
+      orderBy: { name: "asc" }
+    });
+
+    res.json({ success: true, data: states });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/cities", async (req, res, next) => {
+  try {
+    const stateId = String(req.query.state || "");
+
+    if (!stateId || stateId.length > 100) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid state."
+      });
+      return;
+    }
+
+    const cities = await prisma.platformCity.findMany({
+      where: {
+        stateId,
+        accessBlocked: false,
+        state: {
+          accessBlocked: false,
+          country: {
+            isEnabled: true,
+            registrationEnabled: true
+          }
+        }
+      },
+      select: {
+        id: true,
+        name: true
+      },
+      orderBy: [
+        { name: "asc" },
+        { id: "asc" }
+      ]
+    });
+
+    res.json({ success: true, data: cities });
+  } catch (error) {
+    next(error);
+  }
+});
+
 export default router;
