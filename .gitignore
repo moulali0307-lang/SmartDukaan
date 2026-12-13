@@ -40,3 +40,24 @@ dist/
 *.orig
 *.tmp
 smartdukaan-audit.txt
+
+# Mana Business sensitive local files
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.sql.gz
+*.dump
+*.backup
+apps/api/uploads/
+apps/api/logs/
+SmartDukaan-*.txt
+smartdukaan-*-audit.txt
+smartdukaan-audit.txt
+MB-*-audit.txt

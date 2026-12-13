@@ -215,7 +215,7 @@ Successful compilation does not constitute production certification.
 
 <!-- MB-DEVELOPMENT-STATUS-START -->
 
-## Development Status — December 13, 2026
+## Development Status â€” December 13, 2026
 
 Mana Business is under active development.
 
@@ -260,3 +260,44 @@ This checkpoint is for development purposes.
 It is not a production security certification or release approval.
 
 <!-- MB-DEVELOPMENT-STATUS-END -->
+
+
+## Development Checkpoint - December 13, 2026
+
+### Infrastructure and Security
+
+- Prisma 7 migration and PostgreSQL adapter integration.
+- Backend and frontend compilation verified.
+- Dedicated restricted test database role configured.
+- Main and test database connection isolation verified.
+- Sensitive file exclusion and Git ignore rules hardened.
+- Main and test database encrypted backups created.
+- Main database recovery tested in an isolated database.
+- Restored tables and migration checksums verified.
+- Windows DPAPI encryption and SHA256 integrity verified.
+- Automatic local backup script executed successfully.
+- Daily Windows backup task registered.
+- Final scheduled execution confirmation remains pending.
+
+### Module Review
+
+- POS, inventory, customers, credit and purchases reviewed.
+- Returns, refunds, cash register and reports reviewed.
+- Global administration and subscription foundations reviewed.
+- Offline POS, PWA and responsive UI foundations reviewed.
+
+### Remaining Production Requirements
+
+- Resolve outstanding dependency security advisories.
+- Complete authenticated end-to-end functional testing.
+- Verify multi-store access isolation through runtime tests.
+- Complete real billing and barcode testing.
+- Complete offline checkout and synchronization testing.
+- Verify WhatsApp invoice sharing.
+- Complete Razorpay subscriptions and UPI AutoPay integration.
+- Configure production hosting, domain and SSL.
+- Configure portable offsite backups and uploaded file backups.
+- Complete final production security and release approval.
+
+Production release is not yet approved.
+Live payments and real offline checkout remain disabled.
