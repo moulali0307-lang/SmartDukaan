@@ -47,10 +47,25 @@ export async function searchProducts(
   });
 }
 
+export interface OfflineFinancialSnapshot {
+  currency: string;
+  items: {
+    productId: string;
+    quantity: number;
+    unitPrice: number;
+  }[];
+  subtotal: number;
+  discountAmount: number;
+  taxRate: number;
+  taxAmount: number;
+  totalAmount: number;
+}
+
 export async function createSale(
   storeId: string,
   userId: string,
-  input: CreateSaleInput
+  input: CreateSaleInput,
+  offlineSnapshot?: OfflineFinancialSnapshot
 ) {
   const requestId = input.requestId ?? null;
   const requestHash = requestId
@@ -360,6 +375,79 @@ const productIds = [...quantities.keys()];
 
       if (!customer) {
         throw new Error("Selected customer is unavailable.");
+      }
+    }
+
+        // OFFLINE_FINANCIAL_VALIDATION_V1
+    if (offlineSnapshot) {
+      const reject = (message: string): never => {
+        throw new CheckoutConflictError(
+          "OFFLINE_REVIEW_REQUIRED: " + message
+        );
+      };
+
+      if (
+        !requestId ||
+        input.paymentMethod !== "CASH" ||
+        saleCurrency !== "INR" ||
+        offlineSnapshot.currency !== saleCurrency
+      ) {
+        reject("Invalid offline cash transaction.");
+      }
+
+      if (
+        offlineSnapshot.items.length !== saleItems.length ||
+        new Set(
+          offlineSnapshot.items.map(item => item.productId)
+        ).size !== saleItems.length
+      ) {
+        reject("Product list changed.");
+      }
+
+      const expected = new Map(
+        offlineSnapshot.items.map(item => [
+          item.productId,
+          item
+        ])
+      );
+
+      for (const item of saleItems) {
+        const snapshot = expected.get(item.productId);
+
+        if (
+          !snapshot ||
+          !Number.isFinite(snapshot.quantity) ||
+          !Number.isFinite(snapshot.unitPrice) ||
+          !item.quantity.eq(snapshot.quantity) ||
+          !item.unitPrice.eq(snapshot.unitPrice)
+        ) {
+          reject("Product price or quantity changed.");
+        }
+      }
+
+      const currentTaxRate = settings.taxEnabled
+        ? settings.taxPercentage
+        : new Prisma.Decimal(0);
+
+      const checks: [
+        Prisma.Decimal,
+        number,
+        string
+      ][] = [
+        [subtotal, offlineSnapshot.subtotal, "Subtotal"],
+        [discountAmount, offlineSnapshot.discountAmount, "Discount"],
+        [currentTaxRate, offlineSnapshot.taxRate, "Tax rate"],
+        [taxAmount, offlineSnapshot.taxAmount, "Tax amount"],
+        [totalAmount, offlineSnapshot.totalAmount, "Final total"]
+      ];
+
+      for (const [actual, cached, label] of checks) {
+        if (
+          !Number.isFinite(cached) ||
+          !actual.eq(cached)
+        ) {
+          reject(label + " changed.");
+        }
       }
     }
 

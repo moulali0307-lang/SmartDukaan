@@ -1,4 +1,19 @@
 import {
+  captureOfflineCash,
+  offlineCashCaptureEnabled
+} from "../services/offline/offlineCashCapture";
+
+import {
+  getAccessToken as getOfflineAccessToken
+} from "../services/api";
+
+import OfflineCashPanel from "../components/billing/OfflineCashPanel";
+import {
+  cacheProducts,
+  searchCachedProducts
+} from "../services/offline/productCache";
+
+import {
   beginCheckout,
   getPendingCheckout,
   acknowledgeConfirmedSale
@@ -151,6 +166,13 @@ export default function Billing() {
   const [refresh, setRefresh] = useState(0);
   const [checkoutBlocked, setCheckoutBlocked] = useState(false);
   const checkoutLock = useRef(false);
+
+  const [offlineCaptureNotice, setOfflineCaptureNotice] =
+    useState("");
+
+  const [offlineCaptureBusy, setOfflineCaptureBusy] =
+    useState(false);
+
   const [posOnline, setPosOnline] =
     useState(navigator.onLine);
 
@@ -286,12 +308,47 @@ export default function Billing() {
       setError("");
 
       try {
+        const session = getSharedSessionId();
+
+        if (!storeId || !userId) {
+          throw new Error("Account identity unavailable.");
+        }
+
+        if (!navigator.onLine) {
+          const cached = await searchCachedProducts(
+            storeId,
+            userId,
+            search
+          );
+
+          if (active && session === getSharedSessionId()) {
+            setProducts(cached);
+            setError(
+              cached.length
+                ? "Offline catalog. Prices and stock require online verification."
+                : "No matching cached products. Reconnect to load products."
+            );
+          }
+
+          return;
+        }
+
         const response = await apiRequest<ProductResponse>(
           "/api/pos/products?search=" +
           encodeURIComponent(search.trim())
         );
 
-        if (active) setProducts(response.data);
+        if (active && session === getSharedSessionId()) {
+          setProducts(response.data);
+
+          void cacheProducts(
+            storeId,
+            userId,
+            response.data
+          ).catch(() => {
+            console.warn("Offline product cache unavailable.");
+          });
+        }
       } catch (err) {
         if (active) {
           setProducts([]);
@@ -310,7 +367,7 @@ export default function Billing() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [search, refresh]);
+  }, [search, refresh, posOnline, storeId, userId]);
 
     const categories = Array.from(
     new Map(
@@ -379,6 +436,123 @@ export default function Billing() {
     paymentAllowed &&
     !saving &&
     !checkoutBlocked;
+
+    // MB_OFFLINE_CAPTURE_V1
+
+  const canCaptureOffline =
+    offlineCashCaptureEnabled &&
+    !posOnline &&
+    !!storeId &&
+    !!userId &&
+    !!getOfflineAccessToken() &&
+    !!navigator.locks &&
+    ["OWNER", "MANAGER", "CASHIER"].includes(userRole) &&
+    journalReady &&
+    !pendingCheckout &&
+    !recovering &&
+    !saving &&
+    !checkoutBlocked &&
+    !offlineCaptureBusy &&
+    !scanLoading &&
+    !showScanner &&
+    requestBarcode === null &&
+    registrationBarcode === null &&
+    cart.length > 0 &&
+    validDiscount &&
+    currency === "INR" &&
+    config?.currency === "INR" &&
+    config.checkoutEnabled &&
+    config.paymentCash &&
+    paymentMethod === "CASH";
+
+  async function saveOfflineCashTransaction() {
+
+    if (
+      !canCaptureOffline ||
+      !storeId ||
+      !userId ||
+      !config ||
+      checkoutLock.current ||
+      navigator.onLine
+    ) return;
+
+    const session = getSharedSessionId();
+
+    const confirmed = window.confirm(
+      "Development test only. Save a pending cash record? " +
+      "This is not a confirmed sale or tax invoice. " +
+      "Do not collect real customer payment."
+    );
+
+    if (!confirmed) return;
+
+    checkoutLock.current = true;
+    setOfflineCaptureBusy(true);
+    setOfflineCaptureNotice("");
+
+    try {
+
+      const sale = await captureOfflineCash({
+        storeId,
+        userId,
+        userRole,
+        currency: config.currency,
+        cashEnabled: config.paymentCash,
+        items: cart.map(item => ({
+          productId: item.id,
+          name: item.name,
+          quantity: item.quantity,
+          unitPrice: Number(item.sellingPrice)
+        })),
+        discountAmount,
+        taxRate,
+        expectedTotal: finalTotal
+      });
+
+      if (
+        !billingActive.current ||
+        session !== getSharedSessionId()
+      ) return;
+
+      setCart([]);
+      setDiscount("0");
+      setReceipt(null);
+
+      setOfflineCaptureNotice(
+        "Test record saved locally. Reference: " +
+        sale.requestId +
+        ". Awaiting server verification."
+      );
+
+      window.dispatchEvent(
+        new Event("mb-offline-cash-updated")
+      );
+
+    } catch (error) {
+
+      if (
+        billingActive.current &&
+        session === getSharedSessionId()
+      ) {
+        setOfflineCaptureNotice(
+          error instanceof Error
+            ? error.message
+            : "Unable to save offline transaction."
+        );
+      }
+
+    } finally {
+
+      checkoutLock.current = false;
+
+      if (
+        billingActive.current &&
+        session === getSharedSessionId()
+      ) {
+        setOfflineCaptureBusy(false);
+      }
+    }
+  }
 
   async function recoverPendingSale() {
     if (
@@ -604,7 +778,58 @@ export default function Billing() {
     scanLock.current = true;
     setScanLoading(true);
 
+    const session = getSharedSessionId();
+
     try {
+      // OFFLINE_BARCODE_LOOKUP_V1
+
+      if (!storeId || !userId) {
+        throw new Error("Account identity unavailable.");
+      }
+
+      if (!navigator.onLine) {
+        if (newlyRegistered) {
+          throw new Error(
+            "Reconnect to verify the registered product."
+          );
+        }
+
+        const cached = await searchCachedProducts(
+          storeId,
+          userId,
+          barcode
+        );
+
+        if (
+          !billingActive.current ||
+          session !== getSharedSessionId() ||
+          checkoutLock.current
+        ) return;
+
+        const matches = cached.filter(
+          product => product.barcode === barcode
+        );
+
+        if (matches.length !== 1) {
+          setCartError(
+            matches.length > 1
+              ? "Duplicate cached barcode. Reconnect to verify."
+              : "Barcode unavailable offline. Reconnect to identify the product."
+          );
+          return;
+        }
+
+        const product = matches[0]!;
+
+        if (addProduct(product)) {
+          setCartError(
+            "Offline product added. Price and stock require online verification."
+          );
+        }
+
+        return;
+      }
+
       const response = await apiRequest<{
         success: boolean;
         data: Product;
@@ -613,7 +838,10 @@ export default function Billing() {
         encodeURIComponent(barcode)
       );
 
-      if (!billingActive.current) return;
+      if (
+        !billingActive.current ||
+        session !== getSharedSessionId()
+      ) return;
 
       if (
         !response.success ||
@@ -624,6 +852,14 @@ export default function Billing() {
       }
 
       if (checkoutLock.current) return;
+
+      void cacheProducts(
+        storeId,
+        userId,
+        [response.data]
+      ).catch(() => {
+        console.warn("Barcode cache unavailable.");
+      });
 
       const added = addProduct(response.data);
 
@@ -638,7 +874,7 @@ export default function Billing() {
         });
       }
     } catch (err) {
-      if (billingActive.current) {
+      if (billingActive.current && session === getSharedSessionId()) {
         if (newlyRegistered) {
           setRegistrationNotice({
             added: false,
@@ -675,7 +911,7 @@ export default function Billing() {
     } finally {
       scanLock.current = false;
 
-      if (billingActive.current) {
+      if (billingActive.current && session === getSharedSessionId()) {
         setScanLoading(false);
       }
     }
@@ -807,7 +1043,13 @@ function updateQuantity(id: string, quantity: number) {
     const session = getSharedSessionId();
 
     const response = await apiRequest<ProductResponse>(
-      "/api/pos/products?search="
+      "/api/pos/products/by-ids",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          ids: items.map(item => item.productId)
+        })
+      }
     );
 
     if (
@@ -1438,7 +1680,8 @@ function updateQuantity(id: string, quantity: number) {
           )}
 
           {storeId && userId && (
-            <OfflineDraftPanel
+            <>
+<OfflineDraftPanel
               key={storeId + ":" + userId}
               storeId={storeId}
               userId={userId}
@@ -1456,6 +1699,23 @@ function updateQuantity(id: string, quantity: number) {
               }
               onRestore={restoreOfflineCart}
             />
+
+{storeId && userId && (
+  <OfflineCashPanel
+    key={JSON.stringify([storeId, userId])}
+    storeId={storeId}
+    userId={userId}
+    disabled={
+      saving ||
+      recovering ||
+      checkoutBlocked ||
+      !journalReady ||
+      !!pendingCheckout
+    }
+    money={money}
+  />
+)}
+</>
           )}
           {(pendingCheckout || journalError || recoveryMessage) && (
             <div className="sd-offline-panel" role="status">
@@ -1625,6 +1885,53 @@ function updateQuantity(id: string, quantity: number) {
           >
             {saving ? "Processing Sale..." : "Complete Sale"}
           </button>
+
+
+          {!posOnline && (
+            <div className="sd-offline-panel">
+
+              <strong>Offline Billing</strong>
+
+              <p>
+                Internet connection unavailable.
+                Cached prices and stock require verification.
+              </p>
+
+              {offlineCashCaptureEnabled ? (
+                <>
+                  <p>
+                    Development testing only.
+                    Do not collect real customer payments.
+                  </p>
+
+                  <button
+                    type="button"
+                    className="sd-pos-checkout"
+                    disabled={!canCaptureOffline}
+                    onClick={() =>
+                      void saveOfflineCashTransaction()
+                    }
+                  >
+                    {offlineCaptureBusy
+                      ? "Saving pending record..."
+                      : "Save Test Cash Transaction"}
+                  </button>
+                </>
+              ) : (
+                <p>
+                  Cash collection is disabled offline.
+                  Save your cart as a draft.
+                </p>
+              )}
+
+            </div>
+          )}
+
+          {offlineCaptureNotice && (
+            <div className="sd-offline-panel" role="status">
+              <p>{offlineCaptureNotice}</p>
+            </div>
+          )}
 
           <p className="sd-pos-checkout-note">
             Confirm payment externally before completing the sale.

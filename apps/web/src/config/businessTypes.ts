@@ -70,6 +70,86 @@ export interface BusinessConfig {
 }
 
 export const businessConfigs: Record<string, BusinessConfig> = {
+  PHARMACY: {
+    name: "Medical & Pharmacy",
+    color: "#16a34a",
+    features: { ...commonFeatures },
+  },
+  MACHINERY: {
+    name: "Machinery & Equipment",
+    color: "#475569",
+    features: { ...commonFeatures },
+  },
+  HARDWARE: {
+    name: "Hardware & Tools",
+    color: "#d97706",
+    features: { ...commonFeatures },
+  },
+  ELECTRONICS: {
+    name: "Electronics",
+    color: "#2563eb",
+    features: { ...commonFeatures },
+  },
+  MOBILE: {
+    name: "Mobile & Accessories",
+    color: "#7c3aed",
+    features: { ...commonFeatures },
+  },
+  FASHION: {
+    name: "Clothing & Fashion",
+    color: "#db2777",
+    features: { ...commonFeatures },
+  },
+  FOOTWEAR: {
+    name: "Footwear",
+    color: "#92400e",
+    features: { ...commonFeatures },
+  },
+  WHOLESALE: {
+    name: "Wholesale & Distribution",
+    color: "#0891b2",
+    features: { ...commonFeatures },
+  },
+  AUTOMOBILE: {
+    name: "Automobile Spare Parts",
+    color: "#dc2626",
+    features: { ...commonFeatures },
+  },
+  RESTAURANT: {
+    name: "Restaurant & Hotel",
+    color: "#ea580c",
+    features: { ...commonFeatures },
+  },
+  JEWELLERY: {
+    name: "Jewellery",
+    color: "#ca8a04",
+    features: { ...commonFeatures },
+  },
+  AGRICULTURE: {
+    name: "Agriculture Supplies",
+    color: "#15803d",
+    features: { ...commonFeatures },
+  },
+  CONSTRUCTION: {
+    name: "Building Materials",
+    color: "#78716c",
+    features: { ...commonFeatures },
+  },
+  SERVICE: {
+    name: "Service & Repair",
+    color: "#4f46e5",
+    features: { ...commonFeatures },
+  },
+  MANUFACTURING: {
+    name: "Manufacturing",
+    color: "#334155",
+    features: { ...commonFeatures },
+  },
+  OTHER: {
+    name: "Other Business",
+    color: "#64748b",
+    features: { ...commonFeatures },
+  },
   RETAIL: {
     name: "General Retail",
     color: "#3b82f6",

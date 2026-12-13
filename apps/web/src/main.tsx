@@ -1,3 +1,4 @@
+import { registerManaBusinessPwa } from "./services/offline/registerPwa";
 import InstallApp from "./components/system/InstallApp";
 import AppErrorBoundary from "./components/system/AppErrorBoundary";
 import ConnectivityMonitor from "./components/system/ConnectivityMonitor";
@@ -45,3 +46,5 @@ if (
       });
   });
 }
+
+registerManaBusinessPwa();

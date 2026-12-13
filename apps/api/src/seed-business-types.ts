@@ -27,11 +27,11 @@ async function main() {
   await prisma.$transaction(async (tx) => {
     for (const [index, item] of businessTypes.entries()) {
       const [code, name, icon] = item;
-      const enabled = index < 3;
+      const enabled = true;
 
       await tx.businessType.upsert({
         where: { code },
-        update: {},
+        update: { isActive: true, registrationEnabled: true },
         create: {
           code,
           name,
@@ -46,16 +46,7 @@ async function main() {
       console.log(`${code}: READY`);
     }
 
-    const retail = await tx.businessType.findUniqueOrThrow({
-      where: { code: "RETAIL" },
-    });
 
-    const result = await tx.store.updateMany({
-      where: { businessTypeId: null },
-      data: { businessTypeId: retail.id },
-    });
-
-    console.log("Existing stores assigned:", result.count);
   });
 
   console.log("BUSINESS TYPE ENGINE READY");

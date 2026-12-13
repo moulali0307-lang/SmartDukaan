@@ -1,19 +1,17 @@
 {
   "id": "/",
-  "name": "Mana Business - Business Management",
+  "name": "Mana Business",
   "short_name": "Mana Business",
-  "description": "Smart billing, inventory and business management.",
+  "description": "Business management and point of sale",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#ffffff",
+  "background_color": "#f8fafc",
   "theme_color": "#0f172a",
   "lang": "en",
-  "categories": ["business", "productivity", "finance"],
   "icons": [
     {
-      "src": "/sd-icon.svg",
+      "src": "/mb-app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

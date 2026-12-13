@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { isCheckoutEnabled } from "../lib/currency.js";
 import { prisma as invoiceDb } from "../lib/prisma.js";
 import { authenticate as invoiceAuth, authorize as invoiceRole, type AuthenticatedRequest as InvoiceRequest } from "../middleware/auth.middleware.js";
@@ -406,6 +407,271 @@ router.get(
       return res.status(500).json({
         success: false,
         message: "Unable to verify transaction."
+      });
+    }
+  }
+);
+
+router.post(
+  "/products/by-ids",
+  authorize("OWNER", "MANAGER", "CASHIER"),
+  async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required."
+      });
+    }
+
+    const ids: unknown = req.body?.ids;
+
+    if (
+      !Array.isArray(ids) ||
+      ids.length < 1 ||
+      ids.length > 100 ||
+      ids.some(id =>
+        typeof id !== "string" ||
+        !id.trim() ||
+        id.length > 100
+      ) ||
+      new Set(ids).size !== ids.length
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product references."
+      });
+    }
+
+    try {
+      const products = await prisma.product.findMany({
+        where: {
+          storeId: req.auth.storeId,
+          isActive: true,
+          id: { in: ids }
+        },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          barcode: true,
+          sellingPrice: true,
+          stock: true,
+          unit: true,
+          imageUrl: true,
+          categoryId: true,
+          category: {
+            select: { id: true, name: true }
+          }
+        }
+      });
+
+      return res.json({
+        success: true,
+        data: products
+      });
+    } catch {
+      return res.status(500).json({
+        success: false,
+        message: "Unable to verify saved products."
+      });
+    }
+  }
+);
+
+
+const offlineSyncSchema = z.object({
+  requestId: z.string().uuid(),
+  currency: z.literal("INR"),
+
+  items: z.array(
+    z.object({
+      productId: z.string().min(1).max(100),
+      quantity: z.number().finite().positive().max(1000000),
+      unitPrice: z.number().finite().nonnegative().max(100000000)
+    }).strict()
+  ).min(1).max(100),
+
+  subtotal: z.number().finite().nonnegative(),
+  discountAmount: z.number().finite().nonnegative(),
+  taxRate: z.number().finite().min(0).max(100),
+  taxAmount: z.number().finite().nonnegative(),
+  totalAmount: z.number().finite().nonnegative()
+
+}).strict();
+
+router.post(
+  "/sales/offline-sync",
+  authorize("OWNER", "MANAGER", "CASHIER"),
+
+  async (req: AuthenticatedRequest, res: Response) => {
+
+    res.setHeader("Cache-Control", "no-store");
+
+    if (!req.auth) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required."
+      });
+    }
+
+    if (process.env.OFFLINE_CASH_SYNC_ENABLED !== "true") {
+      return res.status(403).json({
+        success: false,
+        code: "OFFLINE_SYNC_DISABLED",
+        message: "Offline cash synchronization is disabled."
+      });
+    }
+
+    const parsed = offlineSyncSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        code: "INVALID_OFFLINE_SALE",
+        message: "Invalid offline sale details."
+      });
+    }
+
+    const snapshot = parsed.data;
+
+    const uniqueProducts = new Set(
+      snapshot.items.map(item => item.productId)
+    );
+
+    if (
+      uniqueProducts.size !== snapshot.items.length ||
+      snapshot.discountAmount > snapshot.subtotal
+    ) {
+      return res.status(400).json({
+        success: false,
+        code: "INVALID_OFFLINE_SALE",
+        message: "Invalid offline cart."
+      });
+    }
+
+    const saleInput = createSaleSchema.safeParse({
+      requestId: snapshot.requestId,
+
+      items: snapshot.items.map(item => ({
+        productId: item.productId,
+        quantity: item.quantity
+      })),
+
+      discountAmount: snapshot.discountAmount,
+      paymentMethod: "CASH",
+      notes: "Offline cash synchronization"
+    });
+
+    if (!saleInput.success) {
+      return res.status(400).json({
+        success: false,
+        code: "INVALID_SALE_INPUT",
+        message: "Offline sale validation failed."
+      });
+    }
+
+    try {
+
+      const sale = await createSale(
+        req.auth.storeId,
+        req.auth.userId,
+        saleInput.data,
+        snapshot
+      );
+
+      // Verify the returned invoice, including replay results.
+      const sameAmount = (
+        actual: unknown,
+        expected: number
+      ) => Number(actual) === expected;
+
+      const expectedItems = new Map(
+        snapshot.items.map(item => [
+          item.productId,
+          item
+        ])
+      );
+
+      const matches =
+        sale.status === "COMPLETED" &&
+        sale.currency === snapshot.currency &&
+        sameAmount(sale.subtotal, snapshot.subtotal) &&
+        sameAmount(sale.discountAmount, snapshot.discountAmount) &&
+        sameAmount(sale.taxRate, snapshot.taxRate) &&
+        sameAmount(sale.taxAmount, snapshot.taxAmount) &&
+        sameAmount(sale.totalAmount, snapshot.totalAmount) &&
+        sale.items.length === snapshot.items.length &&
+        sale.items.every(item => {
+          const expected = expectedItems.get(
+            item.productId ?? ""
+          );
+
+          return !!expected &&
+            sameAmount(item.quantity, expected.quantity) &&
+            sameAmount(item.unitPrice, expected.unitPrice);
+        }) &&
+        sale.payments.length === 1 &&
+        sale.payments.every(payment =>
+          payment.method === "CASH" &&
+          sameAmount(payment.amount, snapshot.totalAmount)
+        );
+
+      if (!matches) {
+        return res.status(409).json({
+          success: false,
+          code: "OFFLINE_REVIEW_REQUIRED",
+          message: "Existing transaction requires manager review."
+        });
+      }
+
+      return res.json({
+        success: true,
+        data: {
+          requestId: snapshot.requestId,
+          serverSaleId: sale.id,
+          invoiceNumber: sale.invoiceNumber,
+          totalAmount: sale.totalAmount,
+          status: "SYNCED"
+        }
+      });
+
+    } catch (error) {
+
+      if (error instanceof CheckoutConflictError) {
+        return res.status(409).json({
+          success: false,
+          code: "OFFLINE_REVIEW_REQUIRED",
+          message: error.message
+        });
+      }
+
+      const message =
+        error instanceof Error ? error.message : "";
+
+      if (
+        message.startsWith("Insufficient stock for ") ||
+        message.startsWith("Invalid sale quantity for ") ||
+        [
+          "One or more products are unavailable.",
+          "Selected payment method is disabled.",
+          "Discount cannot exceed the subtotal.",
+          "Stock changed during checkout. Please try again."
+        ].includes(message)
+      ) {
+        return res.status(409).json({
+          success: false,
+          code: "OFFLINE_REVIEW_REQUIRED",
+          message
+        });
+      }
+
+      return res.status(503).json({
+        success: false,
+        code: "OFFLINE_SYNC_UNCERTAIN",
+        message:
+          "Unable to confirm synchronization. Retry using the same request ID."
       });
     }
   }
