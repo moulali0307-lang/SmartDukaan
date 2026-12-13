@@ -212,3 +212,51 @@ Latest local verification:
 
 This repository is under active development.
 Successful compilation does not constitute production certification.
+
+<!-- MB-DEVELOPMENT-STATUS-START -->
+
+## Development Status — December 13, 2026
+
+Mana Business is under active development.
+
+### Implemented modules
+
+- Authentication and account management
+- Dashboard and business analytics
+- POS billing and barcode management
+- Products and inventory
+- Customer management and credit ledger
+- Suppliers and purchase management
+- Sales returns and refunds
+- Cash register management
+- Reports and export foundations
+- Staff and business settings
+- Super Admin and regional access controls
+- Global location registration
+- Subscription management foundations
+- Offline billing foundations
+- Progressive Web App foundations
+
+### Verification status
+
+- Backend TypeScript compilation passed.
+- Frontend production build passed.
+- Read-only module audits completed.
+- Test database connection verified.
+- Dependency security audit completed with unresolved findings.
+
+### Outstanding release requirements
+
+- Six high and six moderate dependency findings remain.
+- Authenticated end-to-end testing is pending.
+- Multi-tenant access isolation testing is pending.
+- Raw SQL and potential credential matches require review.
+- Dedicated test database credentials are required.
+- Offline cash synchronization requires isolated runtime testing.
+- Production payment integration remains pending.
+- Production deployment and recovery testing remain pending.
+
+This checkpoint is for development purposes.
+It is not a production security certification or release approval.
+
+<!-- MB-DEVELOPMENT-STATUS-END -->
