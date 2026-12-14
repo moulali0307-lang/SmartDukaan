@@ -6,7 +6,7 @@
     "scripts": {
         "test": "echo \"Error: no test specified\" && exit 1",
         "dev": "node start-local.cjs normal",
-        "build": "tsc",
+        "build": "tsc && node scripts/copy-prisma-client.cjs",
         "start": "node dist/server.js",
         "typecheck": "tsc --noEmit",
         "dev:normal": "node start-local.cjs normal",
