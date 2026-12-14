@@ -11,22 +11,7 @@ if (process.env.RENDER === "true") {
   app.set("trust proxy", 1);
 }
 
-// Temporary cloud staging lockdown.
-app.use((req, res, next) => {
-  if (
-    process.env.STAGING_LOCKDOWN === "true" &&
-    req.path !== "/api/health" &&
-    req.path !== "/"
-  ) {
-    res.status(503).json({
-      success: false,
-      message: "Mana Business staging is under verification."
-    });
-    return;
-  }
 
-  next();
-});
 
 
 app.disable("x-powered-by");
@@ -54,6 +39,39 @@ app.use(
     },
   })
 );
+
+
+// MB_SECURE_STAGING_CATALOG_ACCESS
+const stagingReadOnlyPaths = new Set([
+  "/",
+  "/api/health",
+  "/api/auth/business-types",
+  "/api/subscription-catalog/countries",
+  "/api/subscription-catalog/states",
+  "/api/subscription-catalog/cities",
+  "/api/subscription-catalog/plans",
+]);
+
+app.use((req, res, next) => {
+  if (process.env.STAGING_LOCKDOWN !== "true") {
+    next();
+    return;
+  }
+
+  const allowed =
+    (req.method === "GET" || req.method === "HEAD") &&
+    stagingReadOnlyPaths.has(req.path);
+
+  if (allowed) {
+    next();
+    return;
+  }
+
+  res.status(503).json({
+    success: false,
+    message: "Mana Business staging is under verification."
+  });
+});
 
 const standardJsonParser = express.json({
   limit: "1mb",

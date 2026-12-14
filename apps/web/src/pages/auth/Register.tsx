@@ -83,6 +83,9 @@ export default function Register({ onLogin }: RegisterProps) {
     })
       .then(result => {
         if (!controller.signal.aborted) {
+          if (result.success !== true || !Array.isArray(result.data)) {
+            throw new Error("Invalid business types response.");
+          }
           setBusinessTypes(result.data);
           if (!result.data.length) {
             setIndustryError("No business types available.");
@@ -154,6 +157,9 @@ export default function Register({ onLogin }: RegisterProps) {
     )
       .then(result => {
         if (!controller.signal.aborted) {
+          if (result.success !== true || !Array.isArray(result.data)) {
+            throw new Error("Invalid states response.");
+          }
           setStates(result.data);
           if (!result.data.length) {
             setRegionError("No states available for this country.");
@@ -195,6 +201,9 @@ export default function Register({ onLogin }: RegisterProps) {
     )
       .then(result => {
         if (!controller.signal.aborted) {
+          if (result.success !== true || !Array.isArray(result.data)) {
+            throw new Error("Invalid cities response.");
+          }
           setCities(result.data);
           if (!result.data.length) {
             setRegionError("No cities available for this state.");
@@ -249,6 +258,9 @@ export default function Register({ onLogin }: RegisterProps) {
 
         if (controller.signal.aborted) return;
 
+        if (result.success !== true || !Array.isArray(result.data)) {
+          throw new Error("Invalid countries response.");
+        }
         setCountries(result.data);
 
         const first = result.data.find(
@@ -298,6 +310,12 @@ export default function Register({ onLogin }: RegisterProps) {
 
         if (controller.signal.aborted) return;
 
+        if (
+          result.success !== true ||
+          !Array.isArray(result.data?.plans)
+        ) {
+          throw new Error("Invalid subscription plans response.");
+        }
         setPlans(result.data.plans);
 
         if (!result.data.plans.length) {
