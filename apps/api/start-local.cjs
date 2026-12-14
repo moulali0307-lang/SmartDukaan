@@ -1,3 +1,4 @@
+const { PrismaPg } = require('@prisma/adapter-pg');
 const path = require("node:path");
 const fs = require("node:fs");
 const { spawn } = require("node:child_process");
@@ -39,7 +40,7 @@ async function main() {
     process.env.ENABLE_MOCK_SCHEDULER = "false";
 
     const { PrismaClient } = require("./src/generated/prisma");
-    const prisma = new PrismaClient();
+    const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
     try {
         const rows = await prisma.$queryRaw`

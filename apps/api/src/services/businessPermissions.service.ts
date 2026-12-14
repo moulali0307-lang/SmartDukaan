@@ -32,6 +32,22 @@ const supportedIndustries = new Set([
   "RETAIL",
   "GROCERY",
   "SUPERMARKET",
+  "PHARMACY",
+  "MACHINERY",
+  "HARDWARE",
+  "ELECTRONICS",
+  "MOBILE",
+  "FASHION",
+  "FOOTWEAR",
+  "WHOLESALE",
+  "AUTOMOBILE",
+  "RESTAURANT",
+  "JEWELLERY",
+  "AGRICULTURE",
+  "CONSTRUCTION",
+  "SERVICE",
+  "MANUFACTURING",
+  "OTHER",
 ]);
 
 const routeFeatures: Record<string, BusinessFeature> = {

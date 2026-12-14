@@ -1,0 +1,39 @@
+{
+    "expo":  {
+                 "name":  "Mana Business",
+                 "slug":  "mana-business",
+                 "version":  "1.0.0",
+                 "icon":  "./assets/icon.png",
+                 "userInterfaceStyle":  "light",
+                 "web":  {
+                             "favicon":  "./assets/favicon.png"
+                         },
+                 "scheme":  "manabusiness",
+                 "orientation":  "portrait",
+                 "android":  {
+                                 "package":  "com.manabusiness.app",
+                                 "versionCode":  1,
+                                 "permissions":  [
+                                                     "android.permission.CAMERA"
+                                                 ]
+                             },
+                 "ios":  {
+                             "bundleIdentifier":  "com.manabusiness.app",
+                             "buildNumber":  "1",
+                             "supportsTablet":  true,
+                             "infoPlist":  {
+                                               "NSCameraUsageDescription":  "Scan product barcodes for billing."
+                                           }
+                         },
+                 "plugins":  [
+                                 [
+                                     "expo-camera",
+                                     {
+                                         "cameraPermission":  "Allow Mana Business to scan product barcodes.",
+                                         "recordAudioAndroid":  false
+                                     }
+                                 ],
+                                 "expo-secure-store"
+                             ]
+             }
+}
