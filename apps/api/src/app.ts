@@ -3,7 +3,31 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 
+
 const app = express();
+
+// MB_RENDER_PROXY_CONFIG
+if (process.env.RENDER === "true") {
+  app.set("trust proxy", 1);
+}
+
+// Temporary cloud staging lockdown.
+app.use((req, res, next) => {
+  if (
+    process.env.STAGING_LOCKDOWN === "true" &&
+    req.path !== "/api/health" &&
+    req.path !== "/"
+  ) {
+    res.status(503).json({
+      success: false,
+      message: "Mana Business staging is under verification."
+    });
+    return;
+  }
+
+  next();
+});
+
 
 app.disable("x-powered-by");
 
