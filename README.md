@@ -215,7 +215,7 @@ Successful compilation does not constitute production certification.
 
 <!-- MB-DEVELOPMENT-STATUS-START -->
 
-## Development Status â€” December 13, 2026
+## Development Status Ã¢â‚¬â€ December 13, 2026
 
 Mana Business is under active development.
 
@@ -301,3 +301,54 @@ It is not a production security certification or release approval.
 
 Production release is not yet approved.
 Live payments and real offline checkout remain disabled.
+
+
+<!-- MB-SECURITY-CHECKPOINT-START -->
+
+## Security and Development Checkpoint
+
+Last verified: 2026-12-14 14:54:52
+
+### Dependency Security
+
+| Module | Scope | Critical | High | Moderate | Low | Total |
+|---|---|---:|---:|---:|---:|---:|
+| api | FULL | 0 | 0 | 0 | 0 | 0 |
+| api | RUNTIME | 0 | 0 | 0 | 0 | 0 |
+| web | FULL | 0 | 0 | 0 | 0 | 0 |
+| web | RUNTIME | 0 | 0 | 0 | 0 | 0 |
+| mobile | FULL | 0 | 3 | 15 | 2 | 20 |
+| mobile | RUNTIME | 0 | 0 | 0 | 0 | 0 |
+
+### Build Verification
+
+- Prisma schema validation: Passed
+- Prisma client generation: Passed
+- Backend TypeScript verification: Passed
+- Backend production build: Passed
+- Web frontend build: Passed
+- Mobile TypeScript verification: Passed
+- Expo dependency compatibility: Passed
+- Android JavaScript export: Passed
+- iOS JavaScript export: Passed
+
+### Release Status
+
+Development checkpoint only.
+
+- Remaining dependency vulnerabilities require review.
+- Production security approval is pending.
+- Cloud hosting, trusted HTTPS origins and domain are pending.
+- Android APK and signed AAB generation are pending.
+- Physical Android and iOS device testing is pending.
+- Razorpay live subscriptions and webhook verification are pending.
+- End-to-end billing and tenant isolation testing are pending.
+- Production backup and recovery verification is pending.
+- Google Play Store and Apple App Store submissions are pending.
+
+JavaScript exports are not signed APK, AAB or IPA files.
+
+No database migration, database reset, live payment activation
+or application store submission was performed by this checkpoint.
+
+<!-- MB-SECURITY-CHECKPOINT-END -->
