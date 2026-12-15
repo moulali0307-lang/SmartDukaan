@@ -22,8 +22,11 @@ import SubscriptionSummary from "./SubscriptionSummary";
 import RegionalAccess from "./RegionalAccess";
 import "./PlatformAdmin.css";
 
-const API = import.meta.env.VITE_API_URL ||
-  "http://localhost:4000";
+const API =
+  typeof window !== "undefined" &&
+  window.location.hostname === "mana-business-staging.vercel.app"
+    ? ""
+    : (import.meta.env.VITE_API_URL || "http://localhost:4000");
 
 type Admin = {
   id: string;

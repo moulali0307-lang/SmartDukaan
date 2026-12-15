@@ -28,8 +28,11 @@ type Country = {
   registrationEnabled: boolean;
 };
 
-const API = import.meta.env.VITE_API_URL ||
-  "http://localhost:4000";
+const API =
+  typeof window !== "undefined" &&
+  window.location.hostname === "mana-business-staging.vercel.app"
+    ? ""
+    : (import.meta.env.VITE_API_URL || "http://localhost:4000");
 
 export default function RegionalAccess({token}: {token: string}) {
   const [countries, setCountries] = useState<Country[]>([]);

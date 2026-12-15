@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
 import {
@@ -15,7 +15,10 @@ import {
 } from "lucide-react";
 
 const API =
-  import.meta.env.VITE_API_URL || "http://localhost:4000";
+  typeof window !== "undefined" &&
+  window.location.hostname === "mana-business-staging.vercel.app"
+    ? ""
+    : (import.meta.env.VITE_API_URL || "http://localhost:4000");
 
 type Props = {
   mode: "tax" | "renewal";

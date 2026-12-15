@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Store, CalendarClock, CreditCard, Clock,
   RefreshCw, Ban, Calendar, CalendarDays,
@@ -6,8 +6,11 @@ import {
 } from "lucide-react";
 import "./SubscriptionSummary.css";
 
-const API = import.meta.env.VITE_API_URL ||
-  "http://localhost:4000";
+const API =
+  typeof window !== "undefined" &&
+  window.location.hostname === "mana-business-staging.vercel.app"
+    ? ""
+    : (import.meta.env.VITE_API_URL || "http://localhost:4000");
 
 type PaymentTotal = {
   currency: string;

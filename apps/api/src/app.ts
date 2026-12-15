@@ -1,4 +1,4 @@
-﻿import express from "express";
+import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
@@ -74,7 +74,36 @@ app.use((req, res, next) => {
         req.path === "/api/platform/auth/logout")
     );
 
-  if (allowed || adminAuthAllowed) {
+  // MB_STAGING_ADMIN_READ_ONLY_ACCESS
+  const adminReadOnlyPaths = new Set([
+    "/api/platform/dashboard",
+    "/api/platform/stores",
+    "/api/platform/countries",
+    "/api/platform/audit-logs",
+    "/api/platform/pricing-management",
+    "/api/platform/subscription-management",
+    "/api/platform/subscription-summary",
+    "/api/platform/tax-management",
+    "/api/platform/trial-policies",
+    "/api/platform/renewal-monitor",
+    "/api/platform/launch",
+    "/api/platform/launch/",
+    "/api/platform/launch/stores"
+  ]);
+
+  const regionalReadAllowed =
+    /^\/api\/platform\/launch\/countries\/[^/]+\/states$/.test(req.path) ||
+    /^\/api\/platform\/launch\/states\/[^/]+\/cities$/.test(req.path);
+
+  const adminReadAllowed =
+    process.env.STAGING_ADMIN_AUTH_ENABLED === "true" &&
+    req.method === "GET" &&
+    (
+      adminReadOnlyPaths.has(req.path) ||
+      regionalReadAllowed
+    );
+
+  if (allowed || adminAuthAllowed || adminReadAllowed) {
     next();
     return;
   }
