@@ -1,0 +1,115 @@
+.mb-unified-regional {
+    display: grid;
+    gap: 22px;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    min-width: 0;
+}
+
+.mb-unified-regional > * {
+    min-width: 0;
+}
+
+.mb-unified-regional .mb-country-pro,
+.mb-unified-regional .mb-global-control {
+    margin: 0 !important;
+    background: #fff;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 20px !important;
+    box-shadow: 0 4px 18px rgba(15,23,42,.035);
+}
+
+.mb-unified-regional .mb-global-control {
+    padding: 24px !important;
+}
+
+.mb-unified-regional h2 {
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -.035em;
+    color: #0f172a;
+}
+
+.mb-unified-regional h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.mb-unified-regional p {
+    line-height: 1.6;
+}
+
+.mb-unified-regional input,
+.mb-unified-regional select {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    background: #fff !important;
+    color: #0f172a !important;
+    border: 1px solid #dbe3eb !important;
+    border-radius: 10px !important;
+}
+
+.mb-unified-regional button {
+    transition: background .15s, box-shadow .15s;
+}
+
+.mb-unified-regional button:focus-visible {
+    outline: 3px solid #34d399;
+    outline-offset: 2px;
+}
+
+.mb-unified-regional button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+.mb-unified-regional .mb-selected-region {
+    padding: 14px 16px;
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+    border-radius: 12px;
+    font-weight: 650;
+}
+
+.mb-unified-regional > div:last-child {
+    padding: 20px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+    .mb-unified-regional {
+        gap: 14px;
+    }
+
+    .mb-unified-regional .mb-global-control,
+    .mb-unified-regional > div:last-child {
+        padding: 14px !important;
+        border-radius: 14px !important;
+    }
+
+    .mb-unified-regional h2 {
+        font-size: 18px;
+    }
+
+    .mb-unified-regional input,
+    .mb-unified-regional select {
+        font-size: 16px !important;
+    }
+
+    .mb-unified-regional button:not(.mb-cp-switch) {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mb-unified-regional button {
+        transition: none;
+    }
+}

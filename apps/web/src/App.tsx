@@ -22,6 +22,7 @@ const Products = sdRouteLazy(() => import("./pages/Products"));
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   BrowserRouter,
+  useLocation,
   Routes,
   Route,
   Navigate,
@@ -43,6 +44,42 @@ import {
 
 import "./App.css";
 
+
+// MB_ADMIN_FLOATING_UI_GUARD
+function AdminFloatingUiGuard() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const adminRoute =
+      /^\/super-admin(?:\/|$)/i.test(pathname);
+
+    const root = document.documentElement;
+
+    root.classList.toggle(
+      "mb-super-admin-route",
+      adminRoute
+    );
+
+    if (adminRoute) {
+      const dialog = document.getElementById(
+        "sdp-theme-dialog"
+      );
+
+      if (
+        dialog instanceof HTMLDialogElement &&
+        dialog.open
+      ) {
+        dialog.close();
+      }
+    }
+
+    return () => {
+      root.classList.remove("mb-super-admin-route");
+    };
+  }, [pathname]);
+
+  return null;
+}
 
 function NotFound() {
   return (
@@ -174,6 +211,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <AdminFloatingUiGuard />
       <SdRouteSuspense fallback={
   <div
     role="status"

@@ -1,4 +1,4 @@
-﻿
+
 * {
   box-sizing: border-box;
 }
@@ -763,3 +763,11 @@ a:focus-visible {
   margin: 0;
 }
 
+
+/* MB_ADMIN_FLOATING_UI_CSS */
+html.mb-super-admin-route #mb-pwa-install-button,
+html.mb-super-admin-route #sdp-theme-launcher {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

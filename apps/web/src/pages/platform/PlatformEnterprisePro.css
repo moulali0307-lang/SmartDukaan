@@ -1,0 +1,880 @@
+/* MANA BUSINESS ENTERPRISE PRO 2026 */
+
+html.mb-super-admin-route {
+  color-scheme: light;
+}
+
+.pa-layout,
+.pa-login {
+  --pa-bg: #f5f7fb;
+  --pa-surface: #ffffff;
+  --pa-border: #e2e8f0;
+  --pa-text: #101828;
+  --pa-muted: #64748b;
+  --pa-brand: #047857;
+  --pa-sidebar: #101c2c;
+  --pa-radius: 14px;
+
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  background: var(--pa-bg) !important;
+  color: var(--pa-text) !important;
+  min-height: 100dvh;
+  font-size: 14px;
+  line-height: 1.5;
+  color-scheme: light;
+}
+
+.pa-layout *,
+.pa-login * {
+  box-sizing: border-box;
+}
+
+/* PREMIUM SIDEBAR */
+
+.pa-layout .pa-sidebar {
+  width: 258px;
+  padding: 24px 15px 18px;
+  background: #101c2c !important;
+  color: #ffffff !important;
+  border-right: 1px solid #243447;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.pa-layout .pa-brand {
+  gap: 12px;
+  padding: 4px 8px 28px;
+}
+
+.pa-layout .pa-brand > svg {
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  border-radius: 12px;
+  color: #ffffff !important;
+  background: #047857;
+  flex-shrink: 0;
+}
+
+.pa-layout .pa-brand strong {
+  font-size: 17px;
+  letter-spacing: -.5px;
+  color: #ffffff !important;
+}
+
+.pa-layout .pa-brand small {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #9bafc3 !important;
+}
+
+.pa-layout .pa-menu-label {
+  padding: 12px 12px 9px;
+  color: #91a4b8 !important;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  font-weight: 700;
+}
+
+.pa-layout .pa-sidebar nav {
+  gap: 5px;
+}
+
+.pa-layout .pa-sidebar button {
+  min-height: 46px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  color: #cbd5e1 !important;
+  background: transparent !important;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background .16s, color .16s;
+}
+
+.pa-layout .pa-sidebar button:hover {
+  background: #203247 !important;
+  color: #ffffff !important;
+}
+
+.pa-layout .pa-sidebar button.selected {
+  background: #16483f !important;
+  border-color: #286356;
+  color: #a7f3d0 !important;
+  font-weight: 650;
+}
+
+.pa-layout .pa-sidebar button.selected svg {
+  color: #6ee7b7 !important;
+}
+
+.pa-layout .pa-logout {
+  margin-top: auto;
+  border-top: 1px solid #334155 !important;
+  color: #fca5a5 !important;
+}
+
+/* MAIN WORKSPACE */
+
+.pa-layout .pa-main {
+  width: calc(100% - 258px);
+  margin-left: 258px;
+  min-width: 0;
+  background: var(--pa-bg) !important;
+}
+
+.pa-layout .pa-header {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  min-height: 72px;
+  padding: 14px 28px;
+  background: #ffffff !important;
+  border-bottom: 1px solid var(--pa-border);
+}
+
+.pa-layout .pa-header h2 {
+  color: var(--pa-text) !important;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -.4px;
+}
+
+.pa-layout .pa-header-actions {
+  gap: 12px;
+}
+
+.pa-layout .pa-avatar {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+  border: 1px solid #a7f3d0;
+  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  font-weight: 700;
+}
+
+.pa-layout .pa-profile strong {
+  color: var(--pa-text) !important;
+}
+
+.pa-layout .pa-profile small {
+  color: var(--pa-muted) !important;
+}
+
+.pa-layout .pa-refresh,
+.pa-layout .pa-mobile-toggle,
+.pa-layout .pa-policy-refresh {
+  min-height: 40px;
+  min-width: 40px;
+  background: #ffffff !important;
+  color: #475569 !important;
+  border: 1px solid var(--pa-border);
+  border-radius: 10px;
+}
+
+.pa-layout .pa-content {
+  width: 100%;
+  max-width: 1720px;
+  margin: 0 auto;
+  padding: 30px;
+  min-width: 0;
+}
+
+/* DASHBOARD WELCOME */
+
+.pa-layout .pa-welcome {
+  margin-bottom: 26px;
+  padding: 25px 28px;
+  border-radius: 16px;
+  background: linear-gradient(
+    115deg,
+    #102c2b,
+    #075c4b
+  ) !important;
+  color: #ffffff !important;
+}
+
+.pa-layout .pa-welcome::before {
+  content: "PLATFORM OVERVIEW";
+  display: block;
+  margin-bottom: 10px;
+  color: #a7f3d0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.pa-layout .pa-welcome h1 {
+  color: #ffffff !important;
+  font-size: clamp(23px, 3vw, 32px);
+  font-weight: 700;
+  letter-spacing: -.9px;
+  margin-bottom: 8px;
+}
+
+.pa-layout .pa-welcome p {
+  color: #d1fae5 !important;
+  font-size: 13px;
+}
+
+/* BENTO STATISTICS */
+
+.pa-layout .pa-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.pa-layout .pa-stat {
+  position: relative;
+  min-height: 132px;
+  min-width: 0;
+  padding: 20px;
+  background: #ffffff !important;
+  color: var(--pa-text) !important;
+  border: 1px solid var(--pa-border);
+  border-radius: var(--pa-radius);
+  box-shadow: 0 2px 5px #0f172a04;
+  transition: border-color .18s, box-shadow .18s;
+}
+
+.pa-layout .pa-stat:hover {
+  border-color: #a7d6c6;
+  box-shadow: 0 6px 20px #0f172a08;
+}
+
+.pa-layout .pa-stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  border-radius: 11px;
+}
+
+.pa-layout .pa-stat > .pa-stat-icon {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+}
+
+.pa-layout .pa-stat p {
+  max-width: calc(100% - 48px);
+  color: var(--pa-muted) !important;
+  font-size: 12px;
+  font-weight: 550;
+  margin: 3px 0 15px;
+}
+
+.pa-layout .pa-stat h2 {
+  color: var(--pa-text) !important;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -1.1px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* CARDS AND PANELS */
+
+.pa-layout :is(
+  .pa-panel,
+  .pa-country,
+  .pa-country-control,
+  .pa-price-card,
+  .pa-policy-card,
+  .pa-policy-stat,
+  .pa-trial-card,
+  .sds-card,
+  .sds-panel,
+  .mb-regional-pro
+) {
+  min-width: 0;
+  max-width: 100%;
+  background: #ffffff !important;
+  color: var(--pa-text) !important;
+  border: 1px solid var(--pa-border);
+  border-radius: var(--pa-radius);
+  box-shadow: 0 2px 6px #0f172a04;
+}
+
+.pa-layout .pa-panel,
+.pa-layout .pa-policy-card {
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.pa-layout :is(
+  .pa-panel,
+  .pa-policy-card,
+  .pa-price-card,
+  .pa-country,
+  .pa-country-control
+) h3 {
+  color: var(--pa-text) !important;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -.25px;
+}
+
+/* MODERN TABLES */
+
+.pa-layout .pa-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--pa-border);
+  border-radius: 10px;
+  scrollbar-width: thin;
+}
+
+.pa-layout .pa-table {
+  width: 100%;
+  min-width: 620px;
+  background: #ffffff !important;
+  color: var(--pa-text) !important;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.pa-layout .pa-table th {
+  background: #f8fafc !important;
+  color: #475569 !important;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .3px;
+  padding: 13px 16px;
+}
+
+.pa-layout .pa-table td {
+  padding: 15px 16px;
+  background: transparent !important;
+  color: #344054 !important;
+  border-bottom: 1px solid #edf1f6;
+}
+
+.pa-layout .pa-table tbody tr:hover {
+  background: #f8fafc !important;
+}
+
+.pa-layout .pa-table small {
+  color: var(--pa-muted) !important;
+}
+
+.pa-layout .pa-table td[colspan] {
+  text-align: center;
+  padding: 38px 18px;
+  color: var(--pa-muted) !important;
+}
+
+/* CLEAN INPUT FIELDS */
+
+.pa-layout input:not([type="checkbox"]):not([type="radio"]),
+.pa-layout select,
+.pa-layout textarea,
+.pa-login input:not([type="checkbox"]) {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  background: #ffffff !important;
+  color: #101828 !important;
+  border: 1px solid #d5dde7 !important;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 14px;
+  box-shadow: none !important;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.pa-layout input::placeholder,
+.pa-login input::placeholder {
+  color: #718096 !important;
+}
+
+.pa-layout select option {
+  background: #ffffff;
+  color: #101828;
+}
+
+.pa-layout input:focus,
+.pa-layout select:focus,
+.pa-layout textarea:focus,
+.pa-login input:focus {
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 3px #05966920 !important;
+}
+
+.pa-layout input[type="checkbox"],
+.pa-layout input[type="radio"] {
+  accent-color: #047857;
+  cursor: pointer;
+}
+
+.pa-layout button:focus-visible,
+.pa-login button:focus-visible {
+  outline: 3px solid #34d399;
+  outline-offset: 3px;
+}
+
+.pa-layout button:disabled,
+.pa-login button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* PRIMARY ACTIONS */
+
+.pa-layout .pa-primary,
+.pa-login .pa-primary,
+.pa-layout .pa-policy-save {
+  min-height: 44px;
+  padding: 11px 18px;
+  border: 1px solid #047857;
+  border-radius: 9px;
+  background: #047857 !important;
+  color: #ffffff !important;
+  font-weight: 650;
+  font-size: 13px;
+  transition: background .15s;
+}
+
+.pa-layout .pa-primary:hover:not(:disabled),
+.pa-login .pa-primary:hover:not(:disabled),
+.pa-layout .pa-policy-save:hover:not(:disabled) {
+  background: #065f46 !important;
+}
+
+.pa-layout .pa-control {
+  min-height: 34px;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 12px;
+}
+
+.pa-layout .pa-control.success,
+.pa-layout .pa-status.active {
+  color: #065f46 !important;
+  background: #ecfdf5 !important;
+  border: 1px solid #a7f3d0;
+}
+
+.pa-layout .pa-control.danger,
+.pa-layout .pa-status.inactive {
+  color: #991b1b !important;
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca;
+}
+
+/* COUNTRY AND REGIONAL MANAGEMENT */
+
+.pa-layout .pa-country-grid,
+.pa-layout .pa-country-controls {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 240px), 1fr)
+  );
+  gap: 12px;
+}
+
+.pa-layout .pa-country-grid {
+  max-height: 480px;
+  overflow-y: auto;
+  padding: 3px;
+}
+
+.pa-layout .pa-country-controls {
+  max-height: 640px;
+  overflow-y: auto;
+  padding: 3px;
+}
+
+.pa-layout .pa-country {
+  padding: 16px;
+}
+
+.pa-layout .pa-country svg {
+  color: #047857 !important;
+  width: 22px;
+  height: 22px;
+  margin-bottom: 8px;
+}
+
+.pa-layout .pa-country-control {
+  padding: 16px;
+}
+
+.pa-layout .pa-control-row {
+  font-size: 12px;
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.pa-layout .mb-regional-pro {
+  margin-bottom: 22px;
+  overflow-wrap: anywhere;
+}
+
+.pa-layout .mb-regional-pro button {
+  border-radius: 8px;
+  min-height: 34px;
+}
+
+.pa-layout .mb-regional-pro select,
+.pa-layout .mb-regional-pro input {
+  max-width: 100%;
+}
+
+/* PRICING AND POLICY MANAGEMENT */
+
+.pa-layout .pa-price-grid,
+.pa-layout .pa-trial-grid {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 240px), 1fr)
+  );
+  gap: 16px;
+}
+
+.pa-layout .pa-price-card {
+  padding: 22px;
+  border-top: 3px solid #047857;
+}
+
+.pa-layout .pa-price-card label,
+.pa-layout .pa-policy-card label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569 !important;
+}
+
+.pa-layout .pa-price-card h3 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.pa-layout .pa-price-card .pa-primary {
+  margin-top: auto;
+}
+
+.pa-layout .pa-tax-layout,
+.pa-layout .sds-panels {
+  grid-template-columns: repeat(
+    2,
+    minmax(0, 1fr)
+  );
+  gap: 18px;
+}
+
+.pa-layout .pa-renewal-stats,
+.pa-layout .sds-grid {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 185px), 1fr)
+  );
+  gap: 14px;
+}
+
+.pa-layout .sds-summary {
+  min-width: 0;
+  margin-bottom: 24px;
+}
+
+.pa-layout .sds-card {
+  padding: 18px;
+}
+
+.pa-layout .sds-card strong {
+  color: var(--pa-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* NOTIFICATIONS AND LOADING */
+
+.pa-layout .pa-error,
+.pa-login .pa-error {
+  border-radius: 10px;
+  background: #fef2f2 !important;
+  color: #991b1b !important;
+  border: 1px solid #fecaca;
+}
+
+.pa-layout .pa-notice,
+.pa-login .pa-auth-success {
+  border-radius: 10px;
+  background: #ecfdf5 !important;
+  color: #065f46 !important;
+  border: 1px solid #a7f3d0;
+}
+
+.pa-layout .pa-loading {
+  padding: 12px 16px;
+  margin-bottom: 15px;
+  border: 1px solid #d1fae5;
+  border-radius: 10px;
+  background: #f0fdf4 !important;
+  color: #065f46 !important;
+}
+
+/* PREMIUM SUPER ADMIN LOGIN */
+
+.pa-login {
+  grid-template-columns: minmax(0, 1fr)
+    minmax(0, 1fr);
+}
+
+.pa-login .pa-login-brand {
+  position: relative;
+  min-height: 100%;
+  padding: clamp(30px, 6vw, 90px);
+  background:
+    radial-gradient(
+      circle at 10% 15%,
+      #166b59 0,
+      transparent 42%
+    ),
+    linear-gradient(
+      145deg,
+      #101c2c,
+      #102e2d
+    ) !important;
+  color: #ffffff !important;
+}
+
+.pa-login .pa-login-brand > svg {
+  width: 76px;
+  height: 76px;
+  padding: 16px;
+  border-radius: 22px;
+  background: #ffffff16;
+  color: #a7f3d0 !important;
+  border: 1px solid #ffffff26;
+}
+
+.pa-login .pa-login-brand h1 {
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 750;
+  letter-spacing: -1.8px;
+  color: #ffffff !important;
+}
+
+.pa-login .pa-login-brand h2 {
+  font-size: 19px;
+  font-weight: 500;
+  color: #a7f3d0 !important;
+}
+
+.pa-login .pa-login-brand p {
+  color: #cbd5e1 !important;
+  max-width: 380px;
+  font-size: 15px;
+}
+
+.pa-login .pa-login-panel {
+  padding: clamp(20px, 5vw, 65px);
+  background: #f5f7fb !important;
+}
+
+.pa-login .pa-login-form {
+  max-width: 450px;
+  padding: 34px;
+  background: #ffffff !important;
+  color: #101828 !important;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  box-shadow: 0 15px 50px #0f172a09;
+  gap: 12px;
+}
+
+.pa-login .pa-login-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  border-radius: 15px;
+}
+
+.pa-login .pa-login-form h2 {
+  color: #101828 !important;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -.7px;
+}
+
+.pa-login .pa-login-form p,
+.pa-login .pa-login-form small {
+  color: #64748b !important;
+}
+
+.pa-login .pa-login-form label {
+  color: #344054 !important;
+}
+
+.pa-login .pa-password-field input {
+  padding-right: 48px;
+}
+
+.pa-login .pa-password-eye {
+  background: transparent !important;
+  color: #64748b !important;
+}
+
+.pa-login .pa-auth-link {
+  color: #047857 !important;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pa-login .pa-auth-footer {
+  text-align: center;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* RESPONSIVE WORKSPACE */
+
+@media (min-width: 1600px) {
+  .pa-layout .pa-stats {
+    grid-template-columns: repeat(
+      6,
+      minmax(0, 1fr)
+    );
+  }
+}
+
+@media (max-width: 1100px) {
+  .pa-layout .pa-content {
+    padding: 22px;
+  }
+
+  .pa-layout .pa-stats {
+    grid-template-columns: repeat(
+      2,
+      minmax(0, 1fr)
+    );
+  }
+
+  .pa-layout .pa-tax-layout,
+  .pa-layout .sds-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .pa-layout .pa-sidebar {
+    display: none;
+    width: min(280px, 86vw);
+  }
+
+  .pa-layout .pa-sidebar.open {
+    display: flex;
+    top: 64px;
+    bottom: 0;
+    box-shadow: 12px 0 40px #0f172a30;
+  }
+
+  .pa-layout .pa-main {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .pa-layout .pa-header {
+    min-height: 64px;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .pa-layout .pa-header h2 {
+    font-size: 16px;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .pa-layout .pa-content {
+    padding: 14px;
+  }
+
+  .pa-layout .pa-welcome {
+    padding: 22px 18px;
+  }
+
+  .pa-layout .pa-stat {
+    min-height: 120px;
+    padding: 14px;
+  }
+
+  .pa-layout .pa-stat h2 {
+    font-size: 27px;
+  }
+
+  .pa-layout .pa-stat > .pa-stat-icon {
+    width: 32px;
+    height: 32px;
+    right: 12px;
+    top: 12px;
+  }
+
+  .pa-layout .pa-panel,
+  .pa-layout .pa-policy-card {
+    padding: 15px;
+  }
+
+  .pa-layout .pa-header-actions {
+    gap: 8px;
+  }
+
+  .pa-layout .pa-profile {
+    display: none;
+  }
+
+  .pa-layout .pa-pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .pa-login {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pa-login .pa-login-brand {
+    padding: 30px 24px;
+  }
+
+  .pa-login .pa-login-brand h1 {
+    font-size: 30px;
+  }
+
+  .pa-login .pa-login-brand > svg {
+    width: 52px;
+    height: 52px;
+    padding: 10px;
+  }
+
+  .pa-login .pa-login-panel {
+    padding: 20px 14px;
+  }
+
+  .pa-login .pa-login-form {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 380px) {
+  .pa-layout .pa-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-layout *,
+  .pa-login * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

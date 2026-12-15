@@ -56,6 +56,7 @@ export default function InstallApp() {
   return (
     <button
       type="button"
+      id="mb-pwa-install-button"
       onClick={install}
       style={{
         position: "fixed",

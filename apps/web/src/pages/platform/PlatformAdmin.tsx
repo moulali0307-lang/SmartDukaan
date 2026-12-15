@@ -1,3 +1,4 @@
+
 import { platformFetch } from "./platformFetch";
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
@@ -22,6 +23,7 @@ import { Receipt, CalendarClock } from "lucide-react";
 import SubscriptionSummary from "./SubscriptionSummary";
 import RegionalAccess from "./RegionalAccess";
 import "./PlatformAdmin.css";
+import "./PlatformEnterprisePro.css";
 
 const API =
   typeof window !== "undefined" &&
@@ -195,7 +197,7 @@ export default function PlatformAdmin() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const [overview, setOverview] = useState<Overview | null>(null);
   const [stores, setStores] = useState<Shop[]>([]);
-  const [countries, setCountries] = useState<Country[]>([]);
+
   const [logs, setLogs] = useState<Audit[]>([]);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -420,56 +422,13 @@ export default function PlatformAdmin() {
     }
   }
 
-  async function changeCountry(
-    country: Country,
-    isEnabled: boolean,
-    registrationEnabled: boolean
-  ) {
-    if (saving) return;
-
-    if (!window.confirm(
-      `Update platform settings for ${country.name}?`
-    )) return;
-
-    setSaving(true);
-    setError("");
-    setNotice("");
-
-    try {
-      await platformRequest(
-        `/countries/${encodeURIComponent(country.id)}`,
-        token,
-        {
-          method: "PATCH",
-          body: JSON.stringify({
-            isEnabled,
-            registrationEnabled
-          })
-        }
-      );
-
-      setNotice(`${country.name} settings updated`);
-      setRefresh(value => value + 1);
-
-    } catch (err) {
-      if (err instanceof Error && err.message === "UNAUTHORIZED") {
-        clearSession();
-        setError("Session expired. Please sign in again.");
-      } else {
-        setError(err instanceof Error ? err.message : "Update failed");
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
-
   function clearSession() {
     setNotice("");
     setToken("");
     setAdmin(null);
     setOverview(null);
     setStores([]);
-    setCountries([]);
+
     setLogs([]);
     setPricingCountries([]);
     setPricingCountryId("");
@@ -664,14 +623,6 @@ export default function PlatformAdmin() {
           }
         }
 
-        if (tab === "countries") {
-          const data = await platformRequest<Country[]>(
-            "/countries", token, options
-          );
-          if (active) setCountries(data);
-        }
-
-
         if (tab === "pricing") {
           const data = await platformRequest<PricingCountry[]>(
             "/pricing-management", token, options
@@ -711,7 +662,7 @@ export default function PlatformAdmin() {
           setAdmin(null);
           setOverview(null);
           setStores([]);
-          setCountries([]);
+
           setLogs([]);
     setPricingCountries([]);
     setPricingCountryId("");
@@ -1171,85 +1122,6 @@ export default function PlatformAdmin() {
           )}
 
           {tab === "countries" && <RegionalAccess token={token} />}
-
-          {tab === "countries" && (
-            <section className="pa-panel">
-              <h3>Country Management</h3>
-
-              <div className="pa-country-grid">
-                {countries.map(country => (
-                  <div className="pa-country" key={country.id}>
-                    <Globe size={25} />
-                    <h3>{country.name}</h3>
-                    <p>{country.code} | {country.currency} | {country.phoneCode}</p>
-
-                    <span className={
-                      country.isEnabled
-                        ? "pa-status active"
-                        : "pa-status inactive"
-                    }>
-                      {country.isEnabled ? "Enabled" : "Disabled"}
-                    </span>
-
-                    <p>
-                      Registration: {
-                        country.isEnabled && country.registrationEnabled ? "Open" : "Closed"
-                      }
-                    </p>
-                  </div>
-                ))}
-              </div>
-              {!countries.length && <p>No countries configured.</p>}
-              <div className="pa-country-controls">
-                {countries.map(country => (
-                  <div className="pa-country-control" key={country.id}>
-                    <h3>{country.name} Controls</h3>
-
-                    <div className="pa-control-row">
-                      <span>Country registration availability</span>
-
-                      <button
-                        disabled={saving || busy}
-                        className={
-                          country.isEnabled
-                            ? "pa-control success"
-                            : "pa-control danger"
-                        }
-                        onClick={() => void changeCountry(
-                          country,
-                          !country.isEnabled,
-                          false
-                        )}
-                      >
-                        {country.isEnabled ? "ON" : "OFF"}
-                      </button>
-                    </div>
-
-                    <div className="pa-control-row">
-                      <span>New shop registration</span>
-
-                      <button
-                        disabled={saving || busy || !country.isEnabled}
-                        className={
-                          country.registrationEnabled
-                            ? "pa-control success"
-                            : "pa-control danger"
-                        }
-                        onClick={() => void changeCountry(
-                          country,
-                          country.isEnabled,
-                          !country.registrationEnabled
-                        )}
-                      >
-                        {country.registrationEnabled ? "ON" : "OFF"}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
 
           {tab === "pricing" && (
             <section className="pa-panel">

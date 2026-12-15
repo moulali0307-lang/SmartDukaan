@@ -1,3 +1,5 @@
+import CountryDirectory from "./CountryDirectory";
+import "./UnifiedRegional.css";
 import { platformFetch } from "./platformFetch";
 import { useEffect, useState } from "react";
 
@@ -37,7 +39,7 @@ const API =
 
 export default function RegionalAccess({token}: {token: string}) {
   const [countries, setCountries] = useState<Country[]>([]);
-  const [countrySearch, setCountrySearch] = useState("");
+
   const [selectedCountryId, setSelectedCountryId] = useState("");
   const [selectedStateId, setSelectedStateId] = useState("");
   const [regionStates, setRegionStates] = useState<State[]>([]);
@@ -46,6 +48,7 @@ export default function RegionalAccess({token}: {token: string}) {
   const [cityPage, setCityPage] = useState(1);
   const [cityPages, setCityPages] = useState(1);
   const [regionLoading, setRegionLoading] = useState(false);
+  const [statesLoading, setStatesLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [globalControl, setGlobalControl] =
@@ -118,8 +121,11 @@ export default function RegionalAccess({token}: {token: string}) {
     const controller = new AbortController();
 
     setRegionStates([]);
+    setStatesLoading(false);
 
     if (!selectedCountryId) return;
+
+    setStatesLoading(true);
 
     platformFetch(
       `${API}/api/platform/launch/countries/${selectedCountryId}/states`,
@@ -137,10 +143,19 @@ export default function RegionalAccess({token}: {token: string}) {
         return result.data;
       })
       .then(data => {
+        if (!Array.isArray(data)) {
+          throw new Error("Invalid state response.");
+        }
+
         if (!controller.signal.aborted) setRegionStates(data);
       })
       .catch(err => {
         if (!controller.signal.aborted) setError(err.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setStatesLoading(false);
+        }
       });
 
     return () => controller.abort();
@@ -178,8 +193,16 @@ export default function RegionalAccess({token}: {token: string}) {
       })
       .then(data => {
         if (!controller.signal.aborted) {
+          if (!Array.isArray(data?.cities)) {
+            throw new Error("Invalid city response.");
+          }
+
           setRegionCities(data.cities);
-          setCityPages(data.totalPages);
+          setCityPages(
+            Number.isFinite(data.totalPages)
+              ? Math.max(1, data.totalPages)
+              : 1
+          );
         }
       })
       .catch(err => {
@@ -192,11 +215,27 @@ export default function RegionalAccess({token}: {token: string}) {
     return () => controller.abort();
   }, [selectedStateId, cityPage, citySearch, token, refresh]);
 
+  function selectCountry(id: string) {
+    setSelectedCountryId(id);
+    setStatesLoading(Boolean(id));
+    setRegionLoading(false);
+    setError("");
+    setNotice("");
+    setSelectedStateId("");
+    setRegionStates([]);
+    setRegionCities([]);
+    setCityPage(1);
+    setCityPages(1);
+    setCitySearch("");
+  }
+
   async function updateCountry(
     country: Country,
     enabled: boolean,
     registration: boolean
   ) {
+    if (busy) return;
+
     const reason = window.prompt(
       `Reason for changing ${country.name} access:`
     )?.trim();
@@ -205,6 +244,7 @@ export default function RegionalAccess({token}: {token: string}) {
 
     setBusy(true);
     setError("");
+    setNotice("");
 
     try {
       const response = await platformFetch(
@@ -227,6 +267,30 @@ export default function RegionalAccess({token}: {token: string}) {
 
       if (!response.ok || !result.success) {
         throw new Error(result.message || "Country update failed");
+      }
+
+      const updated = result.data;
+
+      if (
+        updated?.id === country.id &&
+        typeof updated.isEnabled === "boolean" &&
+        typeof updated.registrationEnabled === "boolean"
+      ) {
+        setCountries(previous =>
+          previous.map(item =>
+            item.id === country.id
+              ? {
+                  ...item,
+                  isEnabled: updated.isEnabled,
+                  registrationEnabled: updated.registrationEnabled
+                }
+              : item
+          )
+        );
+      }
+
+      if (selectedCountryId !== country.id) {
+        selectCountry(country.id);
       }
 
       setNotice(`${country.name} access updated.`);
@@ -360,17 +424,45 @@ export default function RegionalAccess({token}: {token: string}) {
   }
 
   return (
-    <section style={{
+    <section className="mb-regional-pro mb-unified-regional" style={{
       border: "1px solid #d1d5db",
       borderRadius: 14, padding: 20, marginBottom: 20
     }}>
-      <div style={{
+      {error && (
+        <div className="pa-error" role="alert">
+          {error}
+        </div>
+      )}
+
+      {notice && (
+        <div className="pa-notice" role="status">
+          {notice}
+        </div>
+      )}
+
+      <details className="mb-ra-global">
+        <summary>
+          <span>
+            <strong>Global Platform Control</strong>
+            <small>
+              Launch, registration and maintenance
+            </small>
+          </span>
+          <span className="mb-ra-global-status">
+            {globalControl
+              ? globalControl.launchEnabled
+                ? "Launch ON"
+                : "Launch OFF"
+              : "Unavailable"}
+          </span>
+        </summary>
+<div className="mb-global-control" style={{
         border: "1px solid #cbd5e1",
         borderRadius: 16,
         padding: 24,
         marginBottom: 24
       }}>
-        <h2>Global Platform Control</h2>
+        <h2>Platform-wide permissions</h2>
         <p>Manage platform-wide customer access.</p>
 
         {draft && globalControl ? (
@@ -479,7 +571,7 @@ export default function RegionalAccess({token}: {token: string}) {
               {busy ? "Saving..." : "Save Platform Settings"}
             </button>
 
-            {notice && <p role="status">{notice}</p>}
+
 
             <p>
               Subscription verification and shop restrictions
@@ -492,8 +584,20 @@ export default function RegionalAccess({token}: {token: string}) {
           </p>
         )}
       </div>
-
-      <h2>Regional Access Control</h2>
+      </details>
+<CountryDirectory
+        countries={countries}
+        busy={busy}
+        selectedId={selectedCountryId}
+        onSelect={selectCountry}
+        regionalContent={
+          <>
+      <h2>State &amp; City Management</h2>
+      <p className="mb-selected-region">
+        {countries.find(country =>
+          country.id === selectedCountryId
+        )?.name ?? "Select a country from the directory above."}
+      </p>
       <p>Manage service access for assigned states and cities.</p>
       <p>Blocking a state also restricts its assigned cities.</p>
 
@@ -501,100 +605,30 @@ export default function RegionalAccess({token}: {token: string}) {
         Refresh regions
       </button>
 
-      {error && <p role="alert">{error}</p>}
+
 
       {!countries.length && <p>No regional records loaded.</p>}
 
       <div style={{display: "grid", gap: 12, marginTop: 16}}>
-        <input
-          aria-label="Search countries"
-          placeholder="Search countries..."
-          value={countrySearch}
-          onChange={e => setCountrySearch(e.target.value)}
-        />
-
-        <select
-          aria-label="Select country"
-          value={selectedCountryId}
-          onChange={e => {
-            setSelectedCountryId(e.target.value);
-            setSelectedStateId("");
-            setRegionStates([]);
-            setRegionCities([]);
-            setCityPage(1);
-            setCitySearch("");
-          }}
-        >
-          <option value="">Select country</option>
-
-          {countries.filter(country =>
-            country.id === selectedCountryId ||
-            `${country.name} ${country.code} ${country.currency}`
-              .toLowerCase().includes(countrySearch.toLowerCase())
-          ).map(country => (
-            <option key={country.id} value={country.id}>
-              {country.name} - {country.currency}
-            </option>
-          ))}
-        </select>
-
-        <p>{countries.length} countries and territories configured.</p>
-
-        {countries.filter(country =>
-          country.id === selectedCountryId
-        ).map(country => (
-          <div key={country.id}>
-            <h3>{country.name}</h3>
-
-            <p>
-              Service access: {country.isEnabled ? "ON" : "OFF"}
-            </p>
-
-            <button
-              disabled={busy}
-              onClick={() => void updateCountry(
-                country,
-                !country.isEnabled,
-                false
-              )}
-            >
-              {country.isEnabled ? "Stop country" : "Start country"}
-            </button>
-
-            <p>
-              Registration: {country.registrationEnabled ? "ON" : "OFF"}
-            </p>
-
-            <button
-              disabled={busy || !country.isEnabled}
-              onClick={() => void updateCountry(
-                country,
-                country.isEnabled,
-                !country.registrationEnabled
-              )}
-            >
-              {country.registrationEnabled
-                ? "Close registration"
-                : "Open registration"}
-            </button>
-          </div>
-        ))}
-
         {selectedCountryId && (
           <>
             <h3>State / Province</h3>
 
             <select
               aria-label="Select state"
+              disabled={busy || statesLoading}
               value={selectedStateId}
               onChange={e => {
                 setSelectedStateId(e.target.value);
+                setCityPages(1);
                 setCityPage(1);
                 setCitySearch("");
                 setRegionCities([]);
               }}
             >
-              <option value="">Select state</option>
+              <option value="">
+                {statesLoading ? "Loading states..." : "Select state"}
+              </option>
               {regionStates.map(state => (
                 <option key={state.id} value={state.id}>
                   {state.name}
@@ -602,6 +636,10 @@ export default function RegionalAccess({token}: {token: string}) {
                 </option>
               ))}
             </select>
+
+            {!statesLoading && !regionStates.length && (
+              <p role="status">No states available for this country.</p>
+            )}
 
             {regionStates.filter(state =>
               state.id === selectedStateId
@@ -627,7 +665,11 @@ export default function RegionalAccess({token}: {token: string}) {
               }}
             />
 
-            {regionLoading && <p>Loading cities...</p>}
+            {regionLoading && <p role="status">Loading cities...</p>}
+
+            {!regionLoading && !regionCities.length && (
+              <p role="status">No matching cities found.</p>
+            )}
 
             {regionCities.map(city => (
               <div key={city.id}>
@@ -655,6 +697,13 @@ export default function RegionalAccess({token}: {token: string}) {
           </>
         )}
       </div>
+
+          </>
+        }
+        onChange={(country, enabled, registration) =>
+          void updateCountry(country, enabled, registration)
+        }
+      />
     </section>
   );
 }
