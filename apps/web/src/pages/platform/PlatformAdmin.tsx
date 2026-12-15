@@ -1,3 +1,4 @@
+import { platformFetch } from "./platformFetch";
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 
@@ -142,7 +143,7 @@ async function platformRequest<T>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API}/api/platform${path}`, {
+  const response = await platformFetch(`${API}/api/platform${path}`, {
     ...options,
     headers,
     credentials: "omit",

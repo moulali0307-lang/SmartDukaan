@@ -1,3 +1,4 @@
+import { platformFetch } from "./platformFetch";
 import { useEffect, useState } from "react";
 import {
   Store, CalendarClock, CreditCard, Clock,
@@ -77,7 +78,7 @@ export default function SubscriptionSummary(
 
     async function load() {
       try {
-        const response = await fetch(
+        const response = await platformFetch(
           `${API}/api/platform/subscription-summary`,
           {
             headers: {

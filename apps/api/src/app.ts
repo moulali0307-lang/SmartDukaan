@@ -6,6 +6,30 @@ import rateLimit from "express-rate-limit";
 
 const app = express();
 
+// MB_API_PATH_NORMALIZATION
+app.use((req, _res, next) => {
+  const queryIndex = req.url.indexOf("?");
+  const pathname =
+    queryIndex >= 0
+      ? req.url.slice(0, queryIndex)
+      : req.url;
+
+  const query =
+    queryIndex >= 0
+      ? req.url.slice(queryIndex)
+      : "";
+
+  if (
+    (req.method === "GET" || req.method === "HEAD") &&
+    pathname.startsWith("/api/") &&
+    pathname.endsWith("/")
+  ) {
+    req.url = pathname.replace(/\/+$/, "") + query;
+  }
+
+  next();
+});
+
 // MB_RENDER_PROXY_CONFIG
 if (process.env.RENDER === "true") {
   app.set("trust proxy", 1);
@@ -29,6 +53,10 @@ app.use(
 
 app.use(
   rateLimit({
+    // MB_HEALTH_RATE_LIMIT_EXEMPTION
+    skip: (req) =>
+      (req.method === "GET" || req.method === "HEAD") &&
+      req.path === "/api/health",
     windowMs: 15 * 60 * 1000,
     limit: 200,
     standardHeaders: "draft-8",

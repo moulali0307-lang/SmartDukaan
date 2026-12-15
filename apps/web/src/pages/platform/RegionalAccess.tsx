@@ -1,3 +1,4 @@
+import { platformFetch } from "./platformFetch";
 import { useEffect, useState } from "react";
 
 type GlobalControl = {
@@ -60,7 +61,7 @@ export default function RegionalAccess({token}: {token: string}) {
 
     async function load() {
       try {
-        const response = await fetch(
+        const response = await platformFetch(
           `${API}/api/platform/launch`,
           {
             headers: {Authorization: `Bearer ${token}`},
@@ -120,7 +121,7 @@ export default function RegionalAccess({token}: {token: string}) {
 
     if (!selectedCountryId) return;
 
-    fetch(
+    platformFetch(
       `${API}/api/platform/launch/countries/${selectedCountryId}/states`,
       {
         headers: { Authorization: `Bearer ${token}` },
@@ -160,7 +161,7 @@ export default function RegionalAccess({token}: {token: string}) {
       q: citySearch
     });
 
-    fetch(
+    platformFetch(
       `${API}/api/platform/launch/states/${selectedStateId}/cities?${query}`,
       {
         headers: { Authorization: `Bearer ${token}` },
@@ -206,7 +207,7 @@ export default function RegionalAccess({token}: {token: string}) {
     setError("");
 
     try {
-      const response = await fetch(
+      const response = await platformFetch(
         `${API}/api/platform/launch/countries/${country.id}/access`,
         {
           method: "PATCH",
@@ -254,7 +255,7 @@ export default function RegionalAccess({token}: {token: string}) {
     setNotice("");
 
     try {
-      const response = await fetch(
+      const response = await platformFetch(
         `${API}/api/platform/launch/global`,
         {
           method: "PATCH",
@@ -305,7 +306,7 @@ export default function RegionalAccess({token}: {token: string}) {
     setError("");
 
     try {
-      const response = await fetch(
+      const response = await platformFetch(
         `${API}/api/platform/launch/${kind}/${encodeURIComponent(item.id)}/access`,
         {
           method: "PATCH",

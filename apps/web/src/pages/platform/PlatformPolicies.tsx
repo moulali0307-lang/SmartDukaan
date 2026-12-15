@@ -1,3 +1,4 @@
+import { platformFetch } from "./platformFetch";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -96,7 +97,7 @@ async function request<T>(
   headers.set("Content-Type", "application/json");
   headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetch(
+  const response = await platformFetch(
     `${API}/api/platform${path}`,
     {
       ...options,
