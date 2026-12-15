@@ -1,4 +1,4 @@
-import express from "express";
+﻿import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
@@ -62,7 +62,19 @@ app.use((req, res, next) => {
     (req.method === "GET" || req.method === "HEAD") &&
     stagingReadOnlyPaths.has(req.path);
 
-  if (allowed) {
+  // MB_STAGING_ADMIN_AUTH_ACCESS
+  const adminAuthAllowed =
+    process.env.STAGING_ADMIN_AUTH_ENABLED === "true" &&
+    (
+      (req.method === "POST" &&
+        req.path === "/api/platform/auth/login") ||
+      (req.method === "GET" &&
+        req.path === "/api/platform/auth/me") ||
+      (req.method === "POST" &&
+        req.path === "/api/platform/auth/logout")
+    );
+
+  if (allowed || adminAuthAllowed) {
     next();
     return;
   }
