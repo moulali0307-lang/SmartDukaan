@@ -878,3 +878,124 @@ html.mb-super-admin-route {
     transition: none !important;
   }
 }
+
+/* MB FINAL UI POLISH V1 */
+
+.pa-layout .mb-sp-search {
+    position: relative;
+    min-width: 0;
+}
+
+.pa-layout .mb-sp-search input {
+    padding-inline-start: 40px !important;
+}
+
+.pa-layout .mb-sp-search svg {
+    pointer-events: none;
+    z-index: 1;
+}
+
+.pa-layout .mb-al-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    min-width: 0;
+    border: 1px solid #dbe3e8;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.pa-layout .mb-al-search input {
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none;
+    background: transparent;
+    min-width: 0;
+    flex: 1;
+    padding: 12px 0 !important;
+}
+
+.pa-layout .mb-al-search:focus-within {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5,150,105,.10);
+}
+
+.pa-layout .mb-sp-table-scroll,
+.pa-layout .pa-table-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #aab9c5 #f1f5f9;
+}
+
+.pa-layout .mb-sp-table-scroll::-webkit-scrollbar,
+.pa-layout .pa-table-scroll::-webkit-scrollbar {
+    height: 7px;
+}
+
+.pa-layout .mb-sp-table-scroll::-webkit-scrollbar-thumb,
+.pa-layout .pa-table-scroll::-webkit-scrollbar-thumb {
+    background: #aab9c5;
+    border-radius: 8px;
+}
+
+.pa-layout .mb-sp-table-scroll::-webkit-scrollbar-track,
+.pa-layout .pa-table-scroll::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+.pa-layout .mb-gp-card {
+    padding: 18px;
+    gap: 12px;
+    min-width: 0;
+}
+
+.pa-layout .mb-gp-limits > div {
+    padding: 12px;
+}
+
+.pa-layout .mb-gp-actions,
+.pa-layout .mb-rp-actions,
+.pa-layout .mb-tax-actions {
+    align-items: stretch;
+}
+
+.pa-layout .mb-gp-actions button,
+.pa-layout .mb-rp-actions button,
+.pa-layout .mb-tax-actions button {
+    min-height: 44px;
+    height: auto;
+    margin: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    box-sizing: border-box;
+}
+
+.pa-layout .mb-gp-grid {
+    align-items: stretch;
+}
+
+.pa-layout .mb-gp-card input,
+.pa-layout .mb-rp-actions button {
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .pa-layout .mb-gp-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pa-layout .mb-gp-card,
+    .pa-layout .mb-sp-directory,
+    .pa-layout .mb-al-panel {
+        padding: 14px;
+    }
+
+    .pa-layout .mb-gp-actions button,
+    .pa-layout .mb-rp-actions button {
+        font-size: 12px;
+    }
+}
+
+/* END MB FINAL UI POLISH V1 */

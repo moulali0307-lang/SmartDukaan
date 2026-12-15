@@ -196,3 +196,165 @@ export function verifyRazorpayWebhookSignature(
     secret
   );
 }
+
+
+// ONE-TIME SUBSCRIPTION PAYMENT — TEST MODE ONLY
+
+export interface RazorpayTestOrder {
+  id: string;
+  amount: number;
+  currency: string;
+  receipt: string;
+  status: string;
+}
+
+export async function createRazorpayTestOrder(input: {
+  amountMinor: number;
+  currency: string;
+  receipt: string;
+}): Promise<RazorpayTestOrder> {
+
+  if (
+    process.env.NODE_ENV !== "development" &&
+    process.env.NODE_ENV !== "test"
+  ) {
+    throw new Error("TEST_ORDER_ENVIRONMENT_BLOCKED");
+  }
+
+  if (
+    process.env.ENABLE_RAZORPAY_TEST_ORDERS !== "true"
+  ) {
+    throw new Error("TEST_ORDER_CREATION_DISABLED");
+  }
+
+  const { keyId, keySecret } = getTestCredentials();
+
+  if (
+    !Number.isSafeInteger(input.amountMinor) ||
+    input.amountMinor < 100 ||
+    input.amountMinor > 10000000
+  ) {
+    throw new Error("INVALID_ORDER_AMOUNT");
+  }
+
+  if (input.currency !== "INR") {
+    throw new Error("ORDER_CURRENCY_UNSUPPORTED");
+  }
+
+  if (!/^[a-zA-Z0-9_-]{8,40}$/.test(input.receipt)) {
+    throw new Error("INVALID_ORDER_RECEIPT");
+  }
+
+  const authorization = Buffer.from(
+    `${keyId}:${keySecret}`
+  ).toString("base64");
+
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_BASE}/orders`, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${authorization}`,
+        "Content-Type": "application/json",
+        Accept: "application/json"
+      },
+      body: JSON.stringify({
+        amount: input.amountMinor,
+        currency: input.currency,
+        receipt: input.receipt
+      }),
+      redirect: "error",
+      signal: AbortSignal.timeout(15000)
+    });
+  } catch {
+    throw new Error(
+      "ORDER_OUTCOME_UNKNOWN_RECONCILIATION_REQUIRED"
+    );
+  }
+
+  if (!response.ok) {
+    if (
+      response.status >= 500 ||
+      [408, 409, 429].includes(response.status)
+    ) {
+      throw new Error(
+        "ORDER_OUTCOME_UNKNOWN_RECONCILIATION_REQUIRED"
+      );
+    }
+
+    throw new Error(
+      `RAZORPAY_ORDER_REQUEST_FAILED_${response.status}`
+    );
+  }
+
+  let order: RazorpayTestOrder;
+
+  try {
+    order = await response.json() as RazorpayTestOrder;
+  } catch {
+    throw new Error(
+      "ORDER_RESPONSE_RECONCILIATION_REQUIRED"
+    );
+  }
+
+  if (
+    !order ||
+    typeof order.id !== "string" ||
+    !/^order_[a-zA-Z0-9_]{1,94}$/.test(order.id) ||
+    order.amount !== input.amountMinor ||
+    order.currency !== input.currency ||
+    order.receipt !== input.receipt ||
+    order.status !== "created"
+  ) {
+    throw new Error(
+      "ORDER_RESPONSE_RECONCILIATION_REQUIRED"
+    );
+  }
+
+  return {
+    id: order.id,
+    amount: order.amount,
+    currency: order.currency,
+    receipt: order.receipt,
+    status: order.status
+  };
+}
+
+export async function fetchRazorpayTestOrder(
+  orderId: string
+) {
+  const id = validateId(orderId, "order_");
+
+  return gatewayGet<RazorpayTestOrder>(
+    `/orders/${id}`
+  );
+}
+
+export function verifyOneTimePaymentSignature(
+  expectedOrderId: string,
+  paymentId: string,
+  signature: string
+): boolean {
+  const { keySecret } = getTestCredentials();
+
+  validateId(expectedOrderId, "order_");
+  validateId(paymentId, "pay_");
+
+  return secureSignatureMatch(
+    `${expectedOrderId}|${paymentId}`,
+    signature,
+    keySecret
+  );
+}
+
+export async function fetchOneTimeRazorpayPayment(
+  paymentId: string
+) {
+  const id = validateId(paymentId, "pay_");
+
+  return gatewayGet<RazorpayPayment & {
+    order_id: string | null;
+    amount_refunded: number;
+  }>(`/payments/${id}`);
+}

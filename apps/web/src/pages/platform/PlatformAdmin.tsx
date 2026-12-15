@@ -21,9 +21,13 @@ import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 import PlatformPolicies from "./PlatformPolicies";
 import { Receipt, CalendarClock } from "lucide-react";
 import SubscriptionSummary from "./SubscriptionSummary";
+import SubscriptionDirectory from "./SubscriptionDirectory";
 import RegionalAccess from "./RegionalAccess";
 import "./PlatformAdmin.css";
 import "./PlatformEnterprisePro.css";
+import "./GlobalPricingPro.css";
+import AuditLogsPro from "./AuditLogsPro";
+import type { AuditRecord } from "./AuditLogsPro";
 
 const API =
   typeof window !== "undefined" &&
@@ -70,13 +74,7 @@ type Country = {
   registrationEnabled: boolean;
 };
 
-type Audit = {
-  id: string;
-  action: string;
-  entityType: string;
-  createdAt: string;
-  admin: { name: string };
-};
+type Audit = AuditRecord;
 
 type StorePage = {
   stores: Shop[];
@@ -93,7 +91,13 @@ type RegionalPrice = {
   yearlyPrice: string;
   isActive: boolean;
   updatedAt: string;
-  plan?: { name: string; code: string };
+  taxInclusive?: boolean;
+  plan?: {
+    name: string;
+    code: string;
+    includedShops?: number;
+    includedUsers?: number;
+  };
   type?: string;
 };
 
@@ -195,6 +199,22 @@ export default function PlatformAdmin() {
   );
 
   const [tab, setTab] = useState<Tab>("dashboard");
+
+  useEffect(() => {
+    if (!token) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+
+      document.querySelectorAll<HTMLElement>(
+        ".pa-main, .pa-content, .pa-layout"
+      ).forEach(element => {
+        element.scrollTop = 0;
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [tab, token]);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [stores, setStores] = useState<Shop[]>([]);
 
@@ -213,6 +233,10 @@ export default function PlatformAdmin() {
 
   const [pricingCountries, setPricingCountries] =
     useState<PricingCountry[]>([]);
+
+  const [pricingSearch, setPricingSearch] = useState("");
+  const [pricingFilter, setPricingFilter] =
+    useState<"all" | "enabled" | "configured">("all");
 
   const [pricingCountryId, setPricingCountryId] =
     useState("");
@@ -258,6 +282,19 @@ export default function PlatformAdmin() {
     const draft = priceDrafts[price.id];
 
     if (!draft || saving || busy) return;
+
+    if (draft.expectedUpdatedAt !== price.updatedAt) {
+      setError("Pricing changed. Refresh and review before saving.");
+      return;
+    }
+
+    if (
+      draft.monthlyPrice.trim() !== "" &&
+      draft.yearlyPrice.trim() !== "" &&
+      Number(draft.monthlyPrice) === Number(price.monthlyPrice) &&
+      Number(draft.yearlyPrice) === Number(price.yearlyPrice) &&
+      draft.isActive === price.isActive
+    ) return;
 
     if (
       !/^\d{1,10}(\.\d{1,2})?$/.test(draft.monthlyPrice) ||
@@ -308,68 +345,387 @@ export default function PlatformAdmin() {
     }
   }
 
+  function formatRegionalPrice(value: string | number, currency: string) {
+    const amount = Number(value);
+
+    if (String(value).trim() === "" || !Number.isFinite(amount)) {
+      return "-";
+    }
+
+    try {
+      return new Intl.NumberFormat(
+        currency === "INR" ? "en-IN" : "en",
+        { style: "currency", currency }
+      ).format(amount);
+    } catch {
+      return `${currency} ${amount.toFixed(2)}`;
+    }
+  }
+
+  function discardRegionalPrice(id: string) {
+    setPriceDrafts(previous => {
+      const next = { ...previous };
+      delete next[id];
+      return next;
+    });
+  }
+
   function priceEditor(
     prices: RegionalPrice[],
     kind: "plan" | "addon"
   ) {
     return (
-      <div className="pa-price-grid sd-signature-workspace">
+      <div className="mb-gp-grid">
         {prices.map(price => {
           const draft = priceDrafts[price.id] ?? price;
+          const dirty = Boolean(priceDrafts[price.id]) && (
+            draft.monthlyPrice.trim() === "" ||
+            draft.yearlyPrice.trim() === "" ||
+            Number(draft.monthlyPrice) !== Number(price.monthlyPrice) ||
+            Number(draft.yearlyPrice) !== Number(price.yearlyPrice) ||
+            draft.isActive !== price.isActive
+          );
+          const monthly = Number(draft.monthlyPrice);
+          const yearly = Number(draft.yearlyPrice);
+
+          const valid =
+            /^\d{1,10}(\.\d{1,2})?$/.test(draft.monthlyPrice) &&
+            /^\d{1,10}(\.\d{1,2})?$/.test(draft.yearlyPrice) &&
+            monthly > 0 && yearly > 0;
+
+          const annualSaving = monthly * 12 - yearly;
+
+          const savingPercent = valid && annualSaving > 0
+            ? Math.round(annualSaving / (monthly * 12) * 100)
+            : 0;
+
+          const stale = dirty &&
+            priceDrafts[price.id]?.expectedUpdatedAt !== price.updatedAt;
+
+          const title = price.plan?.name ??
+            price.type?.replace(/_/g, " ") ??
+            "Regional price";
 
           return (
-            <div className="pa-price-card" key={price.id}>
-              <h3>
-                {price.plan?.name ?? price.type?.replace(/_/g, " ")}
-              </h3>
+            <article
+              key={price.id}
+              className={`mb-gp-card ${dirty ? "dirty" : ""}`}
+            >
+              <header className="mb-gp-card-head">
+                <div>
+                  <small>{kind === "plan" ? "SUBSCRIPTION PLAN" : "ADD-ON"}</small>
+                  <h3>{title}</h3>
+                </div>
 
-              <p>{price.currency}</p>
+                <span className={`mb-gp-status ${price.isActive ? "on" : "off"}`}>
+                  {price.isActive ? "Enabled" : "Disabled"}
+                </span>
+              </header>
 
-              <label>Monthly price</label>
-              <input
-                inputMode="decimal"
-                disabled={saving || busy}
-                value={draft.monthlyPrice}
-                onChange={e => editPrice(price, {
-                  monthlyPrice: e.target.value
-                })}
-              />
+              <div className="mb-gp-amount">
+                <strong>
+                  {formatRegionalPrice(draft.monthlyPrice, price.currency)}
+                </strong>
+                <small>/ month</small>
+              </div>
 
-              <label>Yearly price</label>
-              <input
-                inputMode="decimal"
-                disabled={saving || busy}
-                value={draft.yearlyPrice}
-                onChange={e => editPrice(price, {
-                  yearlyPrice: e.target.value
-                })}
-              />
+              <div className="mb-gp-year">
+                {formatRegionalPrice(draft.yearlyPrice, price.currency)} / year
+              </div>
 
-              <label className="pa-price-toggle">
+              {valid && annualSaving > 0 && (
+                <div className="mb-gp-saving">
+                  Annual savings {formatRegionalPrice(annualSaving, price.currency)}
+                  {" "}({savingPercent}%)
+                </div>
+              )}
+
+              {valid && annualSaving < 0 && (
+                <div className="mb-gp-warning">
+                  Yearly price exceeds twelve monthly payments.
+                </div>
+              )}
+
+              {price.plan &&
+                typeof price.plan.includedShops === "number" &&
+                typeof price.plan.includedUsers === "number" && (
+                <div className="mb-gp-limits">
+                  <div>
+                    <Store size={18} />
+                    <strong>{price.plan.includedShops}</strong>
+                    <small>Included shops</small>
+                  </div>
+                  <div>
+                    <Users size={18} />
+                    <strong>{price.plan.includedUsers}</strong>
+                    <small>Included users</small>
+                  </div>
+                </div>
+              )}
+
+              {typeof price.taxInclusive === "boolean" && (
+                <small className="mb-gp-tax">
+                  {price.taxInclusive ? "Tax inclusive" : "Tax exclusive"}
+                </small>
+              )}
+
+              <label>
+                Monthly price ({price.currency})
                 <input
-                  type="checkbox"
+                  inputMode="decimal"
+                  maxLength={13}
                   disabled={saving || busy}
-                  checked={draft.isActive}
+                  value={draft.monthlyPrice}
                   onChange={e => editPrice(price, {
-                    isActive: e.target.checked
+                    monthlyPrice: e.target.value
                   })}
                 />
-                Price enabled
               </label>
 
-              <button
-                className="pa-primary"
-                disabled={saving || busy || !priceDrafts[price.id]}
-                onClick={() => void saveRegionalPrice(price, kind)}
-              >
-                {saving ? "Saving..." : "Save pricing"}
-              </button>
-            </div>
+              <label>
+                Yearly price ({price.currency})
+                <input
+                  inputMode="decimal"
+                  maxLength={13}
+                  disabled={saving || busy}
+                  value={draft.yearlyPrice}
+                  onChange={e => editPrice(price, {
+                    yearlyPrice: e.target.value
+                  })}
+                />
+              </label>
+
+              <div className="mb-gp-access">
+                <div>
+                  <strong>Regional price access</strong>
+                  <small>Applies after saving</small>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-label={`${title} price access`}
+                  aria-checked={draft.isActive}
+                  className="mb-gp-switch"
+                  disabled={saving || busy}
+                  onClick={() => editPrice(price, {
+                    isActive: !draft.isActive
+                  })}
+                >
+                  <span />
+                </button>
+              </div>
+
+              {dirty && (
+                <div className="mb-gp-warning" role="status">
+                  {stale
+                    ? "Server price changed. Discard and review the latest values."
+                    : !valid
+                    ? "Enter valid positive prices."
+                    : "Unsaved changes"}
+                </div>
+              )}
+
+              <div className="mb-gp-actions">
+                <button
+                  type="button"
+                  className="mb-gp-discard"
+                  disabled={!dirty || saving || busy}
+                  onClick={() => discardRegionalPrice(price.id)}
+                >
+                  Discard
+                </button>
+
+                <button
+                  type="button"
+                  className="mb-gp-save"
+                  disabled={!dirty || !valid || stale || saving || busy}
+                  onClick={() => void saveRegionalPrice(price, kind)}
+                >
+                  {saving ? "Saving..." : "Save pricing"}
+                </button>
+              </div>
+
+              <small className="mb-gp-updated">
+                Updated: {new Date(price.updatedAt).toLocaleString()}
+              </small>
+            </article>
           );
         })}
 
-        {!prices.length && <p>No prices configured.</p>}
+        {!prices.length && (
+          <div className="mb-gp-empty">
+            No regional prices configured.
+          </div>
+        )}
       </div>
+    );
+  }
+
+  function renderGlobalPricing() {
+    const search = pricingSearch.trim().toLowerCase();
+
+    const configured = pricingCountries.filter(country =>
+      country.subscriptionPrices.length > 0
+    );
+
+    const filtered = pricingCountries
+      .filter(country =>
+        `${country.name} ${country.code} ${country.currency}`
+          .toLowerCase().includes(search)
+      )
+      .filter(country =>
+        pricingFilter === "all" ||
+        (pricingFilter === "enabled" && country.isEnabled) ||
+        (pricingFilter === "configured" &&
+          country.subscriptionPrices.length > 0)
+      )
+      .sort((a, b) =>
+        Number(b.isEnabled) - Number(a.isEnabled) ||
+        a.name.localeCompare(b.name)
+      );
+
+    const selected = filtered.find(
+      country => country.id === pricingCountryId
+    );
+
+    return (
+      <section className="mb-gp">
+        <header className="mb-gp-hero">
+          <div>
+            <small>REVENUE MANAGEMENT</small>
+            <h1>Global Pricing</h1>
+            <p>Manage regional subscription and add-on prices.</p>
+          </div>
+          <Globe size={42} />
+        </header>
+
+        <div className="mb-gp-stats">
+          {[
+            ["Total markets", pricingCountries.length],
+            ["Configured markets", configured.length],
+            ["Enabled markets", pricingCountries.filter(c => c.isEnabled).length],
+            ["Unsaved prices", pricingCountries.flatMap(country =>
+              [...country.subscriptionPrices, ...country.addonPrices]
+            ).filter(price => {
+              const draft = priceDrafts[price.id];
+              return draft && (
+                draft.monthlyPrice.trim() === "" ||
+                draft.yearlyPrice.trim() === "" ||
+                Number(draft.monthlyPrice) !== Number(price.monthlyPrice) ||
+                Number(draft.yearlyPrice) !== Number(price.yearlyPrice) ||
+                draft.isActive !== price.isActive
+              );
+            }).length]
+          ].map(([label, value]) => (
+            <div key={String(label)}>
+              <small>{label}</small>
+              <strong>{value}</strong>
+            </div>
+          ))}
+        </div>
+
+        <section className="mb-gp-selector">
+          <h3>Select pricing market</h3>
+
+          <div className="mb-gp-filters">
+            <label>
+              Search country
+              <input
+                placeholder="India, US, INR..."
+                disabled={saving}
+                value={pricingSearch}
+                onChange={e => setPricingSearch(e.target.value)}
+              />
+            </label>
+
+            <label>
+              Market filter
+              <select
+                disabled={saving}
+                value={pricingFilter}
+                onChange={e => setPricingFilter(
+                  e.target.value as "all" | "enabled" | "configured"
+                )}
+              >
+                <option value="all">All markets</option>
+                <option value="enabled">Enabled markets</option>
+                <option value="configured">Configured markets</option>
+              </select>
+            </label>
+
+            <label>
+              Country / currency
+              <select
+                disabled={saving || busy}
+                value={selected?.id ?? ""}
+                onChange={e => setPricingCountryId(e.target.value)}
+              >
+                <option value="">Select country</option>
+                {filtered.map(country => (
+                  <option key={country.id} value={country.id}>
+                    {country.name} ({country.currency})
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <small>{filtered.length} matching markets</small>
+        </section>
+
+        {selected && (
+          <>
+            <section className="mb-gp-market">
+              <div className="mb-gp-country-code">
+                {selected.code}
+              </div>
+
+              <div className="mb-gp-market-name">
+                <h2>{selected.name}</h2>
+                <small>{selected.currency}</small>
+              </div>
+
+              <span className={`mb-gp-status ${selected.isEnabled ? "on" : "off"}`}>
+                Service {selected.isEnabled ? "ON" : "OFF"}
+              </span>
+
+              <span className={`mb-gp-status ${selected.registrationEnabled ? "on" : "off"}`}>
+                Country registration {selected.registrationEnabled ? "ON" : "OFF"}
+              </span>
+            </section>
+
+            <div className="mb-gp-heading">
+              <h2>Subscription plans</h2>
+              <small>Regional prices for {selected.name}</small>
+            </div>
+
+            {priceEditor(selected.subscriptionPrices, "plan")}
+
+            <div className="mb-gp-heading">
+              <h2>Add-on pricing</h2>
+              <small>Additional shop and staff capacity</small>
+            </div>
+
+            {priceEditor(selected.addonPrices, "addon")}
+
+            <div className="mb-gp-footer">
+              <ShieldCheck size={22} />
+              <p>
+                Existing agreed subscription amounts are not changed by
+                this editor. Country access and global launch permissions
+                are managed separately.
+              </p>
+            </div>
+          </>
+        )}
+
+        {!selected && !busy && (
+          <div className="mb-gp-empty">
+            Select a matching country to manage pricing.
+          </div>
+        )}
+      </section>
     );
   }
 
@@ -432,9 +788,19 @@ export default function PlatformAdmin() {
     setLogs([]);
     setPricingCountries([]);
     setPricingCountryId("");
+    setPricingSearch("");
+    setPricingFilter("all");
     setSubscriptionOverview(null);
     setPriceDrafts({});
     setPassword("");
+    setEmail("");
+    setShowPassword(false);
+    setConfirmPassword("");
+    setOtp("");
+    setAuthMode("login");
+    setAuthNotice("");
+    setResendUntil(0);
+    setMobileMenu(false);
   }
 
 
@@ -628,6 +994,14 @@ export default function PlatformAdmin() {
             "/pricing-management", token, options
           );
 
+          if (!Array.isArray(data) || data.some(country =>
+            !country ||
+            !Array.isArray(country.subscriptionPrices) ||
+            !Array.isArray(country.addonPrices)
+          )) {
+            throw new Error("Invalid pricing catalog response.");
+          }
+
           if (active) {
             setPricingCountries(data);
             setPricingCountryId(previous =>
@@ -640,17 +1014,62 @@ export default function PlatformAdmin() {
         }
 
         if (tab === "subscriptions") {
+          if (active) setSubscriptionOverview(null);
           const data = await platformRequest<SubscriptionOverview>(
             "/subscription-management", token, options
           );
+
+          if (
+            !data ||
+            !Number.isFinite(data.total) ||
+            !Array.isArray(data.subscriptions) ||
+            !Array.isArray(data.payments) ||
+            data.subscriptions.some(item =>
+              !item || !item.store || !item.plan ||
+              typeof item.status !== "string" ||
+              typeof item.store.name !== "string" ||
+              typeof item.store.country !== "string" ||
+              typeof item.plan.name !== "string"
+            ) ||
+            data.payments.some(item =>
+              !item || !item.subscription?.store ||
+              typeof item.status !== "string" ||
+              typeof item.invoiceNumber !== "string"
+            )
+          ) {
+            throw new Error("Invalid subscription records response.");
+          }
 
           if (active) setSubscriptionOverview(data);
         }
 
         if (tab === "audit") {
+          if (active) setLogs([]);
+
           const data = await platformRequest<Audit[]>(
             "/audit-logs", token, options
           );
+
+          if (
+            !Array.isArray(data) ||
+            data.some(log =>
+              !log ||
+              typeof log.id !== "string" ||
+              typeof log.action !== "string" ||
+              typeof log.entityType !== "string" ||
+              typeof log.createdAt !== "string" ||
+              !Number.isFinite(Date.parse(log.createdAt)) ||
+              !log.admin ||
+              typeof log.admin.name !== "string" ||
+              (
+                log.entityId != null &&
+                typeof log.entityId !== "string"
+              )
+            )
+          ) {
+            throw new Error("Invalid audit records response.");
+          }
+
           if (active) setLogs(data);
         }
 
@@ -666,6 +1085,8 @@ export default function PlatformAdmin() {
           setLogs([]);
     setPricingCountries([]);
     setPricingCountryId("");
+    setPricingSearch("");
+    setPricingFilter("all");
     setSubscriptionOverview(null);
     setPriceDrafts({});
           setError("Session expired. Please sign in again.");
@@ -1123,146 +1544,24 @@ export default function PlatformAdmin() {
 
           {tab === "countries" && <RegionalAccess token={token} />}
 
-          {tab === "pricing" && (
-            <section className="pa-panel">
-              <h3>Global Subscription Pricing</h3>
-              <p>Manage regional prices for new plan selections.</p>
-
-              <select
-                className="pa-country-select"
-                value={pricingCountryId}
-                onChange={e => setPricingCountryId(e.target.value)}
-              >
-                {pricingCountries.map(country => (
-                  <option key={country.id} value={country.id}>
-                    {country.name} ({country.currency})
-                  </option>
-                ))}
-              </select>
-
-              {pricingCountries
-                .filter(country => country.id === pricingCountryId)
-                .map(country => (
-                  <div key={country.id}>
-                    <p>
-                      Country: {country.isEnabled ? "Enabled" : "Disabled"}
-                      {" | "}
-                      Registration: {country.registrationEnabled ? "Open" : "Closed"}
-                    </p>
-
-                    <h3>Subscription Plans</h3>
-
-                    {priceEditor(country.subscriptionPrices, "plan")}
-
-                    <h3 className="pa-section-space">Add-on Pricing</h3>
-
-                    {priceEditor(country.addonPrices, "addon")}
-                  </div>
-                ))}
-            </section>
-          )}
-
-                    {tab === "subscriptions" && (
-            <SubscriptionSummary token={token} />
-          )}
+          {tab === "pricing" && renderGlobalPricing()}
 
           {tab === "subscriptions" && (
-            <>
-              <div className="pa-stats">
-                {[
-                  ["Total subscriptions", subscriptionOverview?.total],
-                  ["Active", subscriptionOverview?.active],
-                  ["Free trial", subscriptionOverview?.trial],
-                  ["Authorization pending", subscriptionOverview?.pending],
-                  ["Expired", subscriptionOverview?.expired]
-                ].map(([label, value]) => (
-                  <div className="pa-stat" key={String(label)}>
-                    <p>{label}</p>
-                    <h2>{value ?? "-"}</h2>
-                  </div>
-                ))}
-              </div>
+            <div className="mb-sp-workspace">
+              <SubscriptionSummary
+                token={token}
+                refreshKey={refresh}
+                onUnauthorized={() => {
+                  clearSession();
+                  setError("Session expired. Please sign in again.");
+                }}
+              />
 
-              <section className="pa-panel">
-                <h3>Recent Customer Subscriptions</h3>
-
-                <div className="pa-table-scroll">
-                  <table className="pa-table">
-                    <thead>
-                      <tr>
-                        <th>Shop</th>
-                        <th>Country</th>
-                        <th>Plan</th>
-                        <th>Amount</th>
-                        <th>Cycle</th>
-                        <th>Status</th>
-                        <th>Trial ends</th>
-                        <th>AutoPay</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {subscriptionOverview?.subscriptions.map(item => (
-                        <tr key={item.id}>
-                          <td>{item.store.name}</td>
-                          <td>{item.store.country}</td>
-                          <td>{item.plan.name}</td>
-                          <td>{item.currency} {item.agreedPrice}</td>
-                          <td>{item.billingCycle}</td>
-                          <td>{item.status.replace(/_/g, " ")}</td>
-                          <td>
-                            {item.trialEndsAt
-                              ? new Date(item.trialEndsAt).toLocaleDateString()
-                              : "-"}
-                          </td>
-                          <td>{item.autoRenew ? "ON" : "OFF"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {subscriptionOverview?.subscriptions.length === 0 &&
-                  <p>No subscriptions found.</p>}
-              </section>
-
-              <section className="pa-panel">
-                <h3>Recent Subscription Payments</h3>
-
-                <div className="pa-table-scroll">
-                  <table className="pa-table">
-                    <thead>
-                      <tr>
-                        <th>Invoice</th>
-                        <th>Shop</th>
-                        <th>Amount</th>
-                        <th>Status</th>
-                        <th>Paid date</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {subscriptionOverview?.payments.map(payment => (
-                        <tr key={payment.id}>
-                          <td>{payment.invoiceNumber}</td>
-                          <td>{payment.subscription.store.name}</td>
-                          <td>{payment.currency} {payment.totalAmount}</td>
-                          <td>{payment.status}</td>
-                          <td>
-                            {payment.paidAt
-                              ? new Date(payment.paidAt).toLocaleDateString()
-                              : "-"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {subscriptionOverview?.payments.length === 0 &&
-                  <p>No subscription payments recorded.</p>}
-              </section>
-            </>
+              <SubscriptionDirectory
+                data={subscriptionOverview}
+                busy={busy}
+              />
+            </div>
           )}
 
           {(tab === "tax" || tab === "renewal") && (
@@ -1279,34 +1578,11 @@ export default function PlatformAdmin() {
           )}
 
           {tab === "audit" && (
-            <section className="pa-panel">
-              <h3>Recent Administrative Activity</h3>
-
-              <div className="pa-table-scroll">
-                <table className="pa-table">
-                  <thead>
-                    <tr>
-                      <th>Action</th>
-                      <th>Administrator</th>
-                      <th>Entity</th>
-                      <th>Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {logs.map(log => (
-                      <tr key={log.id}>
-                        <td>{log.action}</td>
-                        <td>{log.admin.name}</td>
-                        <td>{log.entityType}</td>
-                        <td>{new Date(log.createdAt).toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {!logs.length && <p>No audit records found.</p>}
-            </section>
+            <AuditLogsPro
+              logs={logs}
+              busy={busy}
+              error={error}
+            />
           )}
 
         </div>

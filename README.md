@@ -426,3 +426,80 @@ This is a development checkpoint, not a production release.
 Development checkpoint only. Production release is not approved.
 Live payment activation and public registration remain subject to
 separate deployment and security verification.
+
+## Development Checkpoint - December 15, 2026 - Enterprise and Payments
+
+### Super Admin Enterprise Pro
+
+- Modern global pricing management.
+- Regional monthly and yearly price editors.
+- Unsaved change detection and discard controls.
+- Subscription and payment history directory.
+- Subscription search, filters and pagination.
+- Country-specific tax configuration.
+- Tax-inclusive and tax-exclusive calculation previews.
+- Trial and grace period management.
+- Renewal monitoring and mandate status filters.
+- Enterprise audit log directory.
+- Audit search, administrator and date filters.
+- Filtered CSV export with formula injection protection.
+- Responsive layouts and navigation improvements.
+- Login state cleanup and scroll position corrections.
+- Explicit one-month and one-year registration labels.
+
+### One-Time Subscription Payment Foundation
+
+- Monthly and yearly subscription period calculation.
+- Decimal-based payment and tax calculations.
+- Minor currency unit conversion.
+- Month-end and leap-year handling.
+- Existing paid period and remaining trial preservation.
+- Razorpay test order creation foundation.
+- Test key validation and production order blocking.
+- Payment signature verification foundation.
+- Gateway order and payment lookup foundations.
+- Unknown gateway outcome handling without automatic retry.
+- Owner and store validation for payment reservation.
+- Serializable payment reservation transactions.
+- Duplicate request and pending payment checks.
+- Regional price and tax configuration validation.
+- Existing AutoPay mandate conflict protection.
+- Payment reservation audit snapshots.
+
+### Verification
+
+- Backend TypeScript and production builds passed.
+- Frontend production builds passed.
+- Earlier Super Admin automated checks passed after frontend retest.
+- 11 payment calculation tests passed.
+- 12 mocked Razorpay gateway tests passed.
+- 3 pre-database payment reservation guard tests passed.
+- Isolated test database readiness audit completed.
+
+### Known Limitations and Pending Work
+
+- Latest UI corrections require browser regression testing.
+- Actual database payment reservation testing is pending.
+- Concurrent payment request testing is pending.
+- Authenticated cross-store isolation testing is pending.
+- Test database tax configuration is currently incomplete.
+- Dedicated payment test fixtures are required.
+- Gateway order linking and reconciliation are pending.
+- Captured payment verification is pending.
+- Subscription activation after verified payment is pending.
+- Merchant payment checkout integration is pending.
+- Webhook verification and recovery testing are pending.
+- Server-side logout and session security testing remain pending.
+- Live payment processing remains disabled.
+- Production release approval has not been granted.
+
+### Deployment Safety
+
+- This checkpoint is for development and staging.
+- No production payment activation is included.
+- No database migration is required for this checkpoint.
+- Existing business prices remain unchanged.
+- No actual GST configuration changes are included.
+- No real payment was created during these tests.
+- Environment files and private credentials must not be committed.
+- Cloud deployment and runtime verification are separate steps.

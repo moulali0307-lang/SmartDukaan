@@ -62,7 +62,15 @@ type Summary = {
 };
 
 export default function SubscriptionSummary(
-  { token }: { token: string }
+  {
+    token,
+    refreshKey,
+    onUnauthorized
+  }: {
+    token: string;
+    refreshKey: number;
+    onUnauthorized: () => void;
+  }
 ) {
   const [data, setData] = useState<Summary | null>(null);
   const [error, setError] = useState("");
@@ -90,6 +98,11 @@ export default function SubscriptionSummary(
           }
         );
 
+        if (response.status === 401) {
+          if (!controller.signal.aborted) onUnauthorized();
+          return;
+        }
+
         const result = await response.json();
 
         if (!response.ok || !result.success) {
@@ -99,7 +112,23 @@ export default function SubscriptionSummary(
         }
 
         if (!controller.signal.aborted) {
-          setData(result.data);
+          const value = result.data;
+
+          if (
+            !value ||
+            !value.shops ||
+            !value.subscriptions ||
+            !value.autoPay ||
+            !value.upcoming ||
+            !value.payments ||
+            !value.platform ||
+            !Array.isArray(value.payments.mockTotals) ||
+            !Array.isArray(value.payments.otherRecordedTotals)
+          ) {
+            throw new Error("Invalid subscription summary response.");
+          }
+
+          setData(value);
         }
 
       } catch (err) {
@@ -120,9 +149,15 @@ export default function SubscriptionSummary(
     void load();
 
     return () => controller.abort();
-  }, [token, refresh]);
+  }, [token, refresh, refreshKey]);
 
   const cards = [
+    {
+      label: "Total subscriptions",
+      value: data?.subscriptions.total,
+      icon: Users,
+      color: "blue"
+    },
     {
       label: "Total shops",
       value: data?.shops.total,
@@ -148,7 +183,7 @@ export default function SubscriptionSummary(
       color: "red"
     },
     {
-      label: "AutoPay enabled",
+      label: "Auto-renew enabled",
       value: data?.autoPay.enabled,
       icon: RefreshCw,
       color: "purple"
@@ -226,9 +261,9 @@ export default function SubscriptionSummary(
             <ShieldCheck size={16} />
             PLATFORM INTELLIGENCE
           </span>
-          <h2>Subscription Control Center</h2>
+          <h2>Subscriptions Enterprise Pro</h2>
           <p>
-            Monitor subscriptions, payments and platform access.
+            Monitor customer subscriptions, renewals and recorded payments.
           </p>
         </div>
 
@@ -301,7 +336,7 @@ export default function SubscriptionSummary(
                 <strong>INR 1</strong>
               </div>
               <div className="sds-line">
-                <span>AutoPay disabled</span>
+                <span>Auto-renew disabled</span>
                 <strong>{data.autoPay.disabled}</strong>
               </div>
               <div className="sds-line">

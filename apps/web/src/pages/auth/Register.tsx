@@ -721,7 +721,7 @@ export default function Register({ onLogin }: RegisterProps) {
         className={billingCycle === cycle ? "selected" : ""}
         onClick={() => setBillingCycle(cycle)}
       >
-        {cycle === "MONTHLY" ? "Monthly" : "Yearly"}
+        {cycle === "MONTHLY" ? "1 Month" : "1 Year"}
       </button>
     ))}
   </div>

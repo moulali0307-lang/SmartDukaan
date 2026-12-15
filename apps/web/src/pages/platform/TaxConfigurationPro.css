@@ -1,0 +1,386 @@
+/* Mana Business Tax Configuration Enterprise Pro */
+
+.mb-tax-pro {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.mb-tax-pro .pa-policy-heading {
+  padding: 28px;
+  border-radius: 18px;
+  background: linear-gradient(120deg, #0f172a, #064e3b);
+  color: white;
+}
+
+.mb-tax-pro .pa-policy-heading h1 {
+  color: white;
+  font-size: clamp(23px, 3vw, 32px);
+}
+
+.mb-tax-pro .pa-policy-heading p {
+  color: #d1fae5;
+}
+
+.mb-tax-pro .pa-policy-refresh {
+  color: white;
+  background: rgba(255,255,255,.1);
+  border: 1px solid #6ee7b7;
+  border-radius: 10px;
+}
+
+.mb-tax-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mb-tax-stats article {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 15px;
+  min-width: 0;
+  box-shadow: 0 4px 14px rgba(15,23,42,.04);
+}
+
+.mb-tax-stats small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.mb-tax-stats strong {
+  color: #0f172a;
+  font-size: 30px;
+}
+
+.mb-tax-market,
+.mb-tax-country {
+  background: white;
+  color: #172033;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 22px;
+}
+
+.mb-tax-market h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 18px;
+}
+
+.mb-tax-market h3 svg {
+  color: #059669;
+}
+
+.mb-tax-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.mb-tax-filters label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12px;
+  color: #475569;
+  font-weight: 650;
+}
+
+.mb-tax-market > small {
+  color: #64748b;
+}
+
+.mb-tax-country {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.mb-tax-code {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.mb-tax-country-name {
+  flex: 1;
+  min-width: 120px;
+}
+
+.mb-tax-country-name h2 {
+  margin: 0 0 4px;
+  font-size: 21px;
+  color: #0f172a;
+}
+
+.mb-tax-country-name small {
+  color: #64748b;
+}
+
+.mb-tax-tag {
+  padding: 8px 12px;
+  border-radius: 20px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.mb-tax-pro .mb-tax-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.mb-tax-pro .pa-policy-card {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 17px;
+  background: white;
+  color: #172033;
+}
+
+.mb-tax-pro .pa-policy-card h3 {
+  margin: 0 0 5px;
+  color: #0f172a;
+}
+
+.mb-tax-pro .pa-policy-card form {
+  display: grid;
+  gap: 12px;
+}
+
+.pa-layout .mb-tax-pro input:not([type="radio"]),
+.pa-layout .mb-tax-pro select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: white;
+  color: #172033;
+  font-size: 14px;
+}
+
+.mb-tax-pro .pa-policy-card label {
+  font-size: 13px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.mb-tax-modes {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 8px 0;
+}
+
+.mb-tax-modes legend {
+  color: #475569;
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 10px;
+}
+
+.mb-tax-pro .mb-tax-mode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.mb-tax-pro .mb-tax-mode:has(input:checked) {
+  border-color: #059669;
+  background: #ecfdf5;
+}
+
+.pa-layout .mb-tax-mode input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex-shrink: 0;
+  accent-color: #047857;
+}
+
+.mb-tax-mode strong,
+.mb-tax-mode small {
+  display: block;
+}
+
+.mb-tax-mode small {
+  margin-top: 5px;
+  color: #64748b;
+  font-weight: 400;
+}
+
+.mb-tax-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mb-tax-actions button {
+  flex: 1;
+  min-height: 44px;
+}
+
+.mb-tax-pro .mb-tax-discard {
+  background: white;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 16px;
+}
+
+.mb-tax-pro .pa-policy-save {
+  background: #047857;
+  color: white;
+  border-radius: 10px;
+}
+
+.mb-tax-pro button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.mb-tax-draft {
+  padding: 12px;
+  background: #fffbeb;
+  color: #92400e;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.mb-tax-updated {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.mb-tax-preview-mode {
+  padding: 12px;
+  background: #f1f5f9;
+  color: #475569;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.mb-tax-preview .pa-policy-summary {
+  padding: 18px;
+  background: #f8fafc;
+  border-radius: 12px;
+}
+
+.mb-tax-preview .pa-policy-summary > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.mb-tax-preview .pa-policy-total {
+  border-top: 1px solid #cbd5e1;
+}
+
+.mb-tax-preview .pa-policy-total strong {
+  color: #047857;
+  font-size: clamp(20px, 3vw, 28px);
+  overflow-wrap: anywhere;
+}
+
+.mb-tax-explanation {
+  display: flex;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid #d1fae5;
+  background: #f0fdf4;
+  border-radius: 12px;
+  color: #166534;
+  font-size: 13px;
+}
+
+.mb-tax-explanation svg {
+  flex-shrink: 0;
+}
+
+.mb-tax-explanation p {
+  margin: 6px 0 0;
+  line-height: 1.7;
+  color: #475569;
+}
+
+.mb-tax-empty {
+  padding: 24px;
+  text-align: center;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.mb-tax-pro button:focus-visible,
+.mb-tax-pro input:focus-visible,
+.mb-tax-pro select:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1000px) {
+  .mb-tax-pro .mb-tax-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mb-tax-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .mb-tax-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mb-tax-pro .pa-policy-heading,
+  .mb-tax-pro .pa-policy-card,
+  .mb-tax-market,
+  .mb-tax-country {
+    padding: 16px;
+  }
+
+  .mb-tax-stats {
+    gap: 10px;
+  }
+
+  .mb-tax-stats article {
+    padding: 14px;
+  }
+
+  .mb-tax-stats strong {
+    font-size: 24px;
+  }
+}

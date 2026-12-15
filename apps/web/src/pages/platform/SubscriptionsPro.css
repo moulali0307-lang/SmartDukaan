@@ -1,0 +1,377 @@
+/* Mana Business Subscriptions Enterprise Pro */
+
+.mb-sp-workspace {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.mb-sp-workspace .sds-summary {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.mb-sp-workspace .sds-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 28px;
+  border-radius: 18px;
+  background: linear-gradient(120deg, #0f172a, #064e3b);
+  color: white;
+}
+
+.mb-sp-workspace .sds-header h2 {
+  color: white;
+  font-size: clamp(23px, 3vw, 32px);
+  margin: 10px 0;
+}
+
+.mb-sp-workspace .sds-header p {
+  color: #d1fae5;
+  margin: 0;
+}
+
+.mb-sp-workspace .sds-eyebrow {
+  color: #a7f3d0;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.mb-sp-workspace .sds-header button {
+  min-height: 42px;
+  border: 1px solid #6ee7b7;
+  background: rgba(255,255,255,.1);
+  color: white;
+  border-radius: 10px;
+}
+
+.mb-sp-workspace .sds-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mb-sp-workspace .sds-card {
+  min-width: 0;
+  padding: 20px;
+  background: white;
+  color: #172033;
+  border: 1px solid #e2e8f0;
+  border-radius: 15px;
+  box-shadow: 0 4px 15px rgba(15,23,42,.04);
+}
+
+.mb-sp-workspace .sds-card strong {
+  color: #0f172a;
+  font-size: 28px;
+}
+
+.mb-sp-workspace .sds-card span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.mb-sp-workspace .sds-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.mb-sp-workspace .sds-panel {
+  min-width: 0;
+  padding: 20px;
+  background: white;
+  color: #172033;
+  border: 1px solid #e2e8f0;
+  border-radius: 15px;
+}
+
+.mb-sp-workspace .sds-line {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.mb-sp-directory {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  background: white;
+  color: #172033;
+}
+
+.mb-sp-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.mb-sp-heading h2 {
+  margin: 7px 0;
+  font-size: 24px;
+}
+
+.mb-sp-heading small {
+  color: #047857;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.mb-sp-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.mb-sp-heading svg {
+  color: #059669;
+  flex-shrink: 0;
+}
+
+.mb-sp-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px;
+  border-radius: 12px;
+  background: #f1f5f9;
+}
+
+.pa-layout .mb-sp-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  min-height: 44px;
+  padding: 10px;
+  border: 0;
+  border-radius: 9px;
+  color: #475569;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.pa-layout .mb-sp-tabs button[aria-pressed="true"] {
+  background: #047857;
+  color: white;
+}
+
+.mb-sp-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mb-sp-filters label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.pa-layout .mb-sp-filters input,
+.pa-layout .mb-sp-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: white;
+  color: #172033;
+  font-size: 13px;
+}
+
+.mb-sp-search > div {
+  position: relative;
+}
+
+.mb-sp-search svg {
+  position: absolute;
+  top: 14px;
+  left: 12px;
+  color: #64748b;
+}
+
+.pa-layout .mb-sp-search input {
+  padding-left: 38px;
+}
+
+.mb-sp-result {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.mb-sp-result button,
+.mb-sp-pagination button {
+  padding: 9px 14px;
+  min-height: 40px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.mb-sp-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.mb-sp-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.mb-sp-table th {
+  padding: 14px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mb-sp-table td {
+  padding: 15px 14px;
+  border-top: 1px solid #e2e8f0;
+  color: #172033;
+  vertical-align: middle;
+}
+
+.mb-sp-table td small {
+  display: block;
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.mb-sp-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.mb-sp-status {
+  display: inline-block;
+  padding: 6px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mb-sp-status.green {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.mb-sp-status.amber {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.mb-sp-status.red {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.mb-sp-status.neutral {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.mb-sp-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.mb-sp-pagination button:disabled {
+  opacity: .45;
+}
+
+.mb-sp-empty {
+  padding: 32px 15px;
+  text-align: center;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+}
+
+.mb-sp-note {
+  padding: 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.mb-sp-workspace button:focus-visible,
+.mb-sp-workspace input:focus-visible,
+.mb-sp-workspace select:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1100px) {
+  .mb-sp-workspace .sds-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mb-sp-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .mb-sp-directory,
+  .mb-sp-workspace .sds-header,
+  .mb-sp-workspace .sds-panel {
+    padding: 16px;
+  }
+
+  .mb-sp-workspace .sds-card {
+    padding: 14px;
+  }
+
+  .mb-sp-workspace .sds-grid {
+    gap: 10px;
+  }
+
+  .mb-sp-workspace .sds-panels,
+  .mb-sp-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mb-sp-tabs button {
+    min-width: 100%;
+  }
+}

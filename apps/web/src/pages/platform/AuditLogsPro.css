@@ -1,0 +1,341 @@
+/* Mana Business Audit Logs Enterprise Pro */
+
+.mb-al-pro {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  color: #172033;
+}
+
+.mb-al-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 30px;
+  border-radius: 18px;
+  background: linear-gradient(120deg, #0f172a, #064e3b);
+  color: white;
+}
+
+.mb-al-hero small {
+  color: #a7f3d0;
+  font-size: 11px;
+  letter-spacing: 1.4px;
+}
+
+.mb-al-hero h1 {
+  margin: 9px 0;
+  font-size: clamp(23px, 3vw, 32px);
+  color: white;
+}
+
+.mb-al-hero p {
+  margin: 0;
+  color: #d1fae5;
+  font-size: 13px;
+}
+
+.mb-al-hero > svg {
+  color: #6ee7b7;
+  flex-shrink: 0;
+}
+
+.mb-al-scope {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #dbe3ef;
+  border-radius: 12px;
+  background: white;
+}
+
+.mb-al-scope > svg {
+  color: #059669;
+  flex-shrink: 0;
+}
+
+.mb-al-scope strong {
+  font-size: 13px;
+}
+
+.mb-al-scope p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.mb-al-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.mb-al-stats article {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: white;
+}
+
+.mb-al-icon {
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  border-radius: 12px;
+  background: #d1fae5;
+  color: #047857;
+}
+
+.mb-al-stats small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.mb-al-stats strong {
+  color: #0f172a;
+  font-size: 30px;
+}
+
+.mb-al-panel {
+  display: grid;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  background: white;
+  min-width: 0;
+}
+
+.mb-al-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mb-al-heading h2 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 19px;
+}
+
+.mb-al-heading p {
+  color: #64748b;
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+.pa-layout .mb-al-pro button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  color: #334155;
+  background: white;
+  font-size: 12px;
+}
+
+.pa-layout .mb-al-pro .mb-al-primary {
+  background: #047857;
+  color: white;
+  border-color: #047857;
+  font-weight: 650;
+}
+
+.mb-al-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  color: #64748b;
+}
+
+.pa-layout .mb-al-pro input,
+.pa-layout .mb-al-pro select {
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: white;
+  color: #172033;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.pa-layout .mb-al-search input {
+  border: 0;
+  background: transparent;
+}
+
+.mb-al-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mb-al-filters label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.mb-al-results,
+.mb-al-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.mb-al-table {
+  min-width: 680px;
+}
+
+.mb-al-table td {
+  color: #334155;
+  overflow-wrap: anywhere;
+}
+
+.mb-al-table td strong {
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.mb-al-table td small {
+  color: #64748b;
+  margin-top: 5px;
+}
+
+.pa-layout .mb-al-pro .mb-al-detail-button {
+  color: #047857;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+
+.mb-al-empty {
+  padding: 28px 15px;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #64748b;
+  text-align: center;
+  font-size: 13px;
+}
+
+.mb-al-detail {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid #a7f3d0;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.mb-al-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mb-al-detail-grid > div {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: white;
+  border: 1px solid #e2e8f0;
+}
+
+.mb-al-detail-grid small {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.mb-al-detail-grid strong {
+  color: #172033;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.mb-al-detail p {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.mb-al-footer {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.mb-al-footer svg {
+  flex-shrink: 0;
+}
+
+.mb-al-pro button:focus-visible,
+.mb-al-pro input:focus-visible,
+.mb-al-pro select:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1100px) {
+  .mb-al-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .mb-al-hero,
+  .mb-al-panel,
+  .mb-al-detail {
+    padding: 16px;
+  }
+
+  .mb-al-hero > svg {
+    width: 30px;
+  }
+
+  .mb-al-stats article {
+    padding: 14px;
+  }
+
+  .mb-al-stats strong {
+    font-size: 25px;
+  }
+
+  .mb-al-filters,
+  .mb-al-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mb-al-pagination button {
+    padding: 8px;
+  }
+}
