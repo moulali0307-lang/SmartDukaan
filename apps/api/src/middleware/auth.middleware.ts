@@ -150,11 +150,14 @@ export async function authenticate(
 
     const subscriptionSetupAllowed =
       (req.method === "GET" &&
+        /^\/api\/subscriptions\/checkout\/status\/[a-z0-9_-]{8,100}$/.test(path)) ||
+      (req.method === "GET" &&
         [
           "/api/auth/me",
           "/api/subscriptions/current",
           "/api/subscriptions/plans",
           "/api/subscriptions/payments",
+          "/api/subscriptions/checkout/quote",
           "/api/subscription-access/current",
           "/api/auth/subscription-status"
         ].includes(path)) ||
@@ -162,7 +165,10 @@ export async function authenticate(
         [
           "/api/subscriptions/select",
           "/api/subscriptions/mock/activate",
-          "/api/subscriptions/mock/cancel"
+          "/api/subscriptions/mock/cancel",
+          "/api/subscriptions/checkout/order",
+          "/api/subscriptions/checkout/verify",
+          "/api/subscriptions/checkout/recovery"
         ].includes(path));
 
     if (!subscriptionSetupAllowed) {

@@ -7,6 +7,8 @@ export async function reserveTestSubscriptionPayment(input: {
   storeId: string;
   userId: string;
   requestId: string;
+  expectedAmountMinor?: number;
+  expectedCycle?: "MONTHLY" | "YEARLY";
 }) {
   if (
     !["development", "test"].includes(
@@ -22,6 +24,27 @@ export async function reserveTestSubscriptionPayment(input: {
       .test(input.requestId)
   ) {
     throw new Error("INVALID_PAYMENT_REQUEST_ID");
+  }
+
+  if (
+    (input.expectedAmountMinor === undefined) !==
+    (input.expectedCycle === undefined)
+  ) {
+    throw new Error("INCOMPLETE_EXPECTED_QUOTE");
+  }
+
+  if (
+    input.expectedAmountMinor !== undefined &&
+    (
+      !Number.isSafeInteger(input.expectedAmountMinor) ||
+      input.expectedAmountMinor < 100 ||
+      input.expectedAmountMinor > 10000000 ||
+      !["MONTHLY", "YEARLY"].includes(
+        input.expectedCycle ?? ""
+      )
+    )
+  ) {
+    throw new Error("INVALID_EXPECTED_QUOTE");
   }
 
   const requestId = input.requestId.toLowerCase();
@@ -82,6 +105,18 @@ export async function reserveTestSubscriptionPayment(input: {
     });
 
     if (existing) {
+
+      if (
+        input.expectedAmountMinor !== undefined &&
+        (
+          !existing.totalAmount.mul(100).equals(
+            input.expectedAmountMinor
+          ) ||
+          existing.billingCycle !== input.expectedCycle
+        )
+      ) {
+        throw new Error("PAYMENT_QUOTE_CHANGED");
+      }
       if (
         existing.subscriptionId !== subscription.id ||
         existing.gateway !== "RAZORPAY_TEST"
@@ -230,7 +265,21 @@ export async function reserveTestSubscriptionPayment(input: {
       throw new Error("TEST_PAYMENT_LIMIT_EXCEEDED");
     }
 
-    const payment = await tx.subscriptionPayment.create({
+    if (
+      input.expectedAmountMinor !== undefined &&
+      (
+        quote.amountMinor !== input.expectedAmountMinor ||
+        subscription.billingCycle !== input.expectedCycle
+      )
+    ) {
+      throw new Error("PAYMENT_QUOTE_CHANGED");
+    }
+
+    if (subscription.cancelledAt) {
+      throw new Error("SUBSCRIPTION_CANCELLED");
+    }
+
+const payment = await tx.subscriptionPayment.create({
       data: {
         subscriptionId: subscription.id,
         requestId,

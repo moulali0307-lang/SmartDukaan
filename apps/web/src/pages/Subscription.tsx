@@ -1,3 +1,5 @@
+import MerchantCheckout from "../components/subscription/MerchantCheckout";
+
 import { useEffect, useState, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
@@ -606,7 +608,38 @@ export default function Subscription() {
           </p>
         </div>
       )}
-      {step === 2 && (!subscription || subscription.status === "PENDING_AUTHORIZATION") && (
+      <MerchantCheckout
+        loadQuote={async () => {
+          const result = await apiRequest<{
+            success: boolean;
+            data: {
+              storeId: string;
+              planName: string;
+              billingCycle: "MONTHLY" | "YEARLY";
+              subscriptionStatus: string;
+              amount: string;
+              taxAmount: string;
+              totalAmount: string;
+              currency: string;
+              taxName: string;
+              taxRate: string;
+              taxInclusive: boolean;
+              pendingPayment: boolean;
+              mandateReviewRequired: boolean;
+              addonReviewRequired: boolean;
+              checkoutAvailable: boolean;
+            };
+          }>("/api/subscriptions/checkout/quote");
+
+          if (!result.success || !result.data) {
+            throw new Error("CHECKOUT_QUOTE_UNAVAILABLE");
+          }
+
+          return result.data;
+        }}
+      />
+
+{step === 2 && (!subscription || subscription.status === "PENDING_AUTHORIZATION") && (
         <div className="sds-panel">
           <button className="sds-refresh" onClick={()=>setStep(1)}>← Back</button>
           <div className="sds-plan-heading">

@@ -1,0 +1,105 @@
+.mb-company-about {
+  margin-top: 8px;
+  text-align: center;
+}
+
+.mb-about-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.mb-about-trigger:hover {
+  text-decoration: underline;
+}
+
+.mb-about-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-height: 90dvh;
+  overflow: auto;
+  margin: auto;
+  padding: 32px 24px;
+  border: 1px solid #345345;
+  border-radius: 24px;
+  background: #10251d !important;
+  color: #ffffff !important;
+  text-align: center;
+  box-shadow: 0 24px 80px #0008;
+}
+
+.mb-about-dialog::backdrop {
+  background: rgba(0, 0, 0, .65);
+  backdrop-filter: blur(5px);
+}
+
+.mb-about-dialog h2 {
+  margin: 16px 0 8px;
+  font-size: 25px;
+  color: #fff !important;
+}
+
+.mb-about-dialog h2 strong {
+  color: #d5ad63 !important;
+}
+
+.mb-about-dialog p,
+.mb-about-dialog small {
+  color: #c5d3cc !important;
+}
+
+.mb-about-logo {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin: auto;
+  background: #d5ad63;
+  color: #10251d;
+  border-radius: 22px;
+}
+
+.mb-about-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: #ffffff15;
+  color: white;
+  cursor: pointer;
+}
+
+.mb-about-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  text-align: left;
+  margin: 24px 0;
+  padding: 18px;
+  border-radius: 16px;
+  background: #ffffff08;
+  font-size: 13px;
+}
+
+.mb-about-details span {
+  color: #b4c8bd;
+}
+
+.mb-about-details strong {
+  color: #fff;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .mb-company-about {
+    display: none !important;
+  }
+}

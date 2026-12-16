@@ -1,3 +1,15 @@
+import {
+  prepareMerchantTestOrder,
+  verifyMerchantTestCheckout,
+  recoverMerchantTestActivation,
+  inspectMerchantTestRecovery
+} from "../services/merchantTestExecution.service.js";
+import {
+  getMerchantCheckoutQuote,
+  getMerchantPaymentStatus,
+  merchantCheckoutExecutionEnabled
+} from "../services/merchantCheckout.service.js";
+
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
@@ -472,5 +484,279 @@ router.post("/mock/cancel", async (req: AuthenticatedRequest, res) => {
     });
   }
 });
+
+router.get(
+  "/checkout/quote",
+  async (req: AuthenticatedRequest, res) => {
+
+    try {
+
+      const quote = await getMerchantCheckoutQuote({
+        storeId: req.auth!.storeId,
+        userId: req.auth!.userId
+      });
+
+      return res.json({
+        success: true,
+        data: quote
+      });
+
+    } catch (error) {
+
+      const message = error instanceof Error
+        ? error.message
+        : "";
+
+      const allowed = [
+        "ACTIVE_OWNER_REQUIRED",
+        "SUBSCRIPTION_REQUIRED",
+        "SUBSCRIPTION_NOT_ELIGIBLE",
+        "TAX_CONFIGURATION_REQUIRED",
+        "REGIONAL_PRICE_REQUIRED",
+        "PRICE_REVIEW_REQUIRED"
+      ];
+
+      if (allowed.includes(message)) {
+
+        return res.status(409).json({
+          success: false,
+          code: message,
+          message:
+            "Subscription checkout requires review."
+        });
+      }
+
+      return res.status(503).json({
+        success: false,
+        message: "Unable to prepare checkout."
+      });
+    }
+  }
+);
+
+router.get(
+  "/checkout/status/:paymentId",
+  async (req: AuthenticatedRequest, res) => {
+
+    try {
+
+      const paymentId = req.params.paymentId;
+
+      if (typeof paymentId !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid payment reference."
+        });
+      }
+
+      const payment = await getMerchantPaymentStatus({
+        storeId: req.auth!.storeId,
+        userId: req.auth!.userId
+      }, paymentId);
+
+      return res.json({
+        success: true,
+        data: payment
+      });
+
+    } catch {
+
+      return res.status(404).json({
+        success: false,
+        message: "Payment status unavailable."
+      });
+    }
+  }
+);
+
+function localMerchantTestRequest(
+  req: AuthenticatedRequest
+) {
+
+  const address = req.socket.remoteAddress ?? "";
+
+  return (
+    merchantCheckoutExecutionEnabled() &&
+    [
+      "127.0.0.1",
+      "::1",
+      "::ffff:127.0.0.1"
+    ].includes(address) &&
+    !req.headers["x-forwarded-for"] &&
+    !req.headers["forwarded"]
+  );
+}
+
+router.post(
+  "/checkout/order",
+  async (req: AuthenticatedRequest, res) => {
+
+    if (!localMerchantTestRequest(req)) {
+      return res.status(503).json({
+        success: false,
+        code: "CHECKOUT_NOT_ENABLED"
+      });
+    }
+
+    const input = z.object({
+      requestId: z.string().uuid(),
+      consentAccepted: z.literal(true),
+      expectedAmountMinor: z.number().int().min(100).max(10000000),
+      expectedCycle: z.enum(["MONTHLY", "YEARLY"])
+    }).strict().safeParse(req.body);
+
+    if (!input.success) {
+      return res.status(400).json({
+        success: false,
+        code: "INVALID_CHECKOUT_REQUEST"
+      });
+    }
+
+    try {
+
+      const identity = {
+        storeId: req.auth!.storeId,
+        userId: req.auth!.userId
+      };
+
+      const quote = await getMerchantCheckoutQuote(identity);
+
+      if (
+        !quote.checkoutAvailable ||
+        quote.pendingPayment ||
+        quote.mandateReviewRequired ||
+        quote.addonReviewRequired ||
+        quote.amountMinor !== input.data.expectedAmountMinor ||
+        quote.billingCycle !== input.data.expectedCycle
+      ) {
+        return res.status(409).json({
+          success: false,
+          code: "CHECKOUT_REVIEW_REQUIRED"
+        });
+      }
+
+      const data = await prepareMerchantTestOrder({
+        ...identity,
+        requestId: input.data.requestId,
+        expectedAmountMinor: input.data.expectedAmountMinor,
+        expectedCycle: input.data.expectedCycle
+      });
+
+      return res.json({
+        success: true,
+        data
+      });
+
+    } catch {
+
+      return res.status(409).json({
+        success: false,
+        code: "ORDER_REVIEW_REQUIRED",
+        message:
+          "Check payment status before attempting another payment."
+      });
+    }
+  }
+);
+
+router.post(
+  "/checkout/verify",
+  async (req: AuthenticatedRequest, res) => {
+
+    if (!localMerchantTestRequest(req)) {
+      return res.status(503).json({
+        success: false,
+        code: "CHECKOUT_NOT_ENABLED"
+      });
+    }
+
+    const input = z.object({
+      paymentId: z.string().regex(/^[A-Za-z0-9_-]{8,100}$/),
+      gatewayOrderId: z.string().regex(/^order_[A-Za-z0-9]{8,80}$/),
+      gatewayPaymentId: z.string().regex(/^pay_[A-Za-z0-9]{8,80}$/),
+      signature: z.string().regex(/^[A-Fa-f0-9]{64}$/)
+    }).strict().safeParse(req.body);
+
+    if (!input.success) {
+      return res.status(400).json({
+        success: false,
+        code: "INVALID_PAYMENT_VERIFICATION"
+      });
+    }
+
+    try {
+
+      const data = await verifyMerchantTestCheckout({
+        storeId: req.auth!.storeId,
+        userId: req.auth!.userId,
+        ...input.data
+      });
+
+      return res.json({
+        success: true,
+        data
+      });
+
+    } catch {
+
+      return res.status(409).json({
+        success: false,
+        code: "PAYMENT_RECONCILIATION_REQUIRED",
+        message:
+          "Payment verification requires review. Do not pay again."
+      });
+    }
+  }
+);
+
+router.post(
+  "/checkout/recovery",
+  async (req: AuthenticatedRequest, res) => {
+
+    if (!localMerchantTestRequest(req)) {
+      return res.status(503).json({
+        success: false,
+        code: "CHECKOUT_NOT_ENABLED"
+      });
+    }
+
+    const input = z.object({
+      paymentId: z.string().regex(/^[A-Za-z0-9_-]{8,100}$/),
+      action: z.enum(["INSPECT", "ACTIVATE"])
+    }).strict().safeParse(req.body);
+
+    if (!input.success) {
+      return res.status(400).json({
+        success: false,
+        code: "INVALID_RECOVERY_REQUEST"
+      });
+    }
+
+    try {
+
+      const identity = {
+        storeId: req.auth!.storeId,
+        userId: req.auth!.userId,
+        paymentId: input.data.paymentId
+      };
+
+      const data = input.data.action === "ACTIVATE"
+        ? await recoverMerchantTestActivation(identity)
+        : await inspectMerchantTestRecovery(identity);
+
+      return res.json({
+        success: true,
+        data
+      });
+
+    } catch {
+
+      return res.status(409).json({
+        success: false,
+        code: "PAYMENT_RECOVERY_REVIEW_REQUIRED"
+      });
+    }
+  }
+);
 
 export default router;

@@ -1,0 +1,96 @@
+.mb-checkout-card {
+  border: 1px solid rgba(127,127,127,.24);
+  border-radius: 18px;
+  padding: 22px;
+  margin: 20px 0;
+  color: inherit;
+  background: rgba(127,127,127,.035);
+}
+
+.mb-checkout-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mb-checkout-heading h3 {
+  font-size: 21px;
+  margin: 8px 0;
+}
+
+.mb-checkout-eyebrow {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.mb-checkout-tag {
+  border: 1px solid rgba(127,127,127,.35);
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+.mb-checkout-primary {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: #047857;
+  color: white;
+  font-weight: 700;
+  padding: 12px 16px;
+  margin-top: 14px;
+  cursor: pointer;
+}
+
+.mb-checkout-primary:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.mb-checkout-details {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(127,127,127,.25);
+}
+
+.mb-checkout-line,
+.mb-checkout-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+}
+
+.mb-checkout-total {
+  font-size: 20px;
+  border-top: 1px solid rgba(127,127,127,.25);
+  margin-top: 8px;
+}
+
+.mb-checkout-error {
+  color: #dc2626;
+}
+
+.mb-checkout-card small {
+  display: block;
+  margin-top: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .mb-checkout-card {
+    padding: 16px;
+  }
+
+  .mb-checkout-heading {
+    flex-wrap: wrap;
+  }
+
+  .mb-checkout-total {
+    font-size: 17px;
+  }
+}

@@ -540,3 +540,43 @@ separate deployment and security verification.
 - Private environment files must not be committed.
 - Payment test migrations require deployment review.
 - This is a development checkpoint, not a production release.
+
+## Payment Integration Checkpoint - 2026-12-16
+
+### Completed and verified
+
+- Razorpay test-mode order creation.
+- Actual provider test payment verification.
+- Payment signature and captured amount validation.
+- Isolated subscription activation.
+- Monthly and yearly subscription period calculations.
+- Duplicate payment and activation protection.
+- Payment recovery and reconciliation foundations.
+- Signed webhook inbox foundation.
+- Merchant checkout UI and API integration.
+- Server-side price and consent validation.
+- Owner-only checkout authorization.
+- Cross-store access protection.
+- Production payment execution restrictions.
+- Isolated India launch configuration.
+- Authenticated checkout HTTP tests: 20/20 passed.
+- Backend typecheck and build passed.
+- Frontend production build passed.
+- Mobile TypeScript verification passed.
+
+### Remaining work
+
+- Fresh end-to-end merchant browser checkout.
+- Automatic webhook reconciliation worker.
+- Complete subscription renewal and expiry testing.
+- Optional UPI AutoPay integration.
+- Offline POS and physical barcode testing.
+- Android and iOS device verification.
+- Final production security and performance audit.
+
+### Release status
+
+Development checkpoint only.
+Live payments remain disabled.
+Production launch approval is pending.
+Test database configuration and credentials are not committed.
