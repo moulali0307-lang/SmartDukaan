@@ -28,10 +28,10 @@ export async function reserveTestSubscriptionPayment(input: {
 
   return prisma.$transaction(async tx => {
     const db = await tx.$queryRaw<
-      Array<{ database: string }>
-    >`SELECT current_database() AS database`;
+      Array<{ database: string; role: string; address: string; port: number }>
+    >`SELECT current_database() AS database, current_user AS role, host(inet_server_addr()) AS address, inet_server_port() AS port`;
 
-    if (db[0]?.database !== "manabusiness_test") {
+    if (db[0]?.database !== "manabusiness_payment_test" || db[0]?.role !== "mb_payment_runtime" || db[0]?.address !== "127.0.0.1" || db[0]?.port !== 5432) {
       throw new Error("TEST_DATABASE_REQUIRED");
     }
 

@@ -492,9 +492,10 @@ export default function Subscription() {
                   Payment activation is currently unavailable.
                 </p>
 
-                <button disabled className="sds-action">
-                  Activate AutoPay - Coming soon
-                </button>
+                <p>
+                  Choose manual payment without a recurring
+                  payment mandate. AutoPay is optional.
+                </p>
 
               </div>
             </div>
@@ -505,6 +506,106 @@ export default function Subscription() {
       ) : null}
 
       </>}
+
+      {step === 1 &&
+        subscription &&
+        current.store.id === storeId &&
+        userRole === "OWNER" &&
+        ["PENDING_AUTHORIZATION", "TRIAL", "ACTIVE",
+         "GRACE_PERIOD", "EXPIRED"].includes(subscription.status) && (
+        <div className="sds-panel">
+          <h3>Subscription payment</h3>
+
+          <p>
+            Pay for your selected subscription manually.
+            Automatic renewal is not compulsory.
+          </p>
+
+          <div className="sds-details">
+            <div>
+              <span>Selected plan</span>
+              <strong>{subscription.plan.name}</strong>
+            </div>
+
+            <div>
+              <span>Payment duration</span>
+              <strong>
+                {subscription.billingCycle === "MONTHLY"
+                  ? "1 month" : "1 year"}
+              </strong>
+            </div>
+
+            <div>
+              <span>Base subscription price</span>
+              <strong>
+                {money(
+                  subscription.agreedPrice,
+                  subscription.currency
+                )}
+              </strong>
+            </div>
+
+            <div>
+              <span>Payment method</span>
+              <strong>One-time payment</strong>
+            </div>
+
+            <div>
+              <span>Recurring payment</span>
+              <strong>
+                {subscription.autoRenew
+                  ? "Existing AutoPay enabled"
+                  : "Not enabled"}
+              </strong>
+            </div>
+
+            <div>
+              <span>Final payable amount</span>
+              <strong>Pending verified tax calculation</strong>
+            </div>
+          </div>
+
+          <div className="sds-warning">
+            <ShieldCheck size={23} />
+            <div>
+              <strong>Secure checkout preparation</strong>
+              <p>
+                Online payment is currently unavailable.
+                No money will be collected until secure
+                payment verification is enabled.
+              </p>
+            </div>
+          </div>
+
+          <div style={{
+            display: "flex",
+            gap: 12,
+            flexWrap: "wrap",
+            marginTop: 16
+          }}>
+            <button
+              disabled
+              className="sds-action"
+            >
+              {subscription.status === "ACTIVE"
+                ? "Renew subscription"
+                : "Pay securely"} - Coming soon
+            </button>
+
+            <button
+              disabled
+              className="sds-refresh"
+            >
+              Optional AutoPay - Coming soon
+            </button>
+          </div>
+
+          <p>
+            Subscription validity will be updated only
+            after successful server-side payment verification.
+          </p>
+        </div>
+      )}
       {step === 2 && (!subscription || subscription.status === "PENDING_AUTHORIZATION") && (
         <div className="sds-panel">
           <button className="sds-refresh" onClick={()=>setStep(1)}>← Back</button>
@@ -624,7 +725,7 @@ export default function Subscription() {
           <div><span>Shops</span><strong>{chosen.plan.includedShops}</strong></div>
           <div><span>Users</span><strong>{chosen.plan.includedUsers}</strong></div>
         </div>
-        <p>{chosen.taxInclusive ? "Tax inclusive." : "Applicable taxes extra."} No payment will be collected now. Your trial will not start until authorization.</p>
+        <p>{chosen.taxInclusive ? "Tax inclusive." : "Applicable taxes extra."} No payment will be collected now. Selecting a plan does not collect payment or activate a subscription.</p>
         <div style={{display:"flex",gap:12,flexWrap:"wrap"}}><button className="sds-refresh" disabled={saving} onClick={()=>setStep(2)}>← Back</button><button className="sds-action" disabled={saving} onClick={()=>void selectPlan(chosen)}>{saving?"Saving...":"Confirm Plan Change"}</button></div>
       </div>}
       {step === 1 && <>

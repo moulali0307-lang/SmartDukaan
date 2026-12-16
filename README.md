@@ -503,3 +503,40 @@ separate deployment and security verification.
 - No real payment was created during these tests.
 - Environment files and private credentials must not be committed.
 - Cloud deployment and runtime verification are separate steps.
+
+## Payment Engineering Checkpoint - 16 December 2026
+
+### Verified Foundations
+
+- Razorpay Test Orders and Payments API authentication.
+- Local test credential configuration.
+- Payment reservation and order claim services.
+- Synthetic order linking and reconciliation.
+- Synthetic captured payment validation and persistence.
+- Synthetic monthly and yearly subscription activation.
+- Subscription renewal period calculation.
+- Synthetic payment evidence uniqueness migrations.
+- Provider payment verification foundation.
+- Merchant manual checkout UI foundation.
+- Backend typecheck and production build.
+- Frontend production build.
+- Mobile TypeScript verification.
+
+### Pending Integration
+
+- Actual provider test order lifecycle.
+- Merchant Razorpay checkout.
+- Provider-backed payment persistence and activation.
+- Webhook ingestion, deduplication and reconciliation.
+- Authenticated end-to-end payment testing.
+- AutoPay subscription API authorization.
+- Production tax and payment configuration.
+- Production release approval.
+
+### Safety
+
+- Live payments remain disabled.
+- Synthetic payments must not activate real subscriptions.
+- Private environment files must not be committed.
+- Payment test migrations require deployment review.
+- This is a development checkpoint, not a production release.
