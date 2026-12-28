@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import { prisma } from "../lib/prisma.js";
 import { Prisma } from "../generated/prisma/index.js";
 
 interface StockMovementInput {
+  requestId: string;
   productId: string;
   type: "STOCK_IN" | "STOCK_OUT";
   quantity: number;
@@ -23,7 +25,37 @@ export async function createStockMovement(
     throw new Error("Invalid stock quantity");
   }
 
-  return prisma.$transaction(async (tx) => {
+  // The existing StockMovement primary key is the durable uniqueness barrier.
+  // Hash the authenticated store and client UUID so IDs cannot collide across shops.
+  const movementId = "manual_" + createHash("sha256")
+    .update(JSON.stringify([storeId, input.requestId]))
+    .digest("hex");
+
+  try {
+    return await prisma.$transaction(async (tx) => {
+    const prior = await tx.stockMovement.findUnique({
+      where: { id: movementId },
+      include: { product: { select: { name: true, unit: true } } },
+    });
+    if (prior) {
+      if (prior.storeId !== storeId || prior.userId !== userId ||
+          prior.productId !== input.productId || prior.type !== input.type ||
+          !prior.quantity.equals(quantity) || prior.reason !== input.reason) {
+        throw new Error("Stock movement request ID already used");
+      }
+      return {
+        movementId: prior.id,
+        productId: prior.productId,
+        productName: prior.product.name,
+        type: prior.type,
+        quantity: prior.quantity.toString(),
+        previousStock: prior.previousStock.toString(),
+        newStock: prior.newStock.toString(),
+        unit: prior.product.unit,
+        createdAt: prior.createdAt,
+      };
+    }
+
     const product = await tx.product.findFirst({
       where: {
         id: input.productId,
@@ -84,6 +116,7 @@ export async function createStockMovement(
 
     const movement = await tx.stockMovement.create({
       data: {
+        id: movementId,
         storeId,
         productId: product.id,
         userId,
@@ -106,5 +139,12 @@ export async function createStockMovement(
       unit: product.unit,
       createdAt: movement.createdAt,
     };
-  });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError &&
+        ["P2002", "P2034"].includes(error.code)) {
+      throw new Error("Stock changed. Refresh and try again.");
+    }
+    throw error;
+  }
 }

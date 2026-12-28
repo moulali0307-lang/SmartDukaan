@@ -141,7 +141,7 @@ router.post(
         });
       }
 
-      if (message === "Stock changed. Refresh and try again.") {
+      if (["Stock changed. Refresh and try again.", "Stock movement request ID already used"].includes(message)) {
         return res.status(409).json({
           success: false,
           message,

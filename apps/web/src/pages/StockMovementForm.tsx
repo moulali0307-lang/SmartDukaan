@@ -3,6 +3,27 @@ import type { FormEvent } from "react";
 import { X } from "lucide-react";
 import { apiRequest } from "../services/api";
 
+interface PendingMovement {
+  requestId: string;
+  productId: string;
+  type: "STOCK_IN" | "STOCK_OUT";
+  quantity: number;
+  reason: string;
+}
+
+function readPending(key: string, productId: string, type: PendingMovement["type"]): PendingMovement | null {
+  const raw = localStorage.getItem(key);
+  if (!raw) return null;
+  const value: unknown = JSON.parse(raw);
+  if (!value || typeof value !== "object") throw new Error("Invalid pending stock request");
+  const p = value as Partial<PendingMovement>;
+  if (p.productId !== productId || p.type !== type ||
+      typeof p.requestId !== "string" || !/^[0-9a-f-]{36}$/i.test(p.requestId) ||
+      typeof p.quantity !== "number" || !Number.isFinite(p.quantity) || p.quantity <= 0 ||
+      typeof p.reason !== "string") throw new Error("Invalid pending stock request");
+  return p as PendingMovement;
+}
+
 interface Props {
   product: {
     id: string;
@@ -21,11 +42,17 @@ export default function StockMovementForm({
   onClose,
   onSuccess,
 }: Props) {
-  const [quantity, setQuantity] = useState("");
-  const [reason, setReason] = useState("");
+  const key = "mb-stock-pending-v1:" + product.id + ":" + type;
+  const [initial] = useState(() => {
+    try { return { pending: readPending(key, product.id, type), failed: false }; }
+    catch { return { pending: null, failed: true }; }
+  });
+  const [pending, setPending] = useState<PendingMovement | null>(initial.pending);
+  const [quantity, setQuantity] = useState(initial.pending ? String(initial.pending.quantity) : "");
+  const [reason, setReason] = useState(initial.pending?.reason ?? "");
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [blocked, setBlocked] = useState(false);
+  const [error, setError] = useState(initial.failed ? "Pending movement storage unavailable. Verify stock history before proceeding." : "");
+  const [blocked, setBlocked] = useState(initial.failed);
   const lock = useRef(false);
 
   const currentStock = Number(product.stock);
@@ -53,9 +80,9 @@ export default function StockMovementForm({
   async function submit(event: FormEvent) {
     event.preventDefault();
 
-    if (!valid || lock.current || blocked) return;
+    if ((!valid && !pending) || lock.current || blocked) return;
 
-    if (!window.confirm("Confirm this stock movement?")) {
+    if (!window.confirm(pending ? "Retry the same stock movement request?" : "Confirm this stock movement?")) {
       return;
     }
 
@@ -64,30 +91,43 @@ export default function StockMovementForm({
     setError("");
 
     try {
+      const stored = readPending(key, product.id, type);
+      if (stored && (!pending || stored.requestId !== pending.requestId)) {
+        setBlocked(true);
+        throw new Error("Another pending request exists. Close and reopen this form.");
+      }
+      const request: PendingMovement = pending ?? {
+        requestId: crypto.randomUUID(),
+        productId: product.id,
+        type,
+        quantity: qty,
+        reason: reason.trim(),
+      };
+      // Save before sending. If storage is unavailable, no movement is sent.
+      localStorage.setItem(key, JSON.stringify(request));
+      setPending(request);
       const response = await apiRequest<{
         success: boolean;
       }>("/api/inventory/movements", {
         method: "POST",
-        body: JSON.stringify({
-          productId: product.id,
-          type,
-          quantity: qty,
-          reason: reason.trim(),
-        }),
+        body: JSON.stringify(request),
       });
 
       if (!response.success) {
         throw new Error("Stock update not confirmed");
       }
 
+      if (readPending(key, product.id, type)?.requestId === request.requestId) {
+        localStorage.removeItem(key);
+      }
+      setPending(null);
       onSuccess();
     } catch (err: unknown) {
-      setBlocked(true);
       setError(
         (err instanceof Error
           ? err.message
           : "Unable to update stock") +
-        ". Close this form and verify stock before retrying."
+        ". Verify stock history or retry the same saved request. Do not create a second movement."
       );
     } finally {
       lock.current = false;
@@ -133,7 +173,7 @@ export default function StockMovementForm({
               min={wholeUnit ? 1 : 0.001}
               step={wholeUnit ? 1 : 0.001}
               value={quantity}
-              disabled={saving || blocked}
+              disabled={saving || blocked || !!pending}
               required
               onChange={(e) => setQuantity(e.target.value)}
             />
@@ -146,7 +186,7 @@ export default function StockMovementForm({
               rows={3}
               minLength={3}
               maxLength={500}
-              disabled={saving || blocked}
+              disabled={saving || blocked || !!pending}
               required
               placeholder={
                 isStockIn
@@ -166,12 +206,26 @@ export default function StockMovementForm({
             </strong>
           </div>
 
+          {pending && (
+            <p role="status">A saved stock request is pending verification. Retry uses the original request ID and details.</p>
+          )}
           {error && (
             <p className="sd-inventory-error" role="alert">
               {error}
             </p>
           )}
 
+          {pending && !saving && (
+            <button type="button" onClick={() => {
+              if (!window.confirm("Only discard after checking stock history and confirming the previous movement did not apply. Discard this pending request?")) return;
+              try {
+                if (readPending(key, product.id, type)?.requestId !== pending.requestId) throw new Error("Pending request changed");
+                localStorage.removeItem(key);
+                setPending(null);
+                setError("");
+              } catch { setBlocked(true); setError("Unable to safely discard pending movement."); }
+            }}>Discard after verification</button>
+          )}
           <div className="sd-movement-actions">
             <button
               type="button"
@@ -184,9 +238,9 @@ export default function StockMovementForm({
             <button
               type="submit"
               className="sd-movement-save"
-              disabled={!valid || saving || blocked}
+              disabled={(!valid && !pending) || saving || blocked}
             >
-              {saving ? "Saving..." : "Confirm Stock Update"}
+              {saving ? "Saving..." : pending ? "Retry Saved Request" : "Confirm Stock Update"}
             </button>
           </div>
         </form>

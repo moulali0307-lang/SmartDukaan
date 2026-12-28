@@ -74,7 +74,7 @@ try{
  const foreign=await create('Ops foreign',100,75,2,'pcs',other);
  const stock=async(id=p.id)=>n((await prisma.product.findUniqueOrThrow({where:{id}})).stock);
  const snapshot=async()=>({stock:await stock(),movements:await prisma.stockMovement.count({where:{storeId}})});
- const movement=(type,quantity,productId=p.id)=>({productId,type,quantity,reason:'Synthetic operations test'});
+ const movement=(type,quantity,productId=p.id)=>({requestId:uid(),productId,type,quantity,reason:'Synthetic operations test'});
  const adjustment=(expectedStock,actualStock,productId=p.id)=>({productId,expectedStock,actualStock,reason:'Synthetic physical count'});
  await test('Inventory authentication and staff/cashier restrictions',async()=>{
   await get(inv+'/overview',null,401);await get(inv+'/overview',staff,403);await get(inv+'/overview',cashier,403);
@@ -213,7 +213,7 @@ try{
  assert.equal(await prisma.paymentWebhookEvent.count(),0);
  console.log('BUSINESS OPERATIONS AUTHENTICATED HTTP TESTS PASSED: '+count);
  console.log('PURCHASE, SUPPLIER, CREDIT AND EXPENSE CASH AGGREGATION VERIFIED FROM DIRECT SYNTHETIC FIXTURES ONLY');
- console.log('MANUAL STOCK MOVEMENT REPLAY IDEMPOTENCY NOT VERIFIED OR IMPLEMENTED BY THIS BATCH');
+ console.log('MANUAL STOCK MOVEMENT REQUEST ID REQUIRED; SEE DEDICATED REPLAY REGRESSION');
 }finally{
  if(server){await new Promise(resolve=>server.close(resolve));}
  await prisma.$disconnect();

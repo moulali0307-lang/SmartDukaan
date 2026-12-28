@@ -287,12 +287,12 @@ try{
    assert.equal(await prisma.saleReturn.count(),r);assert.equal(await prisma.saleRefund.count(),f);
   }finally{process.env.ENABLE_POS_TEST_SPLIT_PAYMENTS='false';}
  });
- // Explicit known-gap characterization, not a successful idempotency test.
+ // Durable stock movement replay regression.
  const gapProduct=await makeProduct('Synthetic stock replay gap',other);
- const movement={productId:gapProduct.id,type:'STOCK_IN',quantity:1,reason:'Synthetic duplicate characterization'};
+ const movement={requestId:uid(),productId:gapProduct.id,type:'STOCK_IN',quantity:1,reason:'Synthetic duplicate regression'};
  await post(inv+'/movements',movement,201,other);await post(inv+'/movements',movement,201,other);
- assert.equal(await stock(gapProduct.id),12);
- console.log('KNOWN GAP: identical manual stock movement requests apply twice; durable request ID pending');
+ assert.equal(await stock(gapProduct.id),11);
+ console.log('PASS: identical manual stock movement requests apply only once');
  assert.equal(await prisma.paymentWebhookEvent.count(),0);
  console.log('ACTUAL BUSINESS OPERATIONS HTTP REGRESSIONS PASSED: '+count);
  console.log('KNOWN LIMITATION: report baselines verified before returns; net-of-return accounting still requires implementation and tests');
