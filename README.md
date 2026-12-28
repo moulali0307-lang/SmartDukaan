@@ -580,3 +580,11 @@ Development checkpoint only.
 Live payments remain disabled.
 Production launch approval is pending.
 Test database configuration and credentials are not committed.
+
+## Payment test checkpoint â€” 28 December 2026
+
+- Isolated Razorpay TEST manual checkout, request-ID recovery, captured-payment API reconciliation and duplicate activation replay verified.
+- Separate API reconciliation evidence does not claim a checkout signature.
+- Local signed webhook processing and failure/replay checks verified against an existing captured TEST payment; delivery from Razorpay to a public endpoint remains untested.
+- Renewal period regression, backend/frontend builds and mobile typecheck passed.
+- Fresh browser callback retest, production permissions, live payments and optional AutoPay remain pending. Only the isolated payment test database received the new migration and restricted webhook status permissions.

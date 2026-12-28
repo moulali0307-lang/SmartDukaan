@@ -11,7 +11,9 @@ import {
 
 import {
   createRazorpayTestOrder,
-  fetchRazorpayTestOrder
+  fetchRazorpayTestOrder,
+  fetchRazorpayTestOrderPayments,
+  fetchOneTimeRazorpayPayment
 } from "./razorpayGateway.service.js";
 
 import {
@@ -477,7 +479,11 @@ export async function verifyMerchantTestCheckout(
         m.gatewayPaymentId !== input.gatewayPaymentId ||
         m.gatewayOrderId !== input.gatewayOrderId ||
         m.amountMinor !== expected.amountMinor ||
-        m.signatureVerified !== true ||
+        !(m.signatureVerified === true ||
+          (process.env.ENABLE_PROVIDER_API_RECONCILIATION === "true" &&
+           m.signatureVerified === false &&
+           m.verificationSource === "PROVIDER_API_RECONCILIATION" &&
+           m.providerApiReconciled === true)) ||
         m.providerVerified !== true
       ) {
         throw new Error("CAPTURE_EVIDENCE_CONFLICT");
@@ -542,14 +548,187 @@ export async function verifyMerchantTestCheckout(
   });
 }
 
+function assertApiReconciliationEnabled() {
+  assertEnabled();
+  if (process.env.ENABLE_PROVIDER_API_RECONCILIATION !== "true") {
+    throw new Error("PROVIDER_API_RECONCILIATION_DISABLED");
+  }
+}
+
+async function reconciliationSnapshot(
+  tx: Prisma.TransactionClient,
+  input: PaymentIdentity
+) {
+  const payment = await ownedPayment(tx, input);
+  const orderId = payment.gatewayOrderId;
+  const amountMinor = payment.totalAmount.mul(100).toNumber();
+  const receipt = "MBT-" + payment.requestId.replaceAll("-", "");
+  if (!orderId || !/^order_[A-Za-z0-9]{8,80}$/.test(orderId) ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(payment.requestId) ||
+      !Number.isSafeInteger(amountMinor) || amountMinor < 100 || amountMinor > 10000000 ||
+      !payment.amount.add(payment.taxAmount).equals(payment.totalAmount) ||
+      !["PENDING", "PAID"].includes(payment.status)) {
+    throw new Error("RECONCILIATION_PAYMENT_NOT_ELIGIBLE");
+  }
+  const reservation = await evidence(tx, payment.subscriptionId, payment.id, "TEST_PAYMENT_RESERVED");
+  const claim = await evidence(tx, payment.subscriptionId, payment.id, "TEST_PAYMENT_ORDER_CLAIMED");
+  const link = await evidence(tx, payment.subscriptionId, payment.id, "PROVIDER_TEST_ORDER_LINKED");
+  for (const event of [reservation, claim, link]) {
+    const m = event.metadata;
+    if (m.paymentId !== payment.id || m.requestId !== payment.requestId ||
+        m.amountMinor !== amountMinor || m.mode !== "TEST" ||
+        m.realMoneyCollected !== false) {
+      throw new Error("RECONCILIATION_EVIDENCE_MISMATCH");
+    }
+  }
+  if (claim.metadata.receipt !== receipt || link.metadata.receipt !== receipt ||
+      link.metadata.claimId !== claim.id || link.metadata.gatewayOrderId !== orderId ||
+      link.metadata.currency !== "INR" || link.metadata.synthetic !== false) {
+    throw new Error("RECONCILIATION_LINK_MISMATCH");
+  }
+  const unknown = await tx.subscriptionEvent.findFirst({
+    where: {
+      subscriptionId: payment.subscriptionId,
+      action: "TEST_PAYMENT_ORDER_OUTCOME_UNKNOWN",
+      metadata: { path: ["paymentId"], equals: payment.id }
+    },
+    select: { id: true }
+  });
+  if (unknown) throw new Error("MANUAL_ORDER_OUTCOME_REVIEW_REQUIRED");
+  return {payment, orderId, amountMinor, receipt};
+}
+
+// This path trusts authenticated server-to-server GETs, not browser-provided
+// IDs or a fabricated checkout signature. No order/payment creation is allowed.
+export async function inspectMerchantProviderApiCapture(input: PaymentIdentity) {
+  assertApiReconciliationEnabled();
+  const expected = await prisma.$transaction(tx => reconciliationSnapshot(tx,input));
+  const order = await fetchRazorpayTestOrder(expected.orderId);
+  if (order.id !== expected.orderId || order.receipt !== expected.receipt ||
+      order.amount !== expected.amountMinor || order.currency !== "INR" ||
+      order.status !== "paid") {
+    throw new Error("PROVIDER_ORDER_NOT_VERIFIED_PAID");
+  }
+  const items = await fetchRazorpayTestOrderPayments(expected.orderId);
+  const captures = items.filter(p => p.status === "captured" || p.captured === true);
+  if (captures.length !== 1) throw new Error("EXACTLY_ONE_CAPTURE_REQUIRED");
+  const candidate = captures[0];
+  if (!candidate || !/^pay_[A-Za-z0-9]{8,80}$/.test(candidate.id)) {
+    throw new Error("INVALID_CAPTURE_ID");
+  }
+  const captured = await fetchOneTimeRazorpayPayment(candidate.id);
+  if (captured.id !== candidate.id || captured.order_id !== expected.orderId ||
+      captured.amount !== expected.amountMinor || captured.currency !== "INR" ||
+      captured.status !== "captured" || captured.captured !== true ||
+      captured.amount_refunded !== 0) {
+    throw new Error("PROVIDER_CAPTURE_NOT_VERIFIED");
+  }
+  return {
+    paymentId: expected.payment.id,
+    requestId: expected.payment.requestId,
+    subscriptionId: expected.payment.subscriptionId,
+    orderId: expected.orderId,
+    gatewayPaymentId: captured.id,
+    amountMinor: expected.amountMinor,
+    receipt: expected.receipt
+  };
+}
+
+export async function reconcileMerchantProviderApiCapture(
+  input: PaymentIdentity,
+  expectedGatewayPaymentId?: string
+) {
+  assertApiReconciliationEnabled();
+  const found = await inspectMerchantProviderApiCapture(input);
+  if (expectedGatewayPaymentId !== undefined &&
+      found.gatewayPaymentId !== expectedGatewayPaymentId) {
+    throw new Error("SIGNED_WEBHOOK_CAPTURE_MISMATCH");
+  }
+
+  await prisma.$transaction(async tx => {
+    await assertDatabase(tx);
+    await tx.$queryRaw`
+      SELECT pg_advisory_xact_lock(
+        hashtextextended(${"provider-capture:" + found.gatewayPaymentId}, 0)
+      )::text AS locked
+    `;
+    await lockPayment(tx, input.paymentId);
+    const current = await reconciliationSnapshot(tx,input);
+    const payment = current.payment;
+    if (current.orderId !== found.orderId || current.amountMinor !== found.amountMinor ||
+        current.receipt !== found.receipt || payment.requestId !== found.requestId ||
+        payment.subscriptionId !== found.subscriptionId) {
+      throw new Error("RECONCILIATION_PAYMENT_CHANGED");
+    }
+    const existing = await tx.subscriptionEvent.findMany({
+      where: {
+        subscriptionId: payment.subscriptionId,
+        action: "PROVIDER_TEST_CAPTURE_VERIFIED",
+        metadata: { path: ["paymentId"], equals: payment.id }
+      },
+      take: 2
+    });
+    if (existing.length > 1) throw new Error("DUPLICATE_CAPTURE_EVIDENCE");
+    if (existing.length === 1) {
+      const m = existing[0]?.metadata;
+      if (!m || typeof m !== "object" || Array.isArray(m) ||
+          m.gatewayPaymentId !== found.gatewayPaymentId || m.gatewayOrderId !== found.orderId ||
+          m.amountMinor !== found.amountMinor || m.providerVerified !== true ||
+          !(m.signatureVerified === true ||
+            (m.signatureVerified === false && m.verificationSource === "PROVIDER_API_RECONCILIATION" &&
+             m.providerApiReconciled === true))) {
+        throw new Error("CAPTURE_EVIDENCE_CONFLICT");
+      }
+      return;
+    }
+    if (payment.status !== "PENDING" || payment.gatewayPaymentId || payment.paidAt) {
+      throw new Error("PAYMENT_CAPTURE_NOT_ELIGIBLE");
+    }
+    if (await tx.subscriptionPayment.findFirst({where:{gatewayPaymentId:found.gatewayPaymentId}})) {
+      throw new Error("GATEWAY_PAYMENT_ALREADY_ASSIGNED");
+    }
+    await tx.subscriptionEvent.create({
+      data: {
+        subscriptionId: payment.subscriptionId,
+        action: "PROVIDER_TEST_CAPTURE_VERIFIED",
+        actorType: "USER",
+        actorId: input.userId,
+        metadata: {
+          paymentId: payment.id,
+          requestId: payment.requestId,
+          gatewayOrderId: found.orderId,
+          gatewayPaymentId: found.gatewayPaymentId,
+          amountMinor: found.amountMinor,
+          currency: "INR",
+          mode: "TEST",
+          synthetic: false,
+          signatureVerified: false,
+          verificationSource: "PROVIDER_API_RECONCILIATION",
+          providerApiReconciled: true,
+          providerVerified: true,
+          paymentMarkedPaid: false,
+          subscriptionActivated: false,
+          realMoneyCollected: false
+        }
+      }
+    });
+  }, {isolationLevel:"Serializable", timeout:15000});
+
+  return activateProviderTestSubscription(input);
+}
+
 export async function recoverMerchantTestActivation(
   input: PaymentIdentity
 ) {
 
   assertEnabled();
 
-  // Existing activation service rechecks provider evidence.
-  // This function never creates another Razorpay order.
+  // Explicitly opted-in API recovery is test-only and cannot create an order.
+  if (process.env.ENABLE_PROVIDER_API_RECONCILIATION === "true") {
+    return reconcileMerchantProviderApiCapture(input);
+  }
+
+  // Existing signature-verified activation remains the default.
   return activateProviderTestSubscription(input);
 }
 

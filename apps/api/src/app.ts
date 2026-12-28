@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import { handleProviderTestWebhook } from "./services/providerWebhookHttp.service.js";
 
 
 const app = express();
@@ -140,6 +141,19 @@ app.use((req, res, next) => {
     success: false,
     message: "Mana Business staging is under verification."
   });
+});
+
+// Local-only TEST route before JSON parsing; never expose the test webhook
+// processor to the public internet or a reverse proxy.
+app.all("/api/webhooks/razorpay-test", (req,res) => {
+  if (process.env.NODE_ENV !== "test" ||
+      process.env.ENABLE_PROVIDER_WEBHOOK_INBOX !== "true" ||
+      !["127.0.0.1","::1","::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "") ||
+      req.headers["x-forwarded-for"] || req.headers["forwarded"]) {
+    res.status(404).json({error:"WEBHOOK_DISABLED"});
+    return;
+  }
+  void handleProviderTestWebhook(req,res);
 });
 
 const standardJsonParser = express.json({

@@ -178,10 +178,15 @@ export async function getMerchantCheckoutQuote(
 
 export async function getMerchantPaymentStatus(
   identity: MerchantIdentity,
-  paymentId: string
+  paymentId: string,
+  lookup: "payment" | "request" = "payment"
 ) {
 
-  if (!/^[A-Za-z0-9_-]{8,100}$/.test(paymentId)) {
+  if (
+    !/^[A-Za-z0-9_-]{8,100}$/.test(paymentId) ||
+    (lookup === "request" &&
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(paymentId))
+  ) {
     throw new Error("INVALID_PAYMENT_ID");
   }
 
@@ -202,9 +207,14 @@ export async function getMerchantPaymentStatus(
   const payment =
     await prisma.subscriptionPayment.findFirst({
       where: {
-        id: paymentId,
+        ...(lookup === "request"
+          ? { requestId: paymentId, gateway: "RAZORPAY_TEST" }
+          : { id: paymentId }),
         subscription: {
-          storeId: identity.storeId
+          storeId: identity.storeId,
+          ...(lookup === "request"
+            ? { store: { slug: { startsWith: "payment-test-" } } }
+            : {})
         }
       },
       select: {

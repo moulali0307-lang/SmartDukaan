@@ -7,6 +7,8 @@ import {
   receiveProviderTestWebhook
 } from "./providerWebhookInbox.service.js";
 
+import { reconcileSignedProviderTestWebhook } from "./providerWebhookReconciliation.service.js";
+
 const MAX_BODY_BYTES = 262144;
 
 function respond(
@@ -120,6 +122,14 @@ export async function handleProviderTestWebhook(
       respond(res, 400, {
         error: "EMPTY_WEBHOOK_BODY"
       });
+      return;
+    }
+
+    if (process.env.ENABLE_PROVIDER_WEBHOOK_RECONCILIATION === "true") {
+      const result = await reconcileSignedProviderTestWebhook({
+        rawBody, signature, eventId
+      });
+      respond(res,200,result);
       return;
     }
 

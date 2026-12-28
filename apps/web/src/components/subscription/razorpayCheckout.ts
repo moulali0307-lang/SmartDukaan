@@ -157,11 +157,9 @@ export async function openRazorpayTestCheckout(
       }
     });
 
-    checkout.on("payment.failed", () => {
-      reject(
-        new Error("PAYMENT_REQUIRES_REVIEW")
-      );
-    });
+    // Razorpay can report a failed attempt while its modal stays open.
+    // Keep the original order and wait for success or explicit dismissal.
+    // Do not reject the whole checkout on a single failed attempt.
 
     checkout.open();
   });

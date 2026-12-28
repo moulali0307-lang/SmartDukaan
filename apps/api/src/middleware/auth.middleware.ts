@@ -150,7 +150,7 @@ export async function authenticate(
 
     const subscriptionSetupAllowed =
       (req.method === "GET" &&
-        /^\/api\/subscriptions\/checkout\/status\/[a-z0-9_-]{8,100}$/.test(path)) ||
+        /^\/api\/subscriptions\/checkout\/(?:status|request)\/[a-z0-9_-]{8,100}$/.test(path)) ||
       (req.method === "GET" &&
         [
           "/api/auth/me",

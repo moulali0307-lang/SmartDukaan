@@ -274,36 +274,50 @@ export default function MerchantCheckout({
       const key =
         "mb-test-subscription-attempt:" + quote.storeId;
 
-      const saved = JSON.parse(
-        localStorage.getItem(key) ?? "{}"
-      ) as {
+      const savedRaw = localStorage.getItem(key);
+      const saved = JSON.parse(savedRaw ?? "{}") as {
         storeId?: string;
         paymentId?: string;
+        requestId?: string;
       };
 
-      const id = paymentId ||
-        (saved.storeId === quote.storeId
-          ? saved.paymentId
-          : undefined);
+      const session = getSharedSessionId();
+      if (!session) throw new Error("CHECKOUT_SESSION_CHANGED");
 
-      if (!id || !/^[A-Za-z0-9_-]{8,100}$/.test(id)) {
+      const id = saved.storeId === quote.storeId
+        ? saved.paymentId || paymentId
+        : undefined;
+      const requestId = saved.storeId === quote.storeId
+        ? saved.requestId
+        : undefined;
+      const validId = !!id && /^[A-Za-z0-9_-]{8,100}$/.test(id);
+      const validRequest = !!requestId &&
+        /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(requestId);
+      if (!validId && !validRequest) {
         throw new Error("PAYMENT_REFERENCE_UNAVAILABLE");
       }
+      const lookup = validId
+        ? "/api/subscriptions/checkout/status/" + encodeURIComponent(id!)
+        : "/api/subscriptions/checkout/request/" + encodeURIComponent(requestId!);
 
       const result = await apiRequest<{
         success: boolean;
         data: {
+          id: string;
           status: string;
           subscription: {
             status: string;
           };
         };
-      }>(
-        "/api/subscriptions/checkout/status/" +
-        encodeURIComponent(id)
-      );
+      }>(lookup);
 
-      if (!result.success) {
+      if (getSharedSessionId() !== session ||
+        localStorage.getItem(key) !== savedRaw) {
+        throw new Error("CHECKOUT_SESSION_CHANGED");
+      }
+
+      if (!result.success || !result.data?.id ||
+        !/^[A-Za-z0-9_-]{8,100}$/.test(result.data.id)) {
         throw new Error("PAYMENT_STATUS_UNAVAILABLE");
       }
 
@@ -315,6 +329,13 @@ export default function MerchantCheckout({
         setNotice("Payment verified and subscription active.");
         setError("");
       } else {
+        setPaymentId(result.data.id);
+        localStorage.setItem(key, JSON.stringify({
+          ...saved,
+          storeId: quote.storeId,
+          paymentId: result.data.id
+        }));
+        setAttempted(true);
         setNotice(
           "Payment status: " + result.data.status +
           ". Manual reconciliation may be required."
@@ -356,6 +377,9 @@ export default function MerchantCheckout({
       }
 
       setQuote(result);
+      setAttempted(previous => previous || Boolean(localStorage.getItem(
+        "mb-test-subscription-attempt:" + result.storeId
+      )));
 
     } catch {
 

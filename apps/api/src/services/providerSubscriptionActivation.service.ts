@@ -255,6 +255,12 @@ export async function activateProviderTestSubscription(
       "MBT-" + payment.requestId.replaceAll("-", "");
 
     const gatewayPaymentId = evidence.m.gatewayPaymentId;
+    const checkoutSignatureVerified = evidence.m.signatureVerified === true;
+    const providerApiReconciled =
+      process.env.ENABLE_PROVIDER_API_RECONCILIATION === "true" &&
+      evidence.m.signatureVerified === false &&
+      evidence.m.verificationSource === "PROVIDER_API_RECONCILIATION" &&
+      evidence.m.providerApiReconciled === true;
 
     requireCondition(
       typeof gatewayPaymentId === "string" &&
@@ -267,7 +273,7 @@ export async function activateProviderTestSubscription(
       evidence.m.gatewayOrderId === orderId &&
       evidence.m.currency === "INR" &&
       evidence.m.synthetic === false &&
-      evidence.m.signatureVerified === true &&
+      (checkoutSignatureVerified || providerApiReconciled) &&
       evidence.m.providerVerified === true &&
       evidence.m.paymentMarkedPaid === false &&
       evidence.m.subscriptionActivated === false,
@@ -469,7 +475,11 @@ export async function activateProviderTestSubscription(
             period.paymentPeriodEndsAt.toISOString(),
           mode: "TEST",
           synthetic: false,
-          signatureVerified: true,
+          signatureVerified: checkoutSignatureVerified,
+          verificationSource: providerApiReconciled
+            ? "PROVIDER_API_RECONCILIATION"
+            : "CHECKOUT_SIGNATURE",
+          providerApiReconciled,
           providerVerified: true,
           databaseVerified: true,
           paymentMarkedPaid: true,

@@ -331,6 +331,32 @@ export async function fetchRazorpayTestOrder(
   );
 }
 
+export async function fetchRazorpayTestOrderPayments(orderId: string) {
+  if (
+    process.env.NODE_ENV !== "test" ||
+    process.env.ENABLE_PROVIDER_API_RECONCILIATION !== "true" ||
+    process.env.ENABLE_PROVIDER_PAYMENT_VERIFICATION !== "true"
+  ) {
+    throw new Error("PROVIDER_API_RECONCILIATION_DISABLED");
+  }
+  const id = validateId(orderId, "order_");
+  const collection = await gatewayGet<{
+    entity: string;
+    count: number;
+    items: Array<RazorpayPayment & {
+      order_id: string | null;
+      amount_refunded: number;
+    }>;
+  }>(`/orders/${id}/payments`);
+  if (!collection || collection.entity !== "collection" ||
+      !Array.isArray(collection.items) ||
+      collection.count !== collection.items.length ||
+      collection.items.length > 100) {
+    throw new Error("INVALID_ORDER_PAYMENT_COLLECTION");
+  }
+  return collection.items;
+}
+
 export function verifyOneTimePaymentSignature(
   expectedOrderId: string,
   paymentId: string,

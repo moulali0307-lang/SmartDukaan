@@ -587,6 +587,37 @@ function localMerchantTestRequest(
   );
 }
 
+router.get(
+  "/checkout/request/:requestId",
+  async (req: AuthenticatedRequest, res) => {
+    if (!localMerchantTestRequest(req)) {
+      return res.status(503).json({
+        success: false,
+        code: "CHECKOUT_NOT_ENABLED"
+      });
+    }
+    const parsed = z.string().uuid().safeParse(req.params.requestId);
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        code: "INVALID_CHECKOUT_REQUEST_ID"
+      });
+    }
+    try {
+      const data = await getMerchantPaymentStatus({
+        storeId: req.auth!.storeId,
+        userId: req.auth!.userId
+      }, parsed.data, "request");
+      return res.json({ success: true, data });
+    } catch {
+      return res.status(404).json({
+        success: false,
+        code: "PAYMENT_REFERENCE_UNAVAILABLE"
+      });
+    }
+  }
+);
+
 router.post(
   "/checkout/order",
   async (req: AuthenticatedRequest, res) => {
