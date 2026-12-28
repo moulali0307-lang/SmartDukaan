@@ -39,7 +39,7 @@ export async function synchronizeOfflineCashSales(
   const session = getSharedSessionId();
 
   const validSession = () =>
-    !!getAccessToken() &&
+    !!session && !!getAccessToken() &&
     session === getSharedSessionId();
 
   await navigator.locks.request(
@@ -49,6 +49,16 @@ export async function synchronizeOfflineCashSales(
     async lock => {
 
       if (!lock || !validSession()) return;
+
+      // Never submit an old account's browser queue under the current token.
+      // A caller's store/user props alone are not authoritative.
+      try {
+        const profile = await apiRequest<{success:boolean;data:{id:string;store:{id:string}}}>("/api/auth/me");
+        if (!validSession() || !profile.success ||
+            profile.data?.id !== userId || profile.data?.store?.id !== storeId) return;
+      } catch {
+        return; // Preserve pending records when identity cannot be verified.
+      }
 
       const sales = await getOfflineCashSales(
         storeId,

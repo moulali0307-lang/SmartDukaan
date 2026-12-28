@@ -18,6 +18,10 @@ export function createCheckoutHash(
     })),
     discountAmount: input.discountAmount,
     paymentMethod: input.paymentMethod,
+    ...(input.paymentMethod === "SPLIT" ? {
+      payments: [...(input.payments ?? [])].sort((a,b) => a.method.localeCompare(b.method))
+        .map(p => ({ method:p.method, amount:Number(p.amount).toFixed(2) }))
+    } : {}),
     notes: input.notes ?? null,
   };
 

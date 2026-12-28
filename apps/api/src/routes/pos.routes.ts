@@ -22,6 +22,7 @@ import {
   createSale,
   searchProducts,
   CheckoutConflictError,
+  isPosTestSplitEnabled,
 } from "../services/pos.service.js";
 
 const router = Router();
@@ -178,6 +179,7 @@ router.get(
           currency: store.currency.trim().toUpperCase(),
           country: store.country,
           checkoutEnabled: isCheckoutEnabled(store.currency),
+          splitPaymentEnabled: store.currency === "INR" && isPosTestSplitEnabled(),
           taxEnabled: store.settings.taxEnabled,
           taxRate: store.settings.taxEnabled
             ? Number(store.settings.taxPercentage)

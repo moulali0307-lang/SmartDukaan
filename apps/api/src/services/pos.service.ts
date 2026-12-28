@@ -6,6 +6,15 @@ import { prisma } from "../lib/prisma.js";
 import type { CreateSaleInput } from "../validators/pos.validator.js";
 import { createCheckoutHash } from "./pos-idempotency.service.js";
 
+// Split is intentionally restricted to fresh disposable POS test databases.
+export function isPosTestSplitEnabled() {
+  const m = /^postgresql:\/\/(mb_pos_test_([a-f0-9]{12})):[a-f0-9]{64}@127\.0\.0\.1:5432\/(manabusiness_pos_test_\2)$/.exec(process.env.DATABASE_URL ?? "");
+  return process.env.NODE_ENV === "test" &&
+    process.env.ENABLE_POS_TEST_SPLIT_PAYMENTS === "true" &&
+    process.env.MB_POS_TEST_CONFIRMED === "yes" &&
+    !!m && m[3] === process.env.MB_POS_ISOLATED_DB;
+}
+
 export class CheckoutConflictError extends Error {
   readonly status = 409;
 
@@ -335,7 +344,7 @@ const productIds = [...quantities.keys()];
       CARD: settings.paymentCard
     };
 
-    if (!allowedPayments[input.paymentMethod]) {
+    if (input.paymentMethod !== "SPLIT" && !allowedPayments[input.paymentMethod]) {
       throw new Error(
         "Selected payment method is disabled."
       );
@@ -353,6 +362,30 @@ const productIds = [...quantities.keys()];
     const totalAmount = taxableAmount
       .add(taxAmount)
       .toDecimalPlaces(2);
+
+    const paymentRows: { method: "CASH" | "UPI" | "CARD"; amount: Prisma.Decimal }[] = [];
+    if (input.paymentMethod === "SPLIT") {
+      if (!isPosTestSplitEnabled() || saleCurrency !== "INR") {
+        throw new CheckoutConflictError("Split checkout is not enabled.");
+      }
+      if (!input.requestId || !input.payments || input.payments.length < 2 ||
+          input.payments.length > 3 || new Set(input.payments.map(p => p.method)).size !== input.payments.length) {
+        throw new CheckoutConflictError("Invalid split payment breakdown.");
+      }
+      for (const p of input.payments) {
+        if (!allowedPayments[p.method] || !/^\d{1,10}(\.\d{1,2})?$/.test(p.amount)) {
+          throw new CheckoutConflictError("Split payment method or amount is unavailable.");
+        }
+        const amount = new Prisma.Decimal(p.amount);
+        if (!amount.isFinite() || amount.lte(0)) throw new CheckoutConflictError("Invalid split payment amount.");
+        paymentRows.push({method:p.method,amount});
+      }
+      if (!paymentRows.reduce((sum,p)=>sum.plus(p.amount),new Prisma.Decimal(0)).eq(totalAmount)) {
+        throw new CheckoutConflictError("Split payment total differs from server invoice total.");
+      }
+    } else {
+      paymentRows.push({method:input.paymentMethod, amount:totalAmount});
+    }
 
     const invoiceNumber =
       `${settings.invoicePrefix}-${String(settings.invoiceCounter).padStart(6, "0")}`;
@@ -542,10 +575,7 @@ const productIds = [...quantities.keys()];
         },
 
         payments: {
-          create: {
-            method: input.paymentMethod,
-            amount: totalAmount,
-          },
+          create: paymentRows,
         },
       },
       include: {

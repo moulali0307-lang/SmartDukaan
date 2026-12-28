@@ -82,6 +82,7 @@ interface PosConfig {
   paymentCash: boolean;
   paymentUPI: boolean;
   paymentCard: boolean;
+  splitPaymentEnabled?: boolean;
 }
 
 interface SaleResult {
@@ -108,7 +109,9 @@ interface CartItem extends Product {
   quantity: number;
 }
 
-type PaymentMethod = "CASH" | "UPI" | "CARD";
+type SinglePaymentMethod = "CASH" | "UPI" | "CARD";
+type PaymentMethod = SinglePaymentMethod | "SPLIT";
+const splitMethods: SinglePaymentMethod[] = ["CASH", "UPI", "CARD"];
 
 const roundMoney = (value: number) =>
   Math.round((value + Number.EPSILON) * 100) / 100;
@@ -154,6 +157,7 @@ export default function Billing() {
   const [discount, setDiscount] = useState("0");
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethod>("CASH");
+  const [splitAmounts, setSplitAmounts] = useState<Record<SinglePaymentMethod,string>>({CASH:"",UPI:"",CARD:""});
   const [cartError, setCartError] = useState("");
 
   const [config, setConfig] = useState<PosConfig | null>(null);
@@ -416,13 +420,19 @@ export default function Billing() {
   const taxAmount = roundMoney(total * taxRate / 100);
   const finalTotal = roundMoney(total + taxAmount);
 
-  const paymentAllowed = config
-    ? {
-        CASH: config.paymentCash,
-        UPI: config.paymentUPI,
-        CARD: config.paymentCard
-      }[paymentMethod]
-    : false;
+  const singleAllowed = {
+    CASH: !!config?.paymentCash,
+    UPI: !!config?.paymentUPI,
+    CARD: !!config?.paymentCard
+  };
+  const splitPayments = splitMethods.filter(method => splitAmounts[method].trim() !== "").map(method => ({
+    method, amount: splitAmounts[method].trim()
+  }));
+  const splitValid = config?.splitPaymentEnabled === true && config.currency === "INR" &&
+    splitPayments.length >= 2 && splitPayments.every(p => singleAllowed[p.method] &&
+      /^\d{1,10}(\.\d{1,2})?$/.test(p.amount) && Number(p.amount) > 0) &&
+    splitPayments.reduce((sum,p)=>sum+Math.round(Number(p.amount)*100),0) === Math.round(finalTotal*100);
+  const paymentAllowed = paymentMethod === "SPLIT" ? splitValid : singleAllowed[paymentMethod];
 
   const canCheckout = journalReady && !pendingCheckout && !recovering && !!storeId && !!userId && !!navigator.locks && posOnline && requestBarcode === null &&
     registrationBarcode === null &&
@@ -712,7 +722,8 @@ export default function Billing() {
               quantity: item.quantity
             })),
             discountAmount: roundMoney(discountAmount),
-            paymentMethod
+            paymentMethod,
+            ...(paymentMethod === "SPLIT" ? { payments:splitPayments } : {})
           })
         }
       );
@@ -737,6 +748,7 @@ export default function Billing() {
       setPendingCheckout(null);
       checkoutRequestId.current = null;
       setReceipt(response.data);
+      setSplitAmounts({CASH:"",UPI:"",CARD:""});
       setCart([]);
       setDiscount("0");
       setRefresh(previous => previous + 1);
@@ -1875,7 +1887,28 @@ function updateQuantity(id: string, quantity: number) {
               <CreditCard size={20} />
               Card
             </button>
+            {config?.splitPaymentEnabled && (
+              <button type="button" className={paymentMethod === "SPLIT" ? "active" : ""}
+                disabled={saving || checkoutBlocked || splitMethods.filter(m=>singleAllowed[m]).length<2}
+                aria-pressed={paymentMethod === "SPLIT"} onClick={()=>setPaymentMethod("SPLIT")}>
+                Split (test)
+              </button>
+            )}
           </div>
+          {paymentMethod === "SPLIT" && config?.splitPaymentEnabled && (
+            <div className="sd-offline-panel">
+              <strong>Split payment â€” test only</strong>
+              {splitMethods.filter(m=>singleAllowed[m]).map(method=>(
+                <label key={method} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:8}}>
+                  {method}
+                  <input aria-label={method+" split amount"} inputMode="decimal" value={splitAmounts[method]}
+                    disabled={saving || checkoutBlocked} placeholder="0.00" onChange={event=>setSplitAmounts(prev=>({...prev,[method]:event.target.value}))}/>
+                </label>
+              ))}
+              <p>Enter at least two recorded amounts. Total must equal {money(finalTotal)}. No automatic money transfer.</p>
+              {!splitValid && <p>Split totals must match before checkout.</p>}
+            </div>
+          )}
 
 
           <button
