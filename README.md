@@ -11,6 +11,13 @@ for small shops, supermarkets and growing businesses.
 
 The application includes store registration, role-based access, POS billing, barcode inventory, customer and supplier ledgers, offline cash replay, returns, cash registers and financial reports. Public pages cover features, subscription pricing, company and founder information and contact details. The build generates search metadata, structured data, robots.txt and a sitemap. Set a verified public origin and contact address before indexing.
 
+### Batch 1 verification
+
+- The local migration clone matched all 35 repository migration checksums. Prisma reported no SQL differences against the current schema. The [migration rehearsal](docs/deployment/Migration-rehearsal.md) identifies the four migrations absent from the staging snapshot and records the index, constraint and row checks. Hosted migration status is unverified.
+- The new refund rollback regression exercised the real serializable return transaction on the isolated clone. A partial return restored one unit, recorded a pending card refund of 80 and a cash refund of 38, and reduced expected drawer cash from 356 to 318. An injected failure before commit left no return, refund, stock movement or fixture rows.
+- To run only this probe from apps/api after building, set MB_MIGRATION_CLONE to the disposable clone name and supply its matching loopback DATABASE_URL through the process environment. Run `node scripts/test-refund-rollback.mjs`. Never use a live database.
+- The [O-series evidence](docs/deployment/O-series-checklist.md) covers refund races, duplicate requests, drawer reconciliation, return-adjusted reporting, offline replay, stock consistency and store isolation. O.31E below records the export checks. Batch 1 reused the passing API and web builds and mobile typecheck from 6a3222d because only a standalone regression script and this guide changed. Physical scanner, printer, signed-device reconnect and export layout sign-off remain open.
+
 ### Verification evidence
 
 - API typecheck and build, web production build and mobile typecheck passed. Earlier checks covered nine browser routes, report exports, trial and renewal rules, and synthetic payment and webhook validation.
