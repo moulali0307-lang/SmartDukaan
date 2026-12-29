@@ -966,3 +966,12 @@
     }
 }
 
+@media (max-width: 900px) {
+  .login-page {grid-template-columns:minmax(0,1fr)}
+  .login-page :is(.login-form-container,form,.login-input-wrap,.sd-step-content,select,input) {
+    min-width:0;
+    max-width:100%;
+  }
+  .login-page :is(.sd-auth-language,.login-mobile-brand) {flex-wrap:wrap}
+  .login-page .login-form-container {overflow-wrap:anywhere}
+}

@@ -32,11 +32,23 @@ function inspect(env,part){
     check(env.RESEND_API_KEY?.trim() && env.EMAIL_FROM?.includes('@'),'password reset delivery');
     check(env.ENABLE_MOCK_PAYMENTS==='false','mock payment disablement');
     for(const key of ['ENABLE_RAZORPAY_TEST_ORDERS','ENABLE_POS_TEST_SPLIT_PAYMENTS','ENABLE_PROVIDER_WEBHOOK_INBOX',
-        'ENABLE_MERCHANT_TEST_EXECUTION','ENABLE_PROVIDER_WEBHOOK_RECONCILIATION']){
+        'ENABLE_MERCHANT_TEST_EXECUTION','ENABLE_PROVIDER_WEBHOOK_RECONCILIATION',
+        'ENABLE_PROVIDER_API_RECONCILIATION','ENABLE_PROVIDER_PAYMENT_VERIFICATION',
+        'ENABLE_PROVIDER_SUBSCRIPTION_ACTIVATION','ENABLE_MOCK_SCHEDULER',
+        'ENABLE_SYNTHETIC_CAPTURE_PERSISTENCE','ENABLE_SYNTHETIC_CAPTURE_VALIDATION',
+        'ENABLE_SYNTHETIC_CAPTURE_VERIFICATION','ENABLE_SYNTHETIC_ORDER_LINKING',
+        'ENABLE_SYNTHETIC_PAYMENT_WORKFLOW','ENABLE_SYNTHETIC_RECONCILIATION',
+        'ENABLE_SYNTHETIC_SUBSCRIPTION_ACTIVATION','OFFLINE_CASH_SYNC_ENABLED']){
       check(!env[key]||env[key]==='false',key);
     }
   }
   if(part==='web'){
+    for(const key of ['VITE_OFFLINE_CASH_ENABLED','VITE_OFFLINE_CASH_CAPTURE_ENABLED']){
+      check(!env[key]||env[key]==='false',key);
+    }
+    check(httpsOrigin(env.VITE_PUBLIC_SITE_URL) && !/staging/i.test(env.VITE_PUBLIC_SITE_URL),'VITE_PUBLIC_SITE_URL production origin');
+    check(/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(env.VITE_PUBLIC_CONTACT_EMAIL??'') &&
+      !/@(?:example\.com|.*\.(invalid|test|example))$/i.test(env.VITE_PUBLIC_CONTACT_EMAIL),'VITE_PUBLIC_CONTACT_EMAIL');
     check(httpsOrigin(env.VITE_API_URL) && !/staging/i.test(env.VITE_API_URL),'VITE_API_URL production origin');
     check(!hosting.rewrites.some(r=>/staging/i.test(r.destination)),'Vercel staging rewrite');
     check(hosting.outputDirectory==='dist'&&hosting.framework==='vite','Vite hosting settings');
@@ -64,6 +76,15 @@ if(part==='--self-test'){
   }
   assert.deepEqual(inspect({EXPO_PUBLIC_WEB_URL:good.WEB_ORIGIN},'mobile'),[]);
   assert.ok(inspect({VITE_API_URL:'http://localhost'},'web').includes('VITE_API_URL production origin'));
+  for(const key of ['ENABLE_PROVIDER_SUBSCRIPTION_ACTIVATION','ENABLE_SYNTHETIC_PAYMENT_WORKFLOW',
+      'ENABLE_PROVIDER_PAYMENT_VERIFICATION','ENABLE_MOCK_SCHEDULER','OFFLINE_CASH_SYNC_ENABLED']){
+    assert.ok(inspect({...good,[key]:'true'},'api').includes(key));
+  }
+  assert.ok(inspect({VITE_OFFLINE_CASH_ENABLED:'true'},'web').includes('VITE_OFFLINE_CASH_ENABLED'));
+  const missing=inspect({},'web');
+  assert.ok(missing.includes('VITE_PUBLIC_SITE_URL production origin') && missing.includes('VITE_PUBLIC_CONTACT_EMAIL'));
+  const configured=inspect({VITE_PUBLIC_SITE_URL:good.WEB_ORIGIN,VITE_PUBLIC_CONTACT_EMAIL:'demo@synthetic.local'},'web');
+  assert.ok(!configured.some(label=>label.includes('VITE_PUBLIC')));
   console.log('PASS offline synthetic configuration checks');
 }else{
   assert.ok(['api','web','mobile'].includes(part),'Use api, web, mobile or --self-test');

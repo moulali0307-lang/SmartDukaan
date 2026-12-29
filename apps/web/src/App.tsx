@@ -1,3 +1,5 @@
+import publicPages from "./publicPages.json";
+const PublicSite = sdRouteLazy(() => import("./pages/PublicSite"));
 import { lazy as sdRouteLazy, Suspense as SdRouteSuspense } from "react";
 const Subscription = sdRouteLazy(() => import("./pages/Subscription"));
 const Pricing = sdRouteLazy(() => import("./pages/Pricing"));
@@ -225,6 +227,10 @@ export default function App() {
   </div>
 }>
 <Routes>
+        {(Object.keys(publicPages) as (keyof typeof publicPages)[]).map(path =>
+          path !== "/pricing" && (path !== "/" || !isAuthenticated) &&
+          <Route key={path} path={path} element={<PublicSite path={path} />} />
+        )}
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/super-admin/*" element={<PlatformAdmin />} />
         <Route
@@ -258,7 +264,7 @@ export default function App() {
             element={<DashboardLayout onLogout={handleLogout} />}
           >
             <Route path="/staff" element={<Staff />} />
-<Route index element={<Dashboard />} />
+{isAuthenticated && <Route index element={<Dashboard />} />}
             <Route path="/subscription" element={<Subscription />} />
 
             <Route path="/cash-register" element={<CashRegister />} />

@@ -62,14 +62,23 @@ try{
 
   const db=tx;
   const {default:app}=await import('../dist/app.js');
-  for(const [path,file] of Object.entries({auth:'auth','platform/auth':'platformAuth','platform/launch':'platformLaunch',
-    pos:'pos',reports:'reports','cash-register':'cashRegister','sales-returns':'salesReturns',customers:'customer',
+  for(const [path,file] of Object.entries({health:'health',auth:'auth','platform/auth':'platformAuth','platform/launch':'platformLaunch',
+    products:'product',pos:'pos',reports:'reports','cash-register':'cashRegister','sales-returns':'salesReturns',customers:'customer',
     credit:'credit',suppliers:'supplier',purchases:'purchase',expenses:'expense',inventory:'inventory'})){
     app.use('/api/'+path,(await import('../dist/routes/'+file+'.routes.js')).default);
   }
   app.use((err,req,res,next)=>res.status(500).json({code:err.code??err.name}));
   server=app.listen(0,'127.0.0.1');await once(server,'listening');
   base='http://127.0.0.1:'+server.address().port+'/api/';
+  const health=await fetch(base+'health',{headers:{Origin:process.env.WEB_ORIGIN}});
+  assert.equal(health.status,200);
+  assert.equal((await health.json()).database,'connected');
+  assert.equal(health.headers.get('access-control-allow-origin'),process.env.WEB_ORIGIN);
+  assert.equal(health.headers.get('access-control-allow-credentials'),'true');
+  for(const key of ['content-security-policy','strict-transport-security','x-content-type-options']){
+    assert.ok(health.headers.get(key),key);
+  }
+  console.log('PASS database health, allowed CORS and security headers');
   const root=await fetch(base+'reports/sales',{headers:{Origin:'https://untrusted.example.invalid'}});
   assert.equal(root.status,401);assert.equal(root.headers.get('access-control-allow-origin'),null);
   assert.equal(root.headers.get('x-powered-by'),null);assert.ok(root.headers.get('x-content-type-options'));
@@ -90,7 +99,7 @@ try{
   const city=await db.platformCity.create({data:{stateId:state.id,name:'Test',code:'TEST'}});
   await db.businessType.upsert({where:{code:'RETAIL'},update:{isActive:true,registrationEnabled:true},create:{code:'RETAIL',name:'Retail',isActive:true,registrationEnabled:true}});
   const price={monthlyPrice:100,yearlyPrice:1000,currency:'INR',isActive:true};
-  const plan=await db.subscriptionPlan.create({data:{code:runId.toUpperCase(),name:'Test',...price,isPublic:true,features:{posBilling:true},graceDays:2}});
+  const plan=await db.subscriptionPlan.create({data:{code:runId.toUpperCase(),name:'Test',...price,isPublic:true,features:{posBilling:true,inventory:true},graceDays:2}});
   await db.subscriptionPlanPrice.create({data:{...price,planId:plan.id,countryId:country.id}});
   const login=async(email,storeSlug)=>(await request('auth/login',null,{email,storeSlug,password})).accessToken;
   async function shop(name){
@@ -108,6 +117,19 @@ try{
     return {store,token};
   }
   const {store,token:a}=await shop('firstshop'),{token:b}=await shop('secondshop');
+  if (process.argv.includes('--product-only')) {
+    const barcode='8901234567890';
+    const product=await request('products',a,{
+      name:'Barcode sample',sku:null,barcode,categoryId:null,
+      purchasePrice:50,sellingPrice:75,stock:3,minStock:1,unit:'pcs'
+    },201);
+    const [item]=await request('pos/products?search='+barcode,a);
+    assert.equal(item.id,product.id);
+    assert.equal(Number(item.stock),3);
+    assert.equal((await request('pos/products?search='+barcode,b)).length,0);
+    console.log('PASS scanned product registration, opening stock and isolated lookup');
+    throw rollback;
+  }
   const storeId=store.id;
   async function staff(role){
     const email=role+runId+'@example.invalid';

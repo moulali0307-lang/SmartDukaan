@@ -7,6 +7,18 @@ type WebhookInput = Parameters<
   typeof validateProviderTestWebhook
 >[0];
 
+// Called under the event-ID lock. A changed payload must never reuse an inbox row.
+export function assertMatchingWebhook(
+  previous: { payloadHash: string | null; eventType: string; gatewayPaymentId: string | null },
+  verified: Pick<ReturnType<typeof validateProviderTestWebhook>, "payloadHash" | "eventType" | "paymentId">
+): void {
+  if (previous.payloadHash !== verified.payloadHash ||
+      previous.eventType !== verified.eventType ||
+      previous.gatewayPaymentId !== verified.paymentId) {
+    throw new Error("WEBHOOK_EVENT_PAYLOAD_CONFLICT");
+  }
+}
+
 function assertEnabled(): void {
   if (
     process.env.NODE_ENV !== "test" ||
@@ -85,13 +97,7 @@ export async function receiveProviderTestWebhook(
 
     if (previous) {
 
-      if (
-        previous.payloadHash !== verified.payloadHash ||
-        previous.eventType !== verified.eventType ||
-        previous.gatewayPaymentId !== verified.paymentId
-      ) {
-        throw new Error("WEBHOOK_EVENT_PAYLOAD_CONFLICT");
-      }
+      assertMatchingWebhook(previous, verified);
 
       return Object.freeze({
         state: "WEBHOOK_ALREADY_RECEIVED",

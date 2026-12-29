@@ -59,6 +59,21 @@ assert.equal(result.payloadHash,validateProviderTestWebhook(valid).payloadHash);
 assert.throws(()=>validateProviderTestWebhook({...valid,rawBody:Buffer.concat([valid.rawBody,Buffer.from(' ')])}),/SIGNATURE/);
 assert.throws(()=>validateProviderTestWebhook(signed({...event,event:'payment.failed'})),/STATUS_MISMATCH/);
 assert.throws(()=>validateProviderTestWebhook(signed({...event,event:'order.paid'})),/ORDER_MISMATCH/);
+const failed=change=>signed({...event,event:'payment.failed',payload:{payment:{entity:{
+  ...payment,status:'failed',captured:false,...change
+}}}});
+const failure=validateProviderTestWebhook(failed({}));
+assert.equal(failure.subscriptionActivationAllowed,false);
+for(const change of [{captured:true},{amount_refunded:1}]){
+  assert.throws(()=>validateProviderTestWebhook(failed(change)),/STATUS_MISMATCH/);
+}
+const {assertMatchingWebhook}=await import('../dist/services/providerWebhookInbox.service.js');
+const previous={payloadHash:result.payloadHash,eventType:result.eventType,gatewayPaymentId:result.paymentId};
+assertMatchingWebhook(previous,validateProviderTestWebhook(valid));
+for(const change of [{payloadHash:failure.payloadHash},{eventType:'payment.failed'},{gatewayPaymentId:null}]){
+  assert.throws(()=>assertMatchingWebhook({...previous,...change},result),/PAYLOAD_CONFLICT/);
+}
+console.log('PASS duplicate event comparison and contradictory failure rejection');
 console.log('PASS signed webhook, raw-body tamper and inconsistent events');
 const app=(await import('../dist/app.js')).default;
 const server=app.listen(0,'127.0.0.1');

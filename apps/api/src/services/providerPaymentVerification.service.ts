@@ -178,7 +178,9 @@ export function validateProviderTestWebhook(input: {
 
   if (
     event.event === "payment.failed" &&
-    payment.status !== "failed"
+    (payment.status !== "failed" ||
+      payment.captured !== false ||
+      payment.amount_refunded !== 0)
   ) {
     throw new Error("WEBHOOK_STATUS_MISMATCH");
   }

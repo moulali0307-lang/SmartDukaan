@@ -287,14 +287,14 @@
 .sp-message {
   text-align: center;
   padding: 30px;
-  color: #62766a;
+  color: #43584b;
 }
 
 .sp-footer {
   padding: 28px;
   text-align: center;
   font-size: 12px;
-  color: #7b897f;
+  color: #44594d;
 }
 
 @media (max-width: 900px) {
@@ -320,3 +320,12 @@
     padding: 24px;
   }
 }
+.sd-pricing .sp-header {flex-wrap:wrap;gap:12px}
+.sd-pricing .sp-header a {color:#164e38;font-weight:700}
+@media(max-width:540px){
+  .sd-pricing .sp-header {padding:14px 18px}
+  .sd-pricing .sp-brand {width:100%}
+}
+
+.sp-controls {flex-wrap:wrap}
+.sp-country,.sp-country select,.sp-card {min-width:0;max-width:100%}

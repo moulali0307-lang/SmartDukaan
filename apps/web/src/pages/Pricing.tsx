@@ -190,14 +190,15 @@ export default function Pricing() {
     <div className="sd-pricing sd-signature-workspace">
 
       <header className="sp-header">
-        <Link to="/login" className="sp-brand">
-          <span>SD</span>
+        <Link to="/" reloadDocument className="sp-brand">
+          <span>MB</span>
           Mana Business
         </Link>
 
-        <Link to="/login" className="sp-login">
+        <Link to="/register" reloadDocument>Register</Link>
+        <Link reloadDocument to="/login" className="sp-login">
           <ArrowLeft size={16} />
-          Back to login
+          Log in
         </Link>
       </header>
 
@@ -242,6 +243,7 @@ export default function Pricing() {
 
             <button
               type="button"
+              aria-pressed={cycle === "MONTHLY"}
               className={cycle === "MONTHLY" ? "active" : ""}
               onClick={() => setCycle("MONTHLY")}
             >
@@ -250,6 +252,7 @@ export default function Pricing() {
 
             <button
               type="button"
+              aria-pressed={cycle === "YEARLY"}
               className={cycle === "YEARLY" ? "active" : ""}
               onClick={() => setCycle("YEARLY")}
             >
@@ -263,15 +266,15 @@ export default function Pricing() {
       </section>
 
       {countryError && (
-        <div className="sp-message">{countryError}</div>
+        <div role="status" className="sp-message">{countryError}</div>
       )}
 
       {loading && (
-        <div className="sp-message">Loading plans...</div>
+        <div role="status" className="sp-message">Loading plans...</div>
       )}
 
       {error && (
-        <div className="sp-message">{error}</div>
+        <div role="status" className="sp-message">{error}</div>
       )}
 
       {catalog && !loading && !error && (
@@ -281,7 +284,6 @@ export default function Pricing() {
             {catalog.plans.map(item => {
 
               const plan = item.plan;
-              const popular = plan.code === "PROFESSIONAL";
 
               const price = cycle === "MONTHLY"
                 ? item.monthlyPrice
@@ -294,15 +296,8 @@ export default function Pricing() {
               return (
                 <article
                   key={plan.code}
-                  className={`sp-card ${popular ? "popular" : ""}`}
+                  className="sp-card"
                 >
-
-                  {popular && (
-                    <div className="sp-popular">
-                      MOST POPULAR
-                    </div>
-                  )}
-
                   <h2>{plan.name}</h2>
                   <p className="sp-description">
                     {plan.description}
@@ -371,7 +366,7 @@ export default function Pricing() {
           </div>
 
           {!catalog.plans.length && (
-            <div className="sp-message">
+            <div role="status" className="sp-message">
               No subscription plans available.
             </div>
           )}
@@ -395,7 +390,7 @@ export default function Pricing() {
       )}
 
       <footer className="sp-footer">
-        Â© {new Date().getFullYear()} Mana Business.
+        ? {new Date().getFullYear()} Mana Business.
         Built for smarter businesses.
       </footer>
 

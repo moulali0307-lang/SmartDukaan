@@ -771,7 +771,7 @@ export default function Register({ onLogin }: RegisterProps) {
     No payment is collected now. Your trial has not started.
   </p>
 
-  <Link className="sd-compare-link" to="/pricing">
+  <Link reloadDocument className="sd-compare-link" to="/pricing">
     Compare all subscription plans
   </Link>
 </div>

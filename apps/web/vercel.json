@@ -9,8 +9,15 @@
                          "destination":  "https://mana-business-staging-api.onrender.com/api/:path*"
                      },
                      {
-                         "source":  "/(.*)",
-                         "destination":  "/index.html"
+                         "source": "/", "destination": "/index.html"
+                     },
+                     {
+                         "source": "/:page(features|pricing|about|founder|contact)",
+                         "destination": "/:page/index.html"
+                     },
+                     {
+                         "source": "/(.*)",
+                         "destination":  "/workspace.html"
                      }
                  ]
 }
