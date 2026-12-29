@@ -1,3 +1,4 @@
+import { API_BASE_URL as API } from "../../services/apiBase";
 import { platformFetch } from "./platformFetch";
 import "./TaxConfigurationPro.css";
 import "./TrialRenewalPro.css";
@@ -16,12 +17,6 @@ import {
   Globe,
   Bell
 } from "lucide-react";
-
-const API =
-  typeof window !== "undefined" &&
-  window.location.hostname === "mana-business-staging.vercel.app"
-    ? ""
-    : (import.meta.env.VITE_API_URL || "http://localhost:4000");
 
 type Props = {
   mode: "tax" | "renewal";

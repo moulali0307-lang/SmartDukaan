@@ -1,3 +1,36 @@
+import { Prisma } from "../generated/prisma/index.js";
+
+// Recognize a credit on its own business date, preserving the original invoice count.
+const salesEvents = Prisma.sql`(
+  SELECT "id", "storeId", "createdAt", "totalAmount", "taxAmount", "discountAmount",
+         "taxRate", "status", false AS reversal
+  FROM "Sale"
+  UNION ALL
+  SELECT r."id", r."storeId", r."createdAt", -r."totalAmount", -r."taxAmount",
+         -r."discountAmount", s."taxRate", s."status", true
+  FROM "SaleReturn" r JOIN "Sale" s
+    ON s.id = r."saleId" AND s."storeId" = r."storeId"
+) events`;
+
+// Only goods restored to inventory reverse their checkout cost.
+const costEvents = Prisma.sql`(
+  SELECT "saleId", "unitCost", quantity, false AS reversal FROM "SaleItem"
+  UNION ALL
+  SELECT ri."saleReturnId", i."unitCost", -ri.quantity, true
+  FROM "SaleReturnItem" ri JOIN "SaleItem" i ON i.id = ri."saleItemId"
+  JOIN "SaleReturn" r ON r.id = ri."saleReturnId" AND r."saleId" = i."saleId"
+  WHERE ri.restocked
+) i`;
+
+const collectionEvents = Prisma.sql`(
+  SELECT "saleId", "createdAt", method, amount, false AS reversal FROM "Payment"
+  UNION ALL
+  SELECT r."saleId", f."refundedAt", f.method, -f.amount, true
+  FROM "SaleRefund" f JOIN "SaleReturn" r ON r.id = f."saleReturnId"
+  JOIN "Sale" original ON original.id = r."saleId" AND original."storeId" = r."storeId"
+  WHERE f.status = 'COMPLETED' AND f."refundedAt" IS NOT NULL
+) p`;
+
 import {
   getBusinessDate,
   getBusinessDayStart,
@@ -236,15 +269,15 @@ router.get("/sales", authenticate, async (
             SUM("totalAmount"), 0
           )::text AS "totalSales",
 
-          COUNT(*)::int AS "totalOrders",
+          COUNT(*) FILTER (WHERE NOT reversal)::int AS "totalOrders",
 
           ROUND(COALESCE(
-            AVG("totalAmount"), 0
+            SUM("totalAmount") / NULLIF(COUNT(*) FILTER (WHERE NOT reversal), 0), 0
           ), 2)::text AS "averageBill"
 
-        FROM "Sale"
+        FROM ${salesEvents}
 
-        WHERE "storeId" = ${storeId}
+        WHERE "storeId" = ${storeId} AND "status" = 'COMPLETED'
           AND "createdAt" >= ${start}
           AND "createdAt" < ${end}
       `;
@@ -271,11 +304,11 @@ router.get("/sales", authenticate, async (
             SUM("totalAmount"), 0
           )::text AS "totalSales",
 
-          COUNT(*)::int AS "totalOrders"
+          COUNT(*) FILTER (WHERE NOT reversal)::int AS "totalOrders"
 
-        FROM "Sale"
+        FROM ${salesEvents}
 
-        WHERE "storeId" = ${storeId}
+        WHERE "storeId" = ${storeId} AND "status" = 'COMPLETED'
           AND "createdAt" >= ${start}
           AND "createdAt" < ${end}
 
@@ -300,11 +333,11 @@ router.get("/sales", authenticate, async (
             SUM("totalAmount"), 0
           )::text AS "totalSales",
 
-          COUNT(*)::int AS "totalOrders"
+          COUNT(*) FILTER (WHERE NOT reversal)::int AS "totalOrders"
 
-        FROM "Sale"
+        FROM ${salesEvents}
 
-        WHERE "storeId" = ${storeId}
+        WHERE "storeId" = ${storeId} AND "status" = 'COMPLETED'
           AND "createdAt" >= ${start}
           AND "createdAt" < ${end}
 
@@ -422,9 +455,9 @@ router.get("/payments", authenticate, async (
 
           SELECT
             COALESCE(SUM(p."amount"), 0) AS amount,
-            COUNT(*)::int AS count
+            COUNT(*) FILTER (WHERE NOT p.reversal)::int AS count
 
-          FROM "Payment" p
+          FROM ${collectionEvents}
 
           INNER JOIN "Sale" s
             ON s."id" = p."saleId"
@@ -489,7 +522,7 @@ router.get("/payments", authenticate, async (
             p."amount" AS received,
             0::numeric AS paid
 
-          FROM "Payment" p
+          FROM ${collectionEvents}
 
           INNER JOIN "Sale" s
             ON s."id" = p."saleId"
@@ -564,7 +597,7 @@ router.get("/payments", authenticate, async (
             p."amount" AS received,
             0::numeric AS paid
 
-          FROM "Payment" p
+          FROM ${collectionEvents}
 
           INNER JOIN "Sale" s
             ON s."id" = p."saleId"
@@ -743,9 +776,9 @@ router.get("/gst", authenticate, async (
 
             COALESCE(SUM("totalAmount"), 0) AS total,
 
-            COUNT(*)::int AS invoices
+            COUNT(*) FILTER (WHERE NOT reversal)::int AS invoices
 
-          FROM "Sale"
+          FROM ${salesEvents}
 
           WHERE "storeId" = ${storeId}
             AND "status" = 'COMPLETED'
@@ -829,7 +862,7 @@ router.get("/gst", authenticate, async (
 
           "taxRate"::text AS "taxRate",
 
-          COUNT(*)::int AS "invoiceCount",
+          COUNT(*) FILTER (WHERE NOT reversal)::int AS "invoiceCount",
 
           COALESCE(
             SUM("totalAmount" - "taxAmount"), 0
@@ -843,7 +876,7 @@ router.get("/gst", authenticate, async (
             SUM("totalAmount"), 0
           )::text AS "totalAmount"
 
-        FROM "Sale"
+        FROM ${salesEvents}
 
         WHERE "storeId" = ${storeId}
           AND "status" = 'COMPLETED'
@@ -995,7 +1028,7 @@ router.get("/profit-loss", authenticate, async (
       }>>`
         WITH selected_sales AS (
           SELECT *
-          FROM "Sale"
+          FROM ${salesEvents}
           WHERE "storeId" = ${storeId}
             AND "status" = 'COMPLETED'
             AND "createdAt" >= ${start}
@@ -1007,7 +1040,7 @@ router.get("/profit-loss", authenticate, async (
               AS net_sales,
             COALESCE(SUM("taxAmount"), 0) AS total_tax,
             COALESCE(SUM("discountAmount"), 0) AS total_discount,
-            COUNT(*)::int AS orders
+            COUNT(*) FILTER (WHERE NOT reversal)::int AS orders
           FROM selected_sales
         ),
         costs AS (
@@ -1020,9 +1053,9 @@ router.get("/profit-loss", authenticate, async (
             COUNT(*) FILTER (
               WHERE i."unitCost" IS NULL OR i."unitCost" <= 0
             )::int AS missing_cost
-          FROM "SaleItem" i
+          FROM ${costEvents}
           INNER JOIN selected_sales s
-            ON s."id" = i."saleId"
+            ON s."id" = i."saleId" AND s.reversal = i.reversal
         ),
         expenses AS (
           SELECT
@@ -1221,7 +1254,7 @@ router.get("/monthly-trends", authenticate, async (
             'month',
             (CASE WHEN pg_typeof("createdAt") = 'timestamp with time zone'::regtype THEN timezone(${timezone}::text, "createdAt"::timestamptz) ELSE timezone(${timezone}::text, timezone('UTC', "createdAt"::timestamp)) END)
           ) AS month
-        FROM "Sale"
+        FROM ${salesEvents}
         WHERE "storeId" = ${storeId}
           AND "status" = 'COMPLETED'
           AND "createdAt" >= ${start}
@@ -1231,7 +1264,7 @@ router.get("/monthly-trends", authenticate, async (
         SELECT
           month,
           SUM("totalAmount" - "taxAmount") AS net_sales,
-          COUNT(*)::int AS orders
+          COUNT(*) FILTER (WHERE NOT reversal)::int AS orders
         FROM selected_sales
         GROUP BY month
       ),
@@ -1246,9 +1279,9 @@ router.get("/monthly-trends", authenticate, async (
           COUNT(*) FILTER (
             WHERE i."unitCost" IS NULL OR i."unitCost" <= 0
           )::int AS missing_cost
-        FROM "SaleItem" i
+        FROM ${costEvents}
         INNER JOIN selected_sales s
-          ON s."id" = i."saleId"
+          ON s."id" = i."saleId" AND s.reversal = i.reversal
         GROUP BY s.month
       ),
       expenses AS (

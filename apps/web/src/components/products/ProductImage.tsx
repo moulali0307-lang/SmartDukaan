@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../../services/apiBase";
 import { useEffect, useState } from "react";
 import { getAccessToken } from "../../services/api";
 import "./ProductImage.css";
@@ -7,11 +8,6 @@ interface ProductImageProps {
   name: string;
   className?: string;
 }
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:4000"
-).replace(/\/+$/, "");
 
 export default function ProductImage({
   imageUrl,

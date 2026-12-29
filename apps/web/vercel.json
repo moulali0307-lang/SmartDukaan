@@ -1,4 +1,5 @@
 {
+    "git": { "deploymentEnabled": { "checkpoint/o-series-20261229": false } },
     "framework":  "vite",
     "buildCommand":  "npm run build",
     "outputDirectory":  "dist",

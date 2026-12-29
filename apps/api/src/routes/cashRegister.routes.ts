@@ -391,11 +391,12 @@ interface CashTotals {
   customerRepayments: string;
   supplierPayments: string;
   cashExpenses: string;
+  cashRefunds: string;
   manualCashIn: string;
   manualCashOut: string;
 }
 
-async function calculateCash(
+export async function calculateCash(
   tx: CashTransactionClient,
   storeId: string,
   registerId: string,
@@ -473,7 +474,19 @@ async function calculateCash(
         WHERE m."cashRegisterId" = ${registerId}
           AND m."type" = 'CASH_OUT'
           AND m."createdAt" < ${cutoff}
-      ), 0)::text AS "manualCashOut"
+      ), 0)::text AS "manualCashOut",
+
+      COALESCE((
+        SELECT SUM(r."amount")
+        FROM "SaleRefund" r
+        INNER JOIN "SaleReturn" sr
+          ON sr."id" = r."saleReturnId"
+        WHERE sr."storeId" = ${storeId}
+          AND r."cashRegisterId" = ${registerId}
+          AND r."method" = 'CASH'
+          AND r."status" = 'COMPLETED'
+          AND r."refundedAt" < ${cutoff}
+      ), 0)::text AS "cashRefunds"
   `;
 
   const totals = rows[0];
@@ -488,7 +501,8 @@ async function calculateCash(
 
   const payments =
     cashPaise(totals.supplierPayments) +
-    cashPaise(totals.cashExpenses);
+    cashPaise(totals.cashExpenses) +
+    cashPaise(totals.cashRefunds);
 
   const expected =
     cashPaise(openingCash) +

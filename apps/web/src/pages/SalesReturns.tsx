@@ -1,4 +1,4 @@
-﻿import ReturnHistory from "../components/sales-returns/ReturnHistory";
+import ReturnHistory from "../components/sales-returns/ReturnHistory";
 import { useRef, useState } from "react";
 
 import {
@@ -61,7 +61,8 @@ export default function SalesReturns() {
 
   const selectedItems = Object.values(selected);
 
-  const paymentMethod = invoice?.payments[0]?.method;
+  const [paymentMethod, setPaymentMethod] =
+    useState<CreateReturnInput["refundMethod"]>();
 
   function showError(err: unknown) {
     setError(
@@ -117,6 +118,7 @@ export default function SalesReturns() {
       const result = await getReturnInvoice(id);
 
       setInvoice(result);
+      setPaymentMethod(result.payments.length === 1 ? result.payments[0]?.method : undefined);
       resetSelection();
     });
   }
@@ -172,18 +174,8 @@ export default function SalesReturns() {
       return;
     }
 
-    if (paymentMethod === "CASH") {
-      setError("Cash refunds are not enabled yet.");
-      return;
-    }
-
     if (invoice.hasCreditEntries) {
       setError("Credit invoices are not supported yet.");
-      return;
-    }
-
-    if (invoice.payments.length !== 1) {
-      setError("Mixed payment returns are not supported.");
       return;
     }
 
@@ -269,7 +261,7 @@ export default function SalesReturns() {
 
             {receipt.refunds.map(refund => (
               <p key={refund.id}>
-                {refund.method} - {refund.status}
+                {refund.method} {formatReturnMoney(refund.amount)} - {refund.status}
               </p>
             ))}
 
@@ -504,8 +496,18 @@ export default function SalesReturns() {
             </div>
 
             <div className="sr-summary-row">
-              <span>Payment method</span>
-              <strong>{paymentMethod ?? "-"}</strong>
+              <span>Refund first to</span>
+              <select aria-label="Preferred refund method"
+                value={paymentMethod ?? ""}
+                disabled={busy || retryRequired}
+                onChange={event => setPaymentMethod(
+                  invoice.payments.find(p => p.method === event.target.value)?.method
+                )}>
+                <option value="" disabled>Select method</option>
+                {[...new Set(invoice.payments.map(p => p.method))].map(method =>
+                  <option key={method} value={method}>{method}</option>
+                )}
+              </select>
             </div>
 
             {preview ? (
@@ -566,9 +568,10 @@ export default function SalesReturns() {
               placeholder="Optional notes"
             />
 
-            {paymentMethod === "CASH" && (
+            {invoice.payments.some(p => p.method === "CASH") && (
               <div className="sr-warning">
-                Cash refund integration is pending.
+                Cash refunds are deducted immediately from the open register.
+                Check the receipt before handing over cash.
               </div>
             )}
 
@@ -579,9 +582,7 @@ export default function SalesReturns() {
                 busy ||
                 !preview ||
                 !paymentMethod ||
-                paymentMethod === "CASH" ||
                 invoice.hasCreditEntries ||
-                invoice.payments.length !== 1 ||
                 reason.trim().length < 3
               }
               onClick={() => void submitReturn()}
@@ -594,7 +595,8 @@ export default function SalesReturns() {
             </button>
 
             <small>
-              UPI and Card refunds are recorded as pending.
+              Any excess uses remaining original payments in cash, UPI, then card order.
+              UPI and card refunds are recorded as pending.
               No automatic payment transfer is performed.
             </small>
           </div>

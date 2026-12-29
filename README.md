@@ -588,3 +588,37 @@ Test database configuration and credentials are not committed.
 - Local signed webhook processing and failure/replay checks verified against an existing captured TEST payment; delivery from Razorpay to a public endpoint remains untested.
 - Renewal period regression, backend/frontend builds and mobile typecheck passed.
 - Fresh browser callback retest, production permissions, live payments and optional AutoPay remain pending. Only the isolated payment test database received the new migration and restricted webhook status permissions.
+
+## O-series release verification - 29 December 2026
+
+**Release held.** [Deployment checklist and remaining gates](docs/deployment/O-series-checklist.md).
+
+- O.30A-D invoice search, remaining quantities, preview through submission, inventory restoration, request replay, history and store isolation passed targeted checks.
+- O.30E supports partial and mixed original payments. The selected method is used first. Remaining amounts use available cash, UPI and card balances in that order. Cash reduces the open register immediately. External refunds remain pending until confirmed. No gateway transfers occur through this flow.
+- O.31A-D deduct returns on the return business date. Invoice counts exclude credits and voids. Only restocked items reverse historical cost. Collections deduct completed refunds on the settlement date. Recent invoice amounts remain original face values.
+- O.31E generated a PDF and reopened an Excel workbook with a negative amount in summary and detail. Visual review of all layouts remains open.
+- O.31F partial regression passed. API typecheck/build, web production build and mobile typecheck passed. The web build warned about large chunks. Node PostgreSQL warned about concurrent queries on one client.
+
+From apps/api after building, run node scripts/test-return-reports.mjs with the local .env.test configured for manabusiness_test on loopback port 5432. The test checks server identity before writes, exercises services and route handlers in a rollback-only transaction, checks contention on a second connection and verifies fixture removal. It does not test the entire HTTP middleware chain. Registration, login, pending subscription, offline cash replay, barcode lookup, purchasing, expenses and role guards passed.
+
+Existing suites passed 43 POS industry checks, 12 renewal checks and 13 local Edge browser checks. From apps/web run node scripts/test-report-exports.cjs for export smoke checks. Physical devices, message delivery, live payments, production split billing and full recovery remain unverified. The separate disposable POS and payment database suites were excluded by database scope.
+
+## Final local verification - 29 December 2026
+
+**Hold paid production release.** The production subscription gate rejects ACTIVE paid subscriptions with LIVE_PAYMENT_VERIFICATION_REQUIRED. Live verification has not been implemented or approved. Split checkout remains restricted to disposable POS databases.
+
+The follow-up HTTP suite in apps/api/scripts/test-release-http.mjs uses an ephemeral loopback server, actual authentication middleware, synthetic entitlements and one rollback-only transaction on verified manabusiness_test. Run it from apps/api after building with node scripts/test-release-http.mjs. It covers registration, login, refresh rotation and revocation, owner/manager/cashier and platform roles, subscription grace and expiry, shop isolation, ledgers, offline replay, cash and damaged returns, closing and post-close rejection. Independent transaction races remain open.
+
+The API typecheck/build, Prisma schema validation, production web build, mobile typecheck, targeted mobile lint and local Expo Android/iOS bundle exports passed. These exports do not establish native device compatibility. From apps/web run node scripts/test-pos-browser-local.mjs --returns for the mocked 375 px and 1280 px Edge refund checks.
+
+Production web requests now default to the site origin when VITE_API_URL is omitted. Configure a same-origin API proxy or an HTTPS API URL. Set WEB_ORIGIN to a comma-separated list of exact HTTPS origins without trailing slashes. Production API startup rejects a missing or invalid list. Supply independent JWT_SECRET and OTP_HASH_SECRET values through deployment secrets. The production template contains no new secrets.
+
+The encrypted local backup was reopened and 153,477 rows across 54 public tables matched after a temporary-table restore. Four payment migrations remain unapplied on the test database. Their SQL bodies passed an isolated table rehearsal. See the [release gates](docs/deployment/O-series-checklist.md) and [explicit checkpoint paths](docs/deployment/O-series-files.txt).
+
+## Independent transaction checkpoint - 29 December 2026
+
+Run node scripts/test-return-races.mjs from apps/api after building. Unlike the rollback-only suites, this test commits short-lived synthetic shops in the verified local manabusiness_test database. It verifies database identity inside transactions, requires two PostgreSQL backend IDs and removes only its generated fixtures. The test requires a local enabled India configuration, an active plan and an open launch gate.
+
+All three authenticated races passed. Identical and distinct return requests each produced one success, one conflict, one refund and one stock movement. A concurrent register close succeeded and blocked the refund. The drawer reconciled and the cleanup checks passed. This covers the observed transaction orderings without claiming sustained load testing.
+
+The checkpoint branch checkpoint/o-series-20261229 is excluded from Vercel Git deployment. The checked-in API rewrite targets staging. No deployed service settings were verified. Paid production access remains blocked. Follow the [physical-device and Razorpay acceptance instructions](docs/deployment/Device-and-Razorpay-acceptance.md) and [release checklist](docs/deployment/O-series-checklist.md) before launch.

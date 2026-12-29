@@ -1,4 +1,5 @@
-﻿import { useRef, useState } from "react";
+import { API_BASE_URL } from "../../services/apiBase";
+import { useRef, useState } from "react";
 import { getAccessToken } from "../../services/api";
 import ProductImage from "./ProductImage";
 import "./ProductPhotoEditor.css";
@@ -9,11 +10,6 @@ interface Props {
   imageUrl?: string | null;
   onChange: (imageUrl: string | null) => void;
 }
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:4000"
-).replace(/\/+$/, "");
 
 export default function ProductPhotoEditor({
   productId,

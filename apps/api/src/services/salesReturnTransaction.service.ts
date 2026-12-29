@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "../generated/prisma/index.js";
 import { prisma } from "../lib/prisma.js";
+import { calculateCash } from "../routes/cashRegister.routes.js";
+import {
+  getBusinessDate,
+  validateTimezone,
+} from "../lib/timezone.js";
 
 import type {
   CreateSaleReturnInput,
@@ -35,6 +40,7 @@ export async function createSalesReturn(
             id: userId,
             storeId,
             isActive: true,
+            store: { status: "ACTIVE" },
             role: {
               in: ["OWNER", "MANAGER"],
             },
@@ -83,28 +89,205 @@ export async function createSalesReturn(
             tx
           );
 
-        // Only fully paid, single-method invoices.
-        if (preview.payments.length !== 1) {
-          throw new SalesReturnError(
-            "Mixed payment returns require manual review."
+        type RefundMethod = "CASH" | "UPI" | "CARD";
+
+        const methods: RefundMethod[] = [
+          "CASH", "UPI", "CARD"
+        ];
+
+        const paid = new Map<RefundMethod, Prisma.Decimal>();
+
+        for (const method of methods) {
+          paid.set(method, new Prisma.Decimal(0));
+        }
+
+        for (const payment of preview.payments) {
+          if (!methods.includes(payment.method)) {
+            throw new SalesReturnError(
+              "Unsupported original payment method."
+            );
+          }
+
+          if (payment.amount.lte(0)) {
+            throw new SalesReturnError(
+              "Invalid original payment amount."
+            );
+          }
+
+          paid.set(
+            payment.method,
+            paid.get(payment.method)!.plus(payment.amount)
           );
         }
 
-        if (
-          preview.payments[0]?.method !==
-          input.refundMethod
-        ) {
+        if (!paid.get(input.refundMethod)?.gt(0)) {
           throw new SalesReturnError(
-            "Refund must use original payment method."
+            "Refund must use an original payment method."
           );
         }
 
-        // Enable cash refunds only after register integration.
-        if (input.refundMethod === "CASH") {
+        const previousRefunds = await tx.saleRefund.findMany({
+          where: {
+            saleReturn: {
+              storeId,
+              saleId: input.saleId,
+            },
+          },
+          select: {
+            method: true,
+            amount: true,
+            status: true,
+          },
+        });
+
+        const previousTotal = previousRefunds.reduce(
+          (sum, refund) => sum.plus(refund.amount),
+          new Prisma.Decimal(0)
+        );
+
+        if (!previousTotal.equals(preview.previouslyReturnedAmount)) {
           throw new SalesReturnError(
-            "Cash refund integration is not enabled yet.",
+            "Previous refund reconciliation required.",
             409
           );
+        }
+
+        for (const refund of previousRefunds) {
+          if (
+            !methods.includes(refund.method) ||
+            refund.amount.lte(0)
+          ) {
+            throw new SalesReturnError(
+              "Invalid previous refund record.",
+              409
+            );
+          }
+
+          paid.set(
+            refund.method,
+            paid.get(refund.method)!.minus(refund.amount)
+          );
+        }
+
+        for (const method of methods) {
+          if (paid.get(method)!.lt(0)) {
+            throw new SalesReturnError(
+              "Previous refund exceeds original payment.",
+              409
+            );
+          }
+        }
+
+        const allocations: {
+          method: RefundMethod;
+          amount: Prisma.Decimal;
+        }[] = [];
+
+        let remaining = preview.totalAmount;
+
+        for (const method of [input.refundMethod, ...methods.filter(m => m !== input.refundMethod)]) {
+          const available = paid.get(method)!;
+
+          if (remaining.lte(0) || available.lte(0)) {
+            continue;
+          }
+
+          const amount = available.lt(remaining)
+            ? available
+            : remaining;
+
+          allocations.push({ method, amount });
+
+          remaining = remaining.minus(amount);
+        }
+
+        if (!remaining.isZero()) {
+          throw new SalesReturnError(
+            "Refund exceeds available original payments.",
+            409
+          );
+        }
+
+        const cashRefundAmount =
+          allocations.find(a => a.method === "CASH")?.amount
+          ?? new Prisma.Decimal(0);
+
+        let cashRegisterId: string | null = null;
+
+        if (cashRefundAmount.gt(0)) {
+
+          if (preview.totalAmount.lte(0)) {
+            throw new SalesReturnError(
+              "Invalid cash refund amount.",
+              400
+            );
+          }
+
+          const settings =
+            await tx.storeSetting.findUniqueOrThrow({
+              where: { storeId },
+              select: { timezone: true },
+            });
+
+          const businessDate = getBusinessDate(
+            validateTimezone(settings.timezone)
+          );
+
+          const register =
+            await tx.cashRegister.findFirst({
+              where: {
+                storeId,
+                businessDate,
+                status: "OPEN",
+              },
+            });
+
+          if (!register) {
+            throw new SalesReturnError(
+              "Open today's cash register before refunding cash.",
+              409
+            );
+          }
+
+          const locked =
+            await tx.cashRegister.updateMany({
+              where: {
+                id: register.id,
+                storeId,
+                status: "OPEN",
+              },
+              data: {
+                updatedAt: new Date(),
+              },
+            });
+
+          if (locked.count !== 1) {
+            throw new SalesReturnError(
+              "Cash register changed. Please retry.",
+              409
+            );
+          }
+
+          const balance = await calculateCash(
+            tx,
+            storeId,
+            register.id,
+            register.businessDate,
+            register.openingCash.toString(),
+            new Date()
+          );
+
+          const availableCash =
+            new Prisma.Decimal(balance.expectedCash);
+
+          if (availableCash.lt(cashRefundAmount)) {
+            throw new SalesReturnError(
+              "Insufficient cash in register.",
+              409
+            );
+          }
+
+          cashRegisterId = register.id;
         }
 
         if (preview.totalAmount.lte(0)) {
@@ -162,16 +345,32 @@ export async function createSalesReturn(
           });
         }
 
-        await tx.saleRefund.create({
-          data: {
-            saleReturnId: saleReturn.id,
-            method: input.refundMethod,
-            amount: preview.totalAmount,
-            status: "PENDING",
-            reference: input.reference ?? null,
-            notes: "Awaiting external refund confirmation.",
-          },
-        });
+        for (const allocation of allocations) {
+          const isCash = allocation.method === "CASH";
+
+          await tx.saleRefund.create({
+            data: {
+              saleReturnId: saleReturn.id,
+              method: allocation.method,
+              amount: allocation.amount,
+              cashRegisterId: isCash
+                ? cashRegisterId
+                : null,
+              status: isCash
+                ? "COMPLETED"
+                : "PENDING",
+              refundedAt: isCash
+                ? new Date()
+                : null,
+              reference: allocations.length === 1
+                ? input.reference ?? null
+                : null,
+              notes: isCash
+                ? "Cash refund recorded against open cash register."
+                : "Awaiting external refund confirmation.",
+            },
+          });
+        }
 
         return tx.saleReturn.findUniqueOrThrow({
           where: {

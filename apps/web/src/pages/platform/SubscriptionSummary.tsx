@@ -1,3 +1,4 @@
+import { API_BASE_URL as API } from "../../services/apiBase";
 import { platformFetch } from "./platformFetch";
 import { useEffect, useState } from "react";
 import {
@@ -6,12 +7,6 @@ import {
   ShieldCheck, Users, AlertCircle
 } from "lucide-react";
 import "./SubscriptionSummary.css";
-
-const API =
-  typeof window !== "undefined" &&
-  window.location.hostname === "mana-business-staging.vercel.app"
-    ? ""
-    : (import.meta.env.VITE_API_URL || "http://localhost:4000");
 
 type PaymentTotal = {
   currency: string;

@@ -1,3 +1,4 @@
+import { webOrigins } from "../lib/webOrigins.js";
 import { getLaunchAccess } from "../services/launchAccess.service.js";
 import type { Request, Response } from "express";
 import {
@@ -44,9 +45,7 @@ const refreshCookieOptions = {
 };
 
 function trustedOrigin(req: Request): boolean {
-  const origins = (
-    process.env.WEB_ORIGIN || "http://localhost:5173"
-  ).split(",").map((origin) => origin.trim());
+  const origins = webOrigins();
 
   const origin = req.get("origin");
 

@@ -1,9 +1,4 @@
-const API_BASE_URL =
-  typeof window !== "undefined" &&
-  window.location.hostname === "mana-business-staging.vercel.app"
-    ? ""
-    : (import.meta.env.VITE_API_URL || "http://localhost:4000");
-
+import { API_BASE_URL } from "./apiBase";
 const TOKEN_KEY = "smart-dukaan-token";
 const SESSION_KEY = "smart-dukaan-session-id";
 

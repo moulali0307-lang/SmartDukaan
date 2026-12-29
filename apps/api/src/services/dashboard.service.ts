@@ -6,6 +6,7 @@ import {
 } from "../lib/timezone.js";
 
 
+import { Prisma } from "../generated/prisma/index.js";
 import { prisma } from "../lib/prisma.js";
 
 export async function getDashboardOverview(storeId: string) {
@@ -43,14 +44,15 @@ export async function getDashboardOverview(storeId: string) {
     activeProducts,
     recentSales,
     lastSevenDaysSales,
-  ] = await Promise.all([
+    totalReturns,
+    recentReturns,
+  ] = await prisma.$transaction([
     prisma.sale.aggregate({
       where: {
         storeId,
         status: "COMPLETED",
         createdAt: { gte: todayStart, lt: tomorrowStart },
       },
-      _sum: { totalAmount: true },
       _count: { id: true },
     }),
 
@@ -118,7 +120,18 @@ export async function getDashboardOverview(storeId: string) {
         createdAt: true,
       },
     }),
-  ]);
+    prisma.saleReturn.aggregate({
+      where: { storeId, sale: { storeId, status: "COMPLETED" } },
+      _sum: { totalAmount: true },
+    }),
+    prisma.saleReturn.findMany({
+      where: {
+        storeId, sale: { storeId, status: "COMPLETED" },
+        createdAt: { gte: sevenDaysAgo, lt: tomorrowStart },
+      },
+      select: { totalAmount: true, createdAt: true },
+    }),
+  ], { isolationLevel: "RepeatableRead" });
 
   const lowStockItems = activeProducts.filter(
     (product) => Number(product.stock) <= Number(product.minStock)
@@ -126,28 +139,28 @@ export async function getDashboardOverview(storeId: string) {
 
   const lowStockProducts = lowStockItems.slice(0, 5);
 
+  const daily = new Map<string, Prisma.Decimal>();
+  for (const [rows, sign] of [[lastSevenDaysSales, 1], [recentReturns, -1]] as const) {
+    for (const row of rows) {
+      const key = getBusinessDate(timezone, row.createdAt);
+      const amount = daily.get(key) ?? new Prisma.Decimal(0);
+      daily.set(key, amount.plus(row.totalAmount.times(sign)));
+    }
+  }
+
   const salesChart = Array.from({ length: 7 }, (_, index) => {
-    const key = addBusinessDays(firstDate, index);
-
-    const amount = lastSevenDaysSales
-      .filter(
-        (sale) => getBusinessDate(timezone, sale.createdAt) === key
-      )
-      .reduce((sum, sale) => sum + Number(sale.totalAmount), 0);
-
-    return {
-      date: key,
-      sales: Number(amount.toFixed(2)),
-    };
+    const date = addBusinessDays(firstDate, index);
+    return { date, sales: daily.get(date)?.toNumber() ?? 0 };
   });
 
   return {
     timezone,
     businessDate,
     summary: {
-      todayRevenue: Number(todaySales._sum.totalAmount ?? 0),
+      todayRevenue: daily.get(businessDate)?.toNumber() ?? 0,
       todayOrders: todaySales._count.id,
-      totalRevenue: Number(totalRevenue._sum.totalAmount ?? 0),
+      totalRevenue: new Prisma.Decimal(totalRevenue._sum.totalAmount ?? 0)
+        .minus(totalReturns._sum.totalAmount ?? 0).toNumber(),
       totalOrders,
       totalCustomers,
       totalProducts,

@@ -1,3 +1,4 @@
+import { API_BASE_URL as API } from "../../services/apiBase";
 import CountryDirectory from "./CountryDirectory";
 import "./UnifiedRegional.css";
 import { platformFetch } from "./platformFetch";
@@ -30,12 +31,6 @@ type Country = {
   isEnabled: boolean;
   registrationEnabled: boolean;
 };
-
-const API =
-  typeof window !== "undefined" &&
-  window.location.hostname === "mana-business-staging.vercel.app"
-    ? ""
-    : (import.meta.env.VITE_API_URL || "http://localhost:4000");
 
 export default function RegionalAccess({token}: {token: string}) {
   const [countries, setCountries] = useState<Country[]>([]);

@@ -1,3 +1,4 @@
+import { API_BASE_URL as API } from "../services/apiBase";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -8,10 +9,6 @@ import {
   Clock
 } from "lucide-react";
 import "./Pricing.css";
-
-const API =
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:4000";
 
 interface Country {
   code: string;

@@ -1,3 +1,4 @@
+import { API_BASE_URL as API } from "../../services/apiBase";
 
 import { platformFetch } from "./platformFetch";
 import { useState, useEffect } from "react";
@@ -28,12 +29,6 @@ import "./PlatformEnterprisePro.css";
 import "./GlobalPricingPro.css";
 import AuditLogsPro from "./AuditLogsPro";
 import type { AuditRecord } from "./AuditLogsPro";
-
-const API =
-  typeof window !== "undefined" &&
-  window.location.hostname === "mana-business-staging.vercel.app"
-    ? ""
-    : (import.meta.env.VITE_API_URL || "http://localhost:4000");
 
 type Admin = {
   id: string;

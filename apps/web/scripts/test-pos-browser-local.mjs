@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 const nonce=randomUUID();
+const testClient=process.argv.includes('--returns')?'returns-browser.client.tsx':'pos-browser-regression.client.tsx';
 const candidates=[process.env.MB_POS_EDGE_EXE,
  path.join(process.env['ProgramFiles(x86)']??'C:/Program Files (x86)','Microsoft/Edge/Application/msedge.exe'),
  path.join(process.env.ProgramFiles??'C:/Program Files','Microsoft/Edge/Application/msedge.exe'),
@@ -26,7 +27,7 @@ try{
   const pathname=(req.url??'').split('?')[0];
   if(pathname==='/__mb_pos_test'){
    res.setHeader('Content-Type','text/html; charset=utf-8');
-   vite.transformIndexHtml(req.url??'/__mb_pos_test','<!doctype html><html><head></head><body><div id="root"></div><script type="module" src="/scripts/pos-browser-regression.client.tsx"></script></body></html>').then(html=>res.end(html)).catch(e=>{res.statusCode=500;res.end(String(e));});return;
+   vite.transformIndexHtml(req.url??'/__mb_pos_test','<!doctype html><html><head></head><body><div id="root"></div><script type="module" src="/scripts/'+testClient+'"></script></body></html>').then(html=>res.end(html)).catch(e=>{res.statusCode=500;res.end(String(e));});return;
   }
   if(pathname==='/__mb_pos_result/'+nonce && req.method==='POST'){
    let body='';req.on('data',c=>{body+=c;if(body.length>100000)req.destroy();});
@@ -35,7 +36,7 @@ try{
   if(pathname.startsWith('/api/')){res.statusCode=403;res.end('Real API blocked');return;}
   next();
  });}};
- server=await createServer({configFile:false,envFile:false,root:process.cwd(),plugins:[harness,react()],server:{host:'127.0.0.1',port:0,strictPort:true},clearScreen:false});
+ server=await createServer({configFile:false,envDir:false,root:process.cwd(),plugins:[harness,react()],server:{host:'127.0.0.1',port:0,strictPort:true},clearScreen:false});
  await server.listen();const address=server.httpServer.address();
  if(!address||typeof address==='string'||address.address!=='127.0.0.1')throw Error('Local browser server guard failed');
  const url='http://127.0.0.1:'+address.port+'/__mb_pos_test?nonce='+nonce;

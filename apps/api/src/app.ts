@@ -1,3 +1,4 @@
+import { webOrigins } from "./lib/webOrigins.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -45,9 +46,7 @@ app.use(helmet());
 
 app.use(
   cors({
-    origin: process.env.WEB_ORIGIN
-      ? process.env.WEB_ORIGIN.split(",")
-      : "http://localhost:5173",
+    origin: webOrigins(),
     credentials: true,
   })
 );

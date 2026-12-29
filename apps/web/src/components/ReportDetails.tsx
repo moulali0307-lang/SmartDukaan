@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../services/apiBase";
 import { useStoreCurrency } from "../context/StoreCurrencyContext";
 import { exportReportPdf } from "../services/reportPdf";
 import { useState } from "react";
@@ -193,8 +194,7 @@ function display(key: string, value: unknown): string {
 
     try {
       const profile = await fetch(
-        (import.meta.env.VITE_API_URL ||
-          "http://localhost:4000") + "/api/auth/me",
+        API_BASE_URL + "/api/auth/me",
         {
           headers: {
             Authorization: "Bearer " +
