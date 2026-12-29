@@ -214,7 +214,7 @@ try{
    assert.equal(result.items[0].restocked,false);assert.equal(result.refunds[0].status,'PENDING');
    assert.equal(await stock(),before);
  });
- await test('Cash refund currently blocked without DB changes',async()=>{
+ await test('Cash refund blocked without an open drawer',async()=>{
    const before=await snapshot(),rc=await prisma.saleReturn.count();
    await expect('POST',returns,owner,returnReq(sale,'CASH'),409);
    assert.deepEqual(await snapshot(),before);assert.equal(await prisma.saleReturn.count(),rc);
@@ -262,9 +262,13 @@ try{
     await expect('POST',sales,owner,{...splitReq,requestId:uid()},409);assert.deepEqual(await snapshot(),before);
    }finally{await prisma.storeSetting.update({where:{storeId},data:{paymentUPI:true}});}
  });
- await test('Mixed-payment refund remains blocked',async()=>{
-   const before=await snapshot();await expect('POST',returns,owner,returnReq(splitSale,'UPI'),400);
-   assert.deepEqual(await snapshot(),before);
+ await test('Mixed refund settles drawer cash and reserves UPI',async()=>{
+   const before=await stock(),req=returnReq(splitSale,'UPI');
+   const result=await expect('POST',returns,owner,req,200);
+   assert.equal((await expect('POST',returns,owner,req,200)).id,result.id);
+   assert.equal(await stock(),before+1);
+   assert.deepEqual(Object.fromEntries(result.refunds.map(r=>[r.method,[n(r.amount),r.status]])),
+     {CASH:[50,'COMPLETED'],UPI:[68,'PENDING']});
  });
  process.env.ENABLE_POS_TEST_SPLIT_PAYMENTS='false';
  await test('Disabling split stops new checkout but preserves recorded invoice replay',async()=>{
@@ -285,7 +289,7 @@ try{
    const before=await snapshot();await expect('POST',sales+'/offline-sync',owner,{...offline,requestId:uid(),items:[{...offline.items[0],unitPrice:99}],subtotal:99,taxAmount:17.82,totalAmount:116.82},409);
    assert.deepEqual(await snapshot(),before);
  });
- assert.equal(await prisma.saleRefund.count({where:{status:'PENDING'}}),2);
+ assert.equal(await prisma.saleRefund.count({where:{status:'PENDING'}}),3);
  assert.equal(await prisma.paymentWebhookEvent.count(),0);
  console.log('AUTHENTICATED POS HTTP + DATABASE TESTS PASSED: '+count);
  console.log('SYNTHETIC FIXTURES ONLY; NO PROVIDER PAYMENT OR REFUND REQUEST');

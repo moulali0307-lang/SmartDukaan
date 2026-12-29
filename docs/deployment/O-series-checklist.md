@@ -17,12 +17,21 @@
 
 See the [device and Razorpay sign-off procedure](Device-and-Razorpay-acceptance.md). The Vercel API rewrite currently points at staging. Confirm the intended production destination separately before any release.
 
+## Follow-up certification on checkpoint 6f31216
+
+- [x] A scoped shop in verified loopback manabusiness_test passed cash, UPI, card, two-way and three-way splits. Tested disabled configuration, disabled card, amount precision, payment order normalization, duplicate methods, changed payload and actor conflicts.
+- [x] Two database backends raced on checkout, offline replay and the final stock unit. Assertions verified one logical transaction and stock movement. A forced failure after sale insertion rolled back invoice numbering, stock, movements and payment rows. The drawer closed at 525 with no difference. Synthetic shops were removed.
+- [x] Edge billing screen with mocked responses checked one-paisa underpayment, two and three methods, duplicate clicks and checkout journal clearance. Edge scanner decoded generated EAN-13 video and handled missing APIs, denial, retry, absent cameras and track release.
+- [x] Synthetic Razorpay transport and loopback webhook contract checks passed. No provider request, provider inbox write or subscription activation occurred. Verify genuine provider test credentials, callback, durable webhook deduplication and reconciliation separately in an approved environment.
+- [x] Configured staging frontend and API hosts resolved and passed TLS 1.3 certificate verification. No production database connection was attempted. API and web builds, mobile typecheck and local Android and iOS Expo exports passed.
+- [ ] Run the offline configuration checks with actual authorized deployment settings. This workspace lacked production values. Replace the staging API rewrite before using this configuration for production. Confirm the mobile build receives its trusted URL and prevent untrusted initial setup on distributed builds.
+
 ## Before approval
 
 - [ ] Resolve the paid production access gate in subscriptionGate.service.ts with approved LIVE verification. Verify trusted payment evidence and renewal end to end before enabling paid access. Keep test payment execution and real transfers disabled during local testing.
 - [ ] Review the four unapplied migrations and actual target migration history. Validate constraints, ownership and deployment permissions on an authorized isolated target before applying anything.
 - [x] Independent serializable HTTP races on two PostgreSQL backends passed for identical and distinct request IDs, and register close against a refund. One request succeeded and the other received 409 in each pair. Replays, stock movements, drawer totals and scoped cleanup passed.
-- [ ] Keep split checkout disabled until its guarded integration suite can run under separately approved isolation. Existing disposable POS and provider database suites were excluded. Reconcile their old blocked-refund expectations with the O-series contract before using them as release gates.
+- [ ] Obtain separate approval for production split billing. The local fixture guard is test-only. The disposable POS and provider suites remain excluded. Two older suites have updated refund assertions and passed syntax checks only.
 - [ ] Verify live host HTTPS, allowed origins, cookie behavior, secret manager entries, email delivery, least privilege, dependency advisories, monitoring and alert ownership. Review the large web chunk and PostgreSQL driver warnings and run representative load tests.
 - [ ] Review cross-country tax rounding, negative returns and report layouts with the business owner. Test supported regions and timezones beyond India.
 - [ ] Verify Android and iOS signed builds, offline reconnect, camera scanning, printer sizes and WhatsApp handoff on physical devices. Require approval before sending anything.

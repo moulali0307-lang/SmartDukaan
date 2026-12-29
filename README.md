@@ -622,3 +622,50 @@ Run node scripts/test-return-races.mjs from apps/api after building. Unlike the 
 All three authenticated races passed. Identical and distinct return requests each produced one success, one conflict, one refund and one stock movement. A concurrent register close succeeded and blocked the refund. The drawer reconciled and the cleanup checks passed. This covers the observed transaction orderings without claiming sustained load testing.
 
 The checkpoint branch checkpoint/o-series-20261229 is excluded from Vercel Git deployment. The checked-in API rewrite targets staging. No deployed service settings were verified. Paid production access remains blocked. Follow the [physical-device and Razorpay acceptance instructions](docs/deployment/Device-and-Razorpay-acceptance.md) and [release checklist](docs/deployment/O-series-checklist.md) before launch.
+
+## Release certification follow-up from 6f31216
+
+**Release hold continues.** Local split checkout now has a separate synthetic fixture guard. Only an explicitly opted-in test process using a generated shop on the verified loopback test database can use this new path. The original disposable suite keeps its own guard. Production split checkout and live paid subscription authorization remain disabled.
+
+Run these commands from the repository root using PowerShell. The API checkout suite requires an existing local .env.test, an enabled India fixture configuration, an active plan and an open launch gate. It commits temporary synthetic rows, checks the connected database before writes and removes its own shop. Do not interrupt it. It does not contact a payment gateway.
+
+~~~powershell
+Set-Location apps/api
+npm.cmd run typecheck
+npm.cmd run build
+node scripts/test-return-races.mjs --checkout
+node scripts/test-razorpay-contract.mjs
+node scripts/check-release-config.mjs --self-test
+Set-Location ../web
+node scripts/test-pos-browser-local.mjs --checkout
+node scripts/test-pos-browser-local.mjs --scanner
+npm.cmd run build
+Set-Location ../mobile
+npm.cmd run typecheck
+Set-Location ../..
+~~~
+
+The checkout suite passed individual and mixed tenders, duplicate and conflicting retries, concurrent checkout and offline synchronization, last-unit contention, pre-commit rollback and register reconciliation. The browser runs used mocked billing responses and a simulated camera stream. The Razorpay contract suite uses ephemeral signing material, intercepted provider responses and a deliberately unavailable inbox. It checks rejection and retry behavior without transferring funds. Physical devices, genuine provider delivery and durable payment replay remain unverified.
+
+The API configuration check inspects only process environment variables. It never loads dotenv files, prints values or opens a database connection. Run **node apps/api/scripts/check-release-config.mjs api** in the approved API configuration context. Use **web** or **mobile** instead of **api** in the corresponding build context. The checker expects an explicit verify-full PostgreSQL URL profile and dedicated HTTPS origins. Alternative managed TLS or proxy setups require separate review. The current local environment reports HOLD for all three. Staging DNS and TLS handshakes passed. No production hosting controls were inspected.
+
+See the [updated readiness gates](docs/deployment/O-series-checklist.md) and [device, desktop, scanner, printer and Razorpay instructions](docs/deployment/Device-and-Razorpay-acceptance.md). The earlier checkpoint manifest describes the previous commit only.
+
+## Local startup and certification status
+
+From the repository root with app dependencies installed and apps/api/.env.test configured for loopback PostgreSQL on port 5432, run:
+
+~~~powershell
+node apps/api/scripts/start-local-stack.mjs
+~~~
+
+The launcher verifies manabusiness_test before starting the API on port 4000, Vite at http://localhost:5173 and Expo Metro on port 8081. Use a private development machine and synthetic records only. Each launch generates temporary authentication secrets. Sign in again after restarting. Press Ctrl+C to stop. Add --check for preflight or --smoke to start, check and stop all three services. The smoke test passed. Metro serves the bundle. Physical WebView testing requires a signed build and a trusted HTTPS frontend reachable from the device.
+
+**Release remains on hold.** The genuine read-only Razorpay TEST connection check returned HTTP 401. Replace or reauthorize the test key pair through the secret manager before retrying. No order, transfer or refund was requested. Synthetic signature and checkout checks passed separately. The production database and hosting settings are unverified, the checked-in rewrite points to staging, four payment migrations require review, and paid access and production split billing remain disabled.
+
+### Physical acceptance quick check
+
+- [ ] Android and iPhone — install signed builds, verify trusted URL, sign-in, camera denial and retry, and offline restart with one synchronized invoice.
+- [ ] Desktop and scanner — check Edge and Chrome, scan 4006381333931 once and confirm one item, one sale and one stock movement.
+- [ ] Printers — print at 58 mm, 80 mm and A4. Check totals, margins and reprint without another sale.
+- [ ] Verify shop switching, return stock, drawer balance and WhatsApp preview. Cancel before sending. Record device, build and redacted results using the [full procedure](docs/deployment/Device-and-Razorpay-acceptance.md).

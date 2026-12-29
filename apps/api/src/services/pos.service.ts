@@ -6,13 +6,40 @@ import { prisma } from "../lib/prisma.js";
 import type { CreateSaleInput } from "../validators/pos.validator.js";
 import { createCheckoutHash } from "./pos-idempotency.service.js";
 
-// Split is intentionally restricted to fresh disposable POS test databases.
+// Original disposable POS suite. The local certification fixture has a separate guard below.
 export function isPosTestSplitEnabled() {
   const m = /^postgresql:\/\/(mb_pos_test_([a-f0-9]{12})):[a-f0-9]{64}@127\.0\.0\.1:5432\/(manabusiness_pos_test_\2)$/.exec(process.env.DATABASE_URL ?? "");
   return process.env.NODE_ENV === "test" &&
     process.env.ENABLE_POS_TEST_SPLIT_PAYMENTS === "true" &&
     process.env.MB_POS_TEST_CONFIRMED === "yes" &&
     !!m && m[3] === process.env.MB_POS_ISOLATED_DB;
+}
+
+// Never enable an entire shared database. Only the generated fixture may opt in.
+export async function splitEnabledForStore(
+  storeId: string, tx: Prisma.TransactionClient = prisma
+): Promise<boolean> {
+  if (isPosTestSplitEnabled()) return true;
+  const slug = process.env.MB_POS_SPLIT_FIXTURE;
+  if (process.env.NODE_ENV !== "test" ||
+      process.env.ENABLE_POS_TEST_SPLIT_PAYMENTS !== "true" ||
+      process.env.MB_POS_TEST_CONFIRMED !== "yes" ||
+      process.env.MB_POS_ISOLATED_DB !== "manabusiness_test" ||
+      !slug || !/^race-[0-9a-f-]{36}$/.test(slug)) return false;
+
+  const url = new URL(process.env.DATABASE_URL ?? "");
+  if (url.protocol !== "postgresql:" || url.host !== "127.0.0.1:5432" ||
+      url.pathname !== "/manabusiness_test" || url.search || url.hash) return false;
+
+  const [row] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    SELECT current_database() = 'manabusiness_test'
+      AND host(inet_server_addr()) = '127.0.0.1'
+      AND inet_server_port() = 5432
+      AND NOT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user)
+      AND EXISTS (SELECT 1 FROM "Store"
+        WHERE id = ${storeId} AND slug = ${slug} AND name = ${slug})
+    AS allowed`;
+  return row?.allowed === true;
 }
 
 export class CheckoutConflictError extends Error {
@@ -365,7 +392,7 @@ const productIds = [...quantities.keys()];
 
     const paymentRows: { method: "CASH" | "UPI" | "CARD"; amount: Prisma.Decimal }[] = [];
     if (input.paymentMethod === "SPLIT") {
-      if (!isPosTestSplitEnabled() || saleCurrency !== "INR") {
+      if (saleCurrency !== "INR" || !(await splitEnabledForStore(storeId, tx))) {
         throw new CheckoutConflictError("Split checkout is not enabled.");
       }
       if (!input.requestId || !input.payments || input.payments.length < 2 ||

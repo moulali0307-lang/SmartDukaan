@@ -273,18 +273,25 @@ try{
   }finally{process.env.SUBSCRIPTION_FEATURE_ENFORCEMENT='false';}
  });
  const returnReq=(s,method)=>({saleId:s.id,requestId:uid(),items:[{saleItemId:s.items[0].id,condition:'RESELLABLE',quantity:'1'}],refundMethod:method,reason:'Synthetic safety test'});
- await test('Cash refund stays blocked without stock, return or refund mutation',async()=>{
-  const before=await productState(),r=await prisma.saleReturn.count(),f=await prisma.saleRefund.count();
-  await post(returns,returnReq(cashSale,'CASH'),409);
-  assert.deepEqual(await productState(),before);assert.equal(await prisma.saleReturn.count(),r);assert.equal(await prisma.saleRefund.count(),f);
+ await test('Cash return restores stock and reduces open drawer once',async()=>{
+  const before=await productState(),body=returnReq(cashSale,'CASH');
+  const result=await post(returns,body,200);
+  assert.equal((await post(returns,body,200)).id,result.id);
+  assert.equal(result.refunds[0].status,'COMPLETED');
+  assert.equal((await productState()).stock,before.stock+1);
+  assert.equal(n((await get(drawer+'/balance')).balance.expectedCash),920);
  });
- await test('Mixed payment return stays blocked in isolated split mode',async()=>{
+ await test('Mixed return adjusts sales immediately and collections on settlement',async()=>{
   process.env.ENABLE_POS_TEST_SPLIT_PAYMENTS='true';
   try{
    const s=await post(pos+'/sales',bill('SPLIT',{payments:[{method:'CASH',amount:'50.00'},{method:'UPI',amount:'68.00'}]}));
-   const before=await productState(),r=await prisma.saleReturn.count(),f=await prisma.saleRefund.count();
-   await post(returns,returnReq(s,'UPI'),400);assert.deepEqual(await productState(),before);
-   assert.equal(await prisma.saleReturn.count(),r);assert.equal(await prisma.saleRefund.count(),f);
+   const result=await post(returns,returnReq(s,'UPI'),200);
+   assert.equal(result.refunds.length,2);
+   assert.equal(n((await get(drawer+'/balance')).balance.expectedCash),920);
+   assert.equal(n((await get(reports+'/sales'+range)).summary.totalSales),118);
+   assert.equal(n((await get(reports+'/payments'+range)).summary.totalCollections),186);
+   const profit=(await get(reports+'/profit-loss'+range)).summary;
+   assert.equal(n(profit.netProfit),25);
   }finally{process.env.ENABLE_POS_TEST_SPLIT_PAYMENTS='false';}
  });
  // Durable stock movement replay regression.
@@ -295,7 +302,7 @@ try{
  console.log('PASS: identical manual stock movement requests apply only once');
  assert.equal(await prisma.paymentWebhookEvent.count(),0);
  console.log('ACTUAL BUSINESS OPERATIONS HTTP REGRESSIONS PASSED: '+count);
- console.log('KNOWN LIMITATION: report baselines verified before returns; net-of-return accounting still requires implementation and tests');
+
 }finally{
  if(server){await new Promise(resolve=>server.close(resolve));}
  await prisma.$disconnect();

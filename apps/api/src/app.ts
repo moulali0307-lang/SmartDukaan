@@ -148,7 +148,7 @@ app.all("/api/webhooks/razorpay-test", (req,res) => {
   if (process.env.NODE_ENV !== "test" ||
       process.env.ENABLE_PROVIDER_WEBHOOK_INBOX !== "true" ||
       !["127.0.0.1","::1","::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "") ||
-      req.headers["x-forwarded-for"] || req.headers["forwarded"]) {
+      req.headers["x-forwarded-for"] !== undefined || req.headers["forwarded"] !== undefined) {
     res.status(404).json({error:"WEBHOOK_DISABLED"});
     return;
   }

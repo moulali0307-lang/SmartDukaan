@@ -52,7 +52,7 @@ export default function BarcodeScanner({
 
       const stream = video?.srcObject;
 
-      if (stream instanceof MediaStream) {
+      if (typeof MediaStream !== "undefined" && stream instanceof MediaStream) {
         stream.getTracks().forEach(track => track.stop());
       }
 
@@ -172,7 +172,7 @@ export default function BarcodeScanner({
         if (!disposed && !scanned) {
           const stream = video.srcObject;
 
-          if (stream instanceof MediaStream) {
+          if (typeof MediaStream !== "undefined" && stream instanceof MediaStream) {
             const track = stream.getVideoTracks()[0];
 
             const capabilities = track?.getCapabilities() as
@@ -229,7 +229,7 @@ export default function BarcodeScanner({
 
     const stream = videoRef.current?.srcObject;
 
-    if (!(stream instanceof MediaStream)) return;
+    if (typeof MediaStream === "undefined" || !(stream instanceof MediaStream)) return;
 
     const track = stream.getVideoTracks()[0];
 
