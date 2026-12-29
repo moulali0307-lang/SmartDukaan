@@ -5,6 +5,22 @@ Smart retail billing, inventory and business management platform.
 Mana Business is a multi-tenant retail management application designed
 for small shops, supermarkets and growing businesses.
 
+## Development checkpoint, 29 December 2026
+
+**Local verification passed. Production launch remains on hold.** Live payments and production split billing remain disabled. The Vercel API rewrite targets staging.
+
+The application includes store registration, role-based access, POS billing, barcode inventory, customer and supplier ledgers, offline cash replay, returns, cash registers and financial reports. Public pages cover features, subscription pricing, company and founder information and contact details. The build generates search metadata, structured data, robots.txt and a sitemap. Set a verified public origin and contact address before indexing.
+
+### Verification evidence
+
+- API typecheck and build, web production build and mobile typecheck passed. Earlier checks covered nine browser routes, report exports, trial and renewal rules, and synthetic payment and webhook validation.
+- A local read-only PostgreSQL dump restored on a separate temporary instance. All 54 tables, 153,442 rows, 31 migration records, 191 indexes and 133 keys and checks matched. The encrypted recovery archive passed a 730-file extraction and checksum comparison. Keep all archives, uploads and real environment files outside Git.
+- The [staging recovery rehearsal](docs/deployment/Staging-recovery-rehearsal.md) restored a different snapshot with 153,375 rows. A [separate migration clone](docs/deployment/Migration-rehearsal.md) advanced from 31 to 35 migrations. All 153,344 application rows retained identical hashes after migration and rollback testing. Neither result establishes the current schema of a hosted service.
+
+### Launch blockers
+
+Verify hosting settings, mail delivery, trusted mobile URL, production API routing, public domain and support email. Recheck the actual staging migration history and a fresh recovery point before any authorized deployment. Provider reconciliation, durable concurrent webhook handling, live-payment controls, full recovery of external assets, signed device tests and printer acceptance still need sign-off. See the [release review](docs/deployment/Public-release-review.md) and [deployment guide](docs/deployment/README.md). Older milestone notes below describe earlier states.
+
 ## Core Modules
 
 - Business registration and authentication

@@ -5,14 +5,17 @@ import {parse} from 'dotenv';
 import {PrismaPg} from '@prisma/adapter-pg';
 import {PrismaClient} from '../dist/generated/prisma/index.js';
 
-const url = new URL(parse(readFileSync('.env.test')).DATABASE_URL);
+const rehearsal = process.argv.includes('--migration-clone');
+const target = rehearsal ? process.env.MB_MIGRATION_CLONE : 'manabusiness_test';
+if (rehearsal) assert.match(target, /^mb_migration_[a-f0-9]{24}$/);
+const url = new URL(rehearsal ? process.env.DATABASE_URL : parse(readFileSync('.env.test')).DATABASE_URL);
 assert.ok(['localhost','127.0.0.1'].includes(url.hostname) &&
-  url.protocol==='postgresql:' && url.port==='5432' && url.pathname==='/manabusiness_test');
+  url.protocol==='postgresql:' && url.port==='5432' && url.pathname==='/'+target);
 url.hostname='127.0.0.1';
 url.search='';
 process.env.NODE_ENV='test';
 process.env.DATABASE_URL=url.href;
-process.env.DOTENV_CONFIG_PATH='.env.test';
+process.env.DOTENV_CONFIG_PATH=rehearsal ? '.env.nonexistent-rehearsal' : '.env.test';
 process.env.JWT_SECRET=uid()+uid();
 const db=new PrismaClient({adapter:new PrismaPg({connectionString:url.href})});
 const rollback=new Error('rollback');
@@ -20,9 +23,9 @@ const slug='synthetic-'+uid();
 try {
   await db.$transaction(async tx=>{
     const [identity]=await tx.$queryRaw`SELECT current_database() AS db, host(inet_server_addr()) AS ip`;
-    assert.equal(identity.db,'manabusiness_test');
+    assert.equal(identity.db,target);
     assert.equal(identity.ip,'127.0.0.1');
-    console.log('Verified loopback manabusiness_test');
+    console.log('Verified loopback',target);
     // Route all service calls through this same rollback-only connection.
     globalThis.prisma=new Proxy(tx,{get(target,key){
       if(key==='$transaction') return async fn=>{

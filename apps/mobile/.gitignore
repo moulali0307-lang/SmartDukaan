@@ -55,3 +55,4 @@ dist-*/
 *.apk
 *.aab
 *.ipa
+!.env.production.example

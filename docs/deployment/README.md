@@ -24,3 +24,6 @@ Status: Development staging preparation.
 - Pin mobile WebView to the trusted HTTPS origin.
 - Review unresolved dependency vulnerabilities.
 - No public production release until approved.
+See the [verified staging recovery rehearsal](Staging-recovery-rehearsal.md) for the isolated PostgreSQL 18.6 restore and its limits.
+
+See the [migration rehearsal and staging runbook](Migration-rehearsal.md) for the isolated clone, validation results and checkpoint inventory.

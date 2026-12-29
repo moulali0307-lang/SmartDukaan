@@ -61,3 +61,37 @@ SmartDukaan-*.txt
 smartdukaan-*-audit.txt
 smartdukaan-audit.txt
 MB-*-audit.txt
+
+# Local recovery artifacts, private data exports and credentials
+*.7z
+*.7z.*
+*.dump.*
+*.pgdump
+*.sql.bak
+*.sql.zip
+*.sql.zst
+*.tar.gz
+*.sqlite
+*.sqlite3
+*.dpapi
+*.pgpass
+*.env
+*.env.local
+*.env.secret
+*.credentials.json
+**/uploads/
+**/backups/
+**/private-exports/
+**/customer-exports/
+/ManaBusiness-*-Audit.txt
+/ManaBusiness-*-Source.txt
+/ManaBusiness-Backups/
+/apps/api/prisma/schema.prisma.*-backup-*
+
+# Local tooling and generated files
+.claude/
+.vercel/
+.cache/
+__pycache__/
+*.pyc
+/apps/web/14.0.5
