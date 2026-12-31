@@ -306,7 +306,7 @@ model Payment {
   method    PaymentMethod
   amount    Decimal       @db.Decimal(12, 2)
   reference String?
-  transactionReference String @unique @db.VarChar(80)
+  transactionReference String @unique @default(cuid()) @db.VarChar(80)
   confirmationStatus PaymentConfirmationStatus @default(MANUAL_CONFIRMED)
   settlementStatus PaymentSettlementStatus @default(UNRECONCILED)
   confirmationMode String @default("MANUAL") @db.VarChar(30)

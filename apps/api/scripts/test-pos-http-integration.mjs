@@ -3,10 +3,13 @@ import {randomUUID} from 'node:crypto';
 import {once} from 'node:events';
 import jwt from 'jsonwebtoken';
 
-const url=process.env.DATABASE_URL??'';
-const match=/^postgresql:\/\/(mb_pos_test_([a-f0-9]{12})):[a-f0-9]{64}@127\.0\.0\.1:5432\/(manabusiness_pos_test_\2)$/.exec(url);
-assert.ok(match && process.env.NODE_ENV==='test' &&
-  process.env.MB_POS_ISOLATED_DB===match[3] && process.env.MB_POS_TEST_CONFIRMED==='yes',
+const url=new URL(process.env.DATABASE_URL??'');
+const merchantDb=process.env.MB_MERCHANT_PAYMENT_DB;
+const legacyMatch=/^postgresql:\/\/(mb_pos_test_([a-f0-9]{12})):[a-f0-9]{64}@127\.0\.0\.1:5432\/(manabusiness_pos_test_\2)$/.exec(process.env.DATABASE_URL??'');
+const isolatedName=merchantDb&&/^mb_mp_rehearsal_[a-f0-9]{12}$/.test(merchantDb)&&url.pathname==='/'+merchantDb;
+assert.ok(process.env.NODE_ENV==='test'&&url.protocol==='postgresql:'&&url.hostname==='127.0.0.1'&&url.port==='5432'&&
+  ((isolatedName&&process.env.MB_POS_ISOLATED_DB===merchantDb)||(legacyMatch&&process.env.MB_POS_ISOLATED_DB===legacyMatch[3]))&&
+  process.env.MB_POS_TEST_CONFIRMED==='yes'&&!url.search&&!url.hash,
   'REFUSE NON-ISOLATED POS DATABASE');
 for(const f of ['ENABLE_MERCHANT_TEST_EXECUTION','ENABLE_RAZORPAY_TEST_ORDERS','ENABLE_PROVIDER_API_RECONCILIATION',
   'ENABLE_PROVIDER_WEBHOOK_INBOX','ENABLE_PROVIDER_WEBHOOK_RECONCILIATION','ENABLE_PROVIDER_SUBSCRIPTION_ACTIVATION','ENABLE_PROVIDER_PAYMENT_VERIFICATION'])
@@ -34,7 +37,7 @@ const n=v=>Number(v);
 const pos='/api/pos', products='/api/products', returns='/api/sales-returns';
 try{
  const [id]=await prisma.$queryRaw`SELECT current_database() AS db, current_user AS role, (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) AS super`;
- assert.equal(id.db,match[3]);assert.equal(id.role,match[1]);assert.equal(id.super,false);
+ assert.equal(id.db,isolatedName?merchantDb:legacyMatch[3]);assert.equal(id.super,false);
  assert.equal(await prisma.store.count(),0,'Test DB must contain no existing shops');
  console.log('FRESH DATABASE IDENTITY AND NON-SUPERUSER VERIFIED');
  const country=await prisma.platformCountry.upsert({where:{code:'IN'},update:{name:'India',currency:'INR',isEnabled:true},create:{code:'IN',name:'India',currency:'INR',currencySymbol:'Rs',timezone:'Asia/Kolkata',phoneCode:'+91',isEnabled:true}});
@@ -43,7 +46,7 @@ try{
  const start=new Date(Date.now()-86400000),end=new Date(Date.now()+86400000*30);
  async function shop(slug,paid=true){
    const store=await prisma.store.create({data:{name:'Synthetic '+slug,slug,country:'India',currency:'INR',
-    settings:{create:{invoicePrefix:'TEST',invoiceCounter:1,taxEnabled:true,taxPercentage:18,paymentCash:true,paymentUPI:true,paymentCard:true}}}});
+    settings:{create:{invoicePrefix:'TEST',invoiceCounter:1,taxEnabled:true,taxPercentage:18,paymentCash:true,paymentUPI:true,paymentCard:true,merchantUpiVpa:slug.replaceAll('-','.')+'@merchant.test'}}}});
    const owner=await prisma.user.create({data:{storeId:store.id,name:'Synthetic owner',email:slug+'@example.invalid',passwordHash:'not-a-login-hash',role:'OWNER'}});
    if(paid){
      const sub=await prisma.subscription.create({data:{storeId:store.id,planId:plan.id,billingCountryId:country.id,status:'ACTIVE',billingCycle:'MONTHLY',currency:'INR',agreedPrice:299,featureSnapshot:{posBilling:true,taxBilling:true,inventory:true,barcodeScanning:true},periodStartedAt:start,periodEndsAt:end}});
@@ -60,7 +63,10 @@ try{
  const {default:posRouter}=await import('../dist/routes/pos.routes.js');
  const {default:productRouter}=await import('../dist/routes/product.routes.js');
  const {default:returnRouter}=await import('../dist/routes/salesReturns.routes.js');
+ const {default:settingsRouter}=await import('../dist/routes/settings.routes.js');
+ const {default:reportsRouter}=await import('../dist/routes/reports.routes.js');
  app.use(pos,posRouter);app.use(products,productRouter);app.use(returns,returnRouter);
+ app.use('/api/settings',settingsRouter);app.use('/api/reports',reportsRouter);
  server=app.listen(0,'127.0.0.1');await once(server,'listening');
  base='http://127.0.0.1:'+server.address().port;
  await test('Unauthenticated POS blocked',()=>expect('GET',pos+'/config',null,undefined,401));
@@ -70,6 +76,15 @@ try{
  await test('Owner authenticated India billing config',async()=>{
   const c=await expect('GET',pos+'/config',owner,undefined,200);
   assert.equal(c.currency,'INR');assert.equal(c.taxRate,18);assert.equal(c.paymentUPI,true);assert.equal(c.checkoutEnabled,true);
+ });
+ await test('Merchant UPI destination is owner-only and shop-scoped',async()=>{
+   const settings=await expect('GET','/api/settings/merchant-upi',owner,undefined,200);
+   assert.equal(settings.upiVpa,'pos.test.a@merchant.test');
+   await expect('GET','/api/settings/merchant-upi',cashier,undefined,403);
+   await expect('PUT','/api/settings/merchant-upi',cashier,{upiVpa:'cashier@merchant.test'},403);
+   const foreign=await expect('GET','/api/settings/merchant-upi',other,undefined,200);
+   assert.equal(foreign.upiVpa,'pos.test.b@merchant.test');
+   await expect('PUT','/api/settings/merchant-upi',owner,{upiVpa:'invalid destination'},400);
  });
  const barcode='8901234500007';
  const payload={name:'Synthetic rice',sku:'POS-TEST-RICE',barcode,purchasePrice:70,sellingPrice:100,stock:30,unit:'pcs'};
@@ -116,6 +131,8 @@ try{
    assert.equal(n(sale.subtotal),200);assert.equal(n(sale.discountAmount),10);assert.equal(n(sale.taxAmount),34.2);assert.equal(n(sale.totalAmount),224.2);
    assert.equal(sale.items.length,1);assert.equal(n(sale.items[0].quantity),2);assert.equal(sale.payments.length,1);
    assert.equal(sale.payments[0].method,'CASH');assert.equal(n(sale.payments[0].amount),224.2);
+   assert.equal(sale.payments[0].confirmationStatus,'MANUAL_CONFIRMED');assert.equal(sale.payments[0].settlementStatus,'UNRECONCILED');
+   assert.match(sale.payments[0].transactionReference,/^MB-[0-9a-f-]{36}$/i);
    const after=await snapshot();assert.equal(after.stock,before.stock-2);assert.equal(after.sales,before.sales+1);
    assert.equal(after.payments,before.payments+1);assert.equal(after.movements,before.movements+1);assert.equal(after.counter,before.counter+1);
  });
@@ -155,11 +172,22 @@ try{
  await test('Synthetic card payment record',async()=>{
    const s=await expect('POST',sales,owner,bill([item()],'CARD'),201);
    assert.equal(s.payments[0].method,'CARD');assert.equal(n(s.totalAmount),118);
+   await expect('PUT',pos+'/payments/'+s.payments[0].id+'/settlement',other,{settlementReference:'batch-cross-shop'},404);
+   await expect('PUT',pos+'/payments/'+s.payments[0].id+'/settlement',cashier,{settlementReference:'batch-cashier'},403);
+   const settled=await expect('PUT',pos+'/payments/'+s.payments[0].id+'/settlement',owner,{settlementReference:'batch-card-001'},200);
+   assert.equal(settled.settlementStatus,'SETTLED');assert.equal(settled.settlementMode,'MANUAL');
+   await expect('PUT',pos+'/payments/'+s.payments[0].id+'/settlement',owner,{settlementReference:'batch-card-001'},200);
+   await expect('PUT',pos+'/payments/'+s.payments[0].id+'/settlement',owner,{settlementReference:'batch-card-changed'},409);
  });
  let upi;
  await test('Synthetic UPI record with correct money and invoice',async()=>{
    upi=await expect('POST',sales,owner,bill([item(p.id,2)],'UPI',10),201);
    assert.equal(upi.payments[0].method,'UPI');assert.equal(n(upi.totalAmount),224.2);
+   assert.equal(upi.payments[0].confirmationStatus,'MANUAL_CONFIRMED');assert.equal(upi.payments[0].settlementStatus,'UNRECONCILED');
+   assert.equal(upi.payments[0].merchantDestination,'pos.test.a@merchant.test');
+   await assert.rejects(prisma.payment.create({data:{saleId:upi.id,method:'UPI',amount:1,transactionReference:upi.payments[0].transactionReference}}),e=>e.code==='P2002');
+   const report=await expect('GET','/api/reports/payments',owner,undefined,200);
+   assert.ok(report.merchantLedger.some(row=>row.transactionReference===upi.payments[0].transactionReference&&row.confirmationStatus==='MANUAL_CONFIRMED'));
  });
  await test('Forced failure at payment insert rolls back sale, stock, invoice counter and movements',async()=>{
    const before=await snapshot();

@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {once} from 'node:events';
 import jwt from 'jsonwebtoken';
 
-const url=process.env.DATABASE_URL??'';
-const match=/^postgresql:\/\/(mb_pos_test_([a-f0-9]{12})):[a-f0-9]{64}@127\.0\.0\.1:5432\/(manabusiness_pos_test_\2)$/.exec(url);
-assert.ok(match && process.env.NODE_ENV==='test' &&
-  process.env.MB_POS_ISOLATED_DB===match[3] && process.env.MB_POS_TEST_CONFIRMED==='yes',
+const url=new URL(process.env.DATABASE_URL??'');
+const merchantDb=process.env.MB_MERCHANT_PAYMENT_DB;
+const legacyMatch=/^postgresql:\/\/(mb_pos_test_([a-f0-9]{12})):[a-f0-9]{64}@127\.0\.0\.1:5432\/(manabusiness_pos_test_\2)$/.exec(process.env.DATABASE_URL??'');
+const isolatedName=merchantDb&&/^mb_mp_rehearsal_[a-f0-9]{12}$/.test(merchantDb)&&url.pathname==='/'+merchantDb;
+assert.ok(process.env.NODE_ENV==='test'&&url.protocol==='postgresql:'&&url.hostname==='127.0.0.1'&&url.port==='5432'&&
+  ((isolatedName&&process.env.MB_POS_ISOLATED_DB===merchantDb)||(legacyMatch&&process.env.MB_POS_ISOLATED_DB===legacyMatch[3]))&&
+  process.env.MB_POS_TEST_CONFIRMED==='yes'&&!url.search&&!url.hash,
   'REFUSE NON-ISOLATED POS DATABASE');
 for(const f of ['ENABLE_MERCHANT_TEST_EXECUTION','ENABLE_RAZORPAY_TEST_ORDERS','ENABLE_PROVIDER_API_RECONCILIATION',
   'ENABLE_PROVIDER_WEBHOOK_INBOX','ENABLE_PROVIDER_WEBHOOK_RECONCILIATION','ENABLE_PROVIDER_SUBSCRIPTION_ACTIVATION','ENABLE_PROVIDER_PAYMENT_VERIFICATION'])
@@ -31,11 +34,13 @@ async function expect(method,path,user,body,status){
  return r.json.data??r.json;
 }
 const uid=()=>randomUUID();
+const splitFixture=isolatedName?'race-'+uid():null;
+if(splitFixture)process.env.MB_POS_SPLIT_FIXTURE=splitFixture;
 const n=v=>Number(v);
 const pos='/api/pos', products='/api/products', returns='/api/sales-returns';
 try{
  const [id]=await prisma.$queryRaw`SELECT current_database() AS db, current_user AS role, (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) AS super`;
- assert.equal(id.db,match[3]);assert.equal(id.role,match[1]);assert.equal(id.super,false);
+ assert.equal(id.db,isolatedName?merchantDb:legacyMatch[3]);assert.equal(id.super,false);
  assert.equal(await prisma.store.count(),0,'Test DB must contain no existing shops');
  console.log('FRESH DATABASE IDENTITY AND NON-SUPERUSER VERIFIED');
  const country=await prisma.platformCountry.upsert({where:{code:'IN'},update:{name:'India',currency:'INR',isEnabled:true},create:{code:'IN',name:'India',currency:'INR',currencySymbol:'Rs',timezone:'Asia/Kolkata',phoneCode:'+91',isEnabled:true}});
@@ -43,8 +48,8 @@ try{
  const plan=await prisma.subscriptionPlan.create({data:{code:'POS_SYNTHETIC_ONLY',name:'Synthetic POS test',monthlyPrice:299,yearlyPrice:2999,currency:'INR',features:{posBilling:true,taxBilling:true,inventory:true,barcodeScanning:true}}});
  const start=new Date(Date.now()-86400000),end=new Date(Date.now()+86400000*30);
  async function shop(slug,paid=true){
-   const store=await prisma.store.create({data:{name:'Synthetic '+slug,slug,country:'India',currency:'INR',
-    settings:{create:{invoicePrefix:'TEST',invoiceCounter:1,taxEnabled:true,taxPercentage:18,timezone:'Asia/Kolkata',paymentCash:true,paymentUPI:true,paymentCard:true}}}});
+   const store=await prisma.store.create({data:{name:isolatedName&&slug===splitFixture?slug:'Synthetic '+slug,slug,country:'India',currency:'INR',
+    settings:{create:{invoicePrefix:'TEST',invoiceCounter:1,taxEnabled:true,taxPercentage:18,timezone:'Asia/Kolkata',paymentCash:true,paymentUPI:true,paymentCard:true,merchantUpiVpa:slug.replaceAll('-','.')+'@merchant.test'}}}});
    const owner=await prisma.user.create({data:{storeId:store.id,name:'Synthetic owner',email:slug+'@example.invalid',passwordHash:'not-a-login-hash',role:'OWNER'}});
    if(paid){
      const sub=await prisma.subscription.create({data:{storeId:store.id,planId:plan.id,billingCountryId:country.id,status:'ACTIVE',billingCycle:'MONTHLY',currency:'INR',agreedPrice:299,featureSnapshot:{posBilling:true,taxBilling:true,inventory:true,barcodeScanning:true},periodStartedAt:start,periodEndsAt:end}});
@@ -53,14 +58,16 @@ try{
    }
    return {store,owner};
  }
- const A=await shop('pos-test-a'),B=await shop('pos-test-b'),unpaid=await shop('pos-test-unpaid',false);
+ const A=await shop(splitFixture??'pos-test-a'),B=await shop('pos-test-b'),unpaid=await shop('pos-test-unpaid',false);
  const cashier=await prisma.user.create({data:{storeId:A.store.id,name:'Synthetic cashier',email:'cashier@example.invalid',passwordHash:'not-a-login-hash',role:'CASHIER'}});
  const staff=await prisma.user.create({data:{storeId:A.store.id,name:'Synthetic staff',email:'staff@example.invalid',passwordHash:'not-a-login-hash',role:'STAFF'}});
  const owner=A.owner,other=B.owner,storeId=A.store.id;
  const {default:app}=await import('../dist/app.js');
  const {default:posRouter}=await import('../dist/routes/pos.routes.js');
  const {default:productRouter}=await import('../dist/routes/product.routes.js');
+ const {default:platformRouter}=await import('../dist/routes/platform.routes.js');
  app.use(pos,posRouter);app.use(products,productRouter);
+ app.use('/api/platform',platformRouter);
  const routes={suppliers:'supplier',purchases:'purchase',customers:'customer',credit:'credit',expenses:'expense',reports:'reports',dashboard:'dashboard',staff:'staff','cash-register':'cashRegister','sales-returns':'salesReturns',inventory:'inventory'};
  for(const [path,file] of Object.entries(routes)){
   const {default:router}=await import('../dist/routes/'+file+'.routes.js');
@@ -301,6 +308,21 @@ try{
  assert.equal(await stock(gapProduct.id),11);
  console.log('PASS: identical manual stock movement requests apply only once');
  assert.equal(await prisma.paymentWebhookEvent.count(),0);
+ await test('Super Admin merchant and subscription revenue remain separate and currency-scoped',async()=>{
+  const admin=await prisma.platformAdmin.create({data:{name:'Synthetic analytics admin',email:'analytics-'+uid()+'@example.invalid',passwordHash:'disabled',role:'SUPER_ADMIN'}});
+  const rawToken=randomBytes(32).toString('hex');
+  await prisma.platformAdminSession.create({data:{adminId:admin.id,tokenHash:createHash('sha256').update(rawToken).digest('hex'),expiresAt:new Date(Date.now()+60000)}});
+  const response=await fetch(base+'/api/platform/merchant-payment-analytics',{headers:{Authorization:'Bearer '+rawToken}});
+  assert.equal(response.status,200);
+  const body=await response.json();assert.equal(body.success,true);
+  const data=body.data;
+  const merchant=Number(data.merchantCollections.find(row=>row.currency==='INR')?.amount??0);
+  const subscriptions=Number(data.platformSubscriptionRevenue.filter(row=>row.currency==='INR').reduce((sum,row)=>sum+Number(row.amount),0));
+  const merchantDb=Number((await prisma.payment.aggregate({where:{sale:{status:'COMPLETED'}},_sum:{amount:true}}))._sum.amount??0);
+  const subscriptionDb=Number((await prisma.subscriptionPayment.aggregate({where:{status:'PAID'},_sum:{totalAmount:true}}))._sum.totalAmount??0);
+  assert.equal(merchant,merchantDb);assert.equal(subscriptions,subscriptionDb);
+  assert.match(data.separation,/separate reports/);
+ });
  console.log('ACTUAL BUSINESS OPERATIONS HTTP REGRESSIONS PASSED: '+count);
 
 }finally{

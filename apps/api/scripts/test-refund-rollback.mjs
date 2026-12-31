@@ -5,8 +5,8 @@ import {randomUUID as uid} from 'node:crypto';
 import {PrismaPg} from '@prisma/adapter-pg';
 import {PrismaClient} from '../dist/generated/prisma/index.js';
 
-const name=process.env.MB_MIGRATION_CLONE;
-assert.match(name, /^mb_migration_[a-f0-9]{24}$/);
+const name=process.env.MB_MERCHANT_PAYMENT_DB??process.env.MB_MIGRATION_CLONE;
+assert.match(name, /^(?:mb_migration_[a-f0-9]{24}|mb_mp_rehearsal_[a-f0-9]{12})$/);
 const url=new URL(process.env.DATABASE_URL);
 assert.equal(url.origin,'null'); // PostgreSQL is a non-HTTP URL.
 assert.equal(url.protocol,'postgresql:');

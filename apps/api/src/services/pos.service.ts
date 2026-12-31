@@ -22,18 +22,22 @@ export async function splitEnabledForStore(
 ): Promise<boolean> {
   if (isPosTestSplitEnabled()) return true;
   const slug = process.env.MB_POS_SPLIT_FIXTURE;
+  const configuredTestDb = process.env.MB_MERCHANT_PAYMENT_DB;
+  const isolatedDb = configuredTestDb && /^mb_mp_rehearsal_[a-f0-9]{12}$/.test(configuredTestDb)
+    ? configuredTestDb
+    : "manabusiness_test";
   if (process.env.NODE_ENV !== "test" ||
       process.env.ENABLE_POS_TEST_SPLIT_PAYMENTS !== "true" ||
       process.env.MB_POS_TEST_CONFIRMED !== "yes" ||
-      process.env.MB_POS_ISOLATED_DB !== "manabusiness_test" ||
+      process.env.MB_POS_ISOLATED_DB !== isolatedDb ||
       !slug || !/^race-[0-9a-f-]{36}$/.test(slug)) return false;
 
   const url = new URL(process.env.DATABASE_URL ?? "");
   if (url.protocol !== "postgresql:" || url.host !== "127.0.0.1:5432" ||
-      url.pathname !== "/manabusiness_test" || url.search || url.hash) return false;
+      url.pathname !== `/${isolatedDb}` || url.search || url.hash) return false;
 
   const [row] = await tx.$queryRaw<{ allowed: boolean }[]>`
-    SELECT current_database() = 'manabusiness_test'
+    SELECT current_database() = ${isolatedDb}
       AND host(inet_server_addr()) = '127.0.0.1'
       AND inet_server_port() = 5432
       AND NOT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user)
