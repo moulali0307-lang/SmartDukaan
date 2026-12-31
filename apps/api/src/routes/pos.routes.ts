@@ -3,6 +3,7 @@ import { isCheckoutEnabled } from "../lib/currency.js";
 import { prisma as invoiceDb } from "../lib/prisma.js";
 import { authenticate as invoiceAuth, authorize as invoiceRole, type AuthenticatedRequest as InvoiceRequest } from "../middleware/auth.middleware.js";
 import { prisma } from "../lib/prisma.js";
+import { merchantSettlementSchema } from "../validators/merchantPayments.validator.js";
 
 import { Router } from "express";
 import type { Response } from "express";
@@ -28,6 +29,48 @@ import {
 const router = Router();
 
 router.use(authenticate);
+
+router.put("/payments/:paymentId/settlement", authorize("OWNER", "MANAGER"), async (req: AuthenticatedRequest, res) => {
+  const parsed = merchantSettlementSchema.safeParse(req.body);
+  const paymentId = String(req.params.paymentId ?? "");
+  if (!parsed.success || !paymentId || paymentId.length > 100) {
+    return res.status(400).json({ success: false, message: "Enter a valid settlement reference" });
+  }
+  try {
+    const result = await prisma.$transaction(async tx => {
+      const payment = await tx.payment.findFirst({
+        where: { id: paymentId, sale: { storeId: req.auth!.storeId } },
+        select: { id: true, method: true, settlementStatus: true, settlementReference: true }
+      });
+      if (!payment) return { status: 404 as const };
+      if (payment.method === "CASH") return { status: 409 as const };
+      if (payment.settlementStatus === "SETTLED") {
+        return payment.settlementReference === parsed.data.settlementReference
+          ? { status: 200 as const, payment }
+          : { status: 409 as const };
+      }
+      const duplicate = await tx.payment.findFirst({
+        where: { settlementReference: parsed.data.settlementReference, sale: { storeId: req.auth!.storeId }, id: { not: paymentId } },
+        select: { id: true }
+      });
+      if (duplicate) return { status: 409 as const };
+      const updated = await tx.payment.updateMany({
+        where: { id: paymentId, settlementStatus: { in: ["UNRECONCILED", "RECONCILIATION_REQUIRED"] }, sale: { storeId: req.auth!.storeId } },
+        data: { settlementStatus: "SETTLED", settlementReference: parsed.data.settlementReference, settlementMode: "MANUAL", settledByUserId: req.auth!.userId, settledAt: new Date() }
+      });
+      if (updated.count !== 1) return { status: 409 as const };
+      const saved = await tx.payment.findUniqueOrThrow({ where: { id: paymentId } });
+      await tx.merchantPaymentAudit.create({
+        data: { storeId: req.auth!.storeId, paymentId, userId: req.auth!.userId, action: "MANUAL_SETTLEMENT_RECORDED", details: { settlementReference: parsed.data.settlementReference } }
+      });
+      return { status: 200 as const, payment: saved };
+    }, { isolationLevel: "Serializable" });
+    if (result.status !== 200) return res.status(result.status).json({ success: false, message: result.status === 404 ? "Payment not found" : "Payment cannot be reconciled with this reference" });
+    return res.json({ success: true, message: "Manual bank settlement recorded; provider verification was not performed", data: result.payment });
+  } catch {
+    return res.status(409).json({ success: false, message: "Settlement changed concurrently; reload and retry" });
+  }
+});
 
 // Search products for POS billing.
 router.get(
@@ -152,6 +195,7 @@ router.get(
       const store = await prisma.store.findUnique({
         where: { id: req.auth!.storeId },
         select: {
+          name: true,
           currency: true,
           country: true,
           settings: {
@@ -160,7 +204,8 @@ router.get(
               taxPercentage: true,
               paymentCash: true,
               paymentUPI: true,
-              paymentCard: true
+              paymentCard: true,
+              merchantUpiVpa: true
             }
           }
         }
@@ -176,6 +221,7 @@ router.get(
       return res.json({
         success: true,
         data: {
+          storeName: store.name,
           currency: store.currency.trim().toUpperCase(),
           country: store.country,
           checkoutEnabled: isCheckoutEnabled(store.currency),
@@ -185,8 +231,11 @@ router.get(
             ? Number(store.settings.taxPercentage)
             : 0,
           paymentCash: store.settings.paymentCash,
-          paymentUPI: store.settings.paymentUPI && store.currency === "INR" && store.country === "India",
-          paymentCard: store.settings.paymentCard
+          paymentUPI: store.settings.paymentUPI && store.currency === "INR" && store.country === "India" && Boolean(store.settings.merchantUpiVpa),
+          paymentCard: store.settings.paymentCard,
+          merchantUpiVpa: store.country === "India" && store.currency === "INR" ? store.settings.merchantUpiVpa : null,
+          merchantQrVerification: "MANUAL_CONFIRMATION_REQUIRED",
+          razorpayRouteEnabled: false
         }
       });
     } catch (error) {

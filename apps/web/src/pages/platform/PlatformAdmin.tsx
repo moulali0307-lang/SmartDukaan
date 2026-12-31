@@ -59,6 +59,14 @@ type Overview = {
   recentStores: Shop[];
 };
 
+type MerchantPaymentAnalytics = {
+  merchantCollections: { currency: string; count: number; amount: string }[];
+  merchantRefunds: { currency: string; count: number; amount: string }[];
+  merchantStates: { currency: string; method: string; confirmationStatus: string; settlementStatus: string; count: number; amount: string }[];
+  platformSubscriptionRevenue: { currency: string; status: string; count: number; amount: string }[];
+  separation: string;
+};
+
 type Country = {
   id: string;
   code: string;
@@ -211,6 +219,7 @@ export default function PlatformAdmin() {
     return () => window.cancelAnimationFrame(frame);
   }, [tab, token]);
   const [overview, setOverview] = useState<Overview | null>(null);
+  const [merchantPaymentAnalytics, setMerchantPaymentAnalytics] = useState<MerchantPaymentAnalytics | null>(null);
   const [stores, setStores] = useState<Shop[]>([]);
 
   const [logs, setLogs] = useState<Audit[]>([]);
@@ -965,10 +974,11 @@ export default function PlatformAdmin() {
         const options = { signal: controller.signal };
 
         if (tab === "dashboard") {
-          const data = await platformRequest<Overview>(
-            "/dashboard", token, options
-          );
-          if (active) setOverview(data);
+          const [data, paymentData] = await Promise.all([
+            platformRequest<Overview>("/dashboard", token, options),
+            platformRequest<MerchantPaymentAnalytics>("/merchant-payment-analytics", token, options)
+          ]);
+          if (active) { setOverview(data); setMerchantPaymentAnalytics(paymentData); }
         }
 
         if (tab === "stores") {
@@ -1493,6 +1503,20 @@ export default function PlatformAdmin() {
                   );
                 })}
               </div>
+
+              <section className="pa-panel">
+                <h3>Merchant collections and platform subscription revenue</h3>
+                <p>{merchantPaymentAnalytics?.separation ?? "Loading separate financial summaries..."}</p>
+                <div className="pa-table-wrap"><table className="pa-table"><thead><tr><th>Revenue stream</th><th>Currency</th><th>Count</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+                  {(merchantPaymentAnalytics?.merchantCollections ?? []).map((row, index) => <tr key={`merchant-${row.currency}-${index}`}><td>Shop merchant collections</td><td>{row.currency}</td><td>{row.count}</td><td>{row.amount}</td><td>Recorded POS collections</td></tr>)}
+                  {(merchantPaymentAnalytics?.merchantRefunds ?? []).map((row, index) => <tr key={`refund-${row.currency}-${index}`}><td>Completed shop refunds</td><td>{row.currency}</td><td>{row.count}</td><td>{row.amount}</td><td>Manual or cash refund records</td></tr>)}
+                  {(merchantPaymentAnalytics?.platformSubscriptionRevenue ?? []).map((row, index) => <tr key={`subscription-${row.currency}-${index}`}><td>Platform subscription revenue</td><td>{row.currency}</td><td>{row.count}</td><td>{row.amount}</td><td>{row.status}</td></tr>)}
+                </tbody></table></div>
+                <h4>Merchant payment confirmation and settlement states</h4>
+                <div className="pa-table-wrap"><table className="pa-table"><thead><tr><th>Currency</th><th>Method</th><th>Confirmation</th><th>Settlement</th><th>Count</th><th>Amount</th></tr></thead><tbody>
+                  {(merchantPaymentAnalytics?.merchantStates ?? []).map((row, index) => <tr key={`${row.currency}-${row.method}-${row.confirmationStatus}-${row.settlementStatus}-${index}`}><td>{row.currency}</td><td>{row.method}</td><td>{row.confirmationStatus}</td><td>{row.settlementStatus}</td><td>{row.count}</td><td>{row.amount}</td></tr>)}
+                </tbody></table></div>
+              </section>
 
               <section className="pa-panel">
                 <h3>Recently Registered Shops</h3>

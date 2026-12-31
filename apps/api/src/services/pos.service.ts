@@ -5,6 +5,7 @@ import { Prisma } from "../generated/prisma/index.js";
 import { prisma } from "../lib/prisma.js";
 import type { CreateSaleInput } from "../validators/pos.validator.js";
 import { createCheckoutHash } from "./pos-idempotency.service.js";
+import { createMerchantTransactionReference } from "../validators/merchantPayments.validator.js";
 
 // Original disposable POS suite. The local certification fixture has a separate guard below.
 export function isPosTestSplitEnabled() {
@@ -358,6 +359,7 @@ const productIds = [...quantities.keys()];
         paymentCash: true,
         paymentUPI: true,
         paymentCard: true,
+        merchantUpiVpa: true,
         taxPercentage: true,
         invoicePrefix: true,
         invoiceCounter: true,
@@ -367,7 +369,7 @@ const productIds = [...quantities.keys()];
 
     const allowedPayments = {
       CASH: settings.paymentCash,
-      UPI: settings.paymentUPI && saleCurrency === "INR" && store.country === "India",
+      UPI: settings.paymentUPI && saleCurrency === "INR" && store.country === "India" && Boolean(settings.merchantUpiVpa),
       CARD: settings.paymentCard
     };
 
@@ -390,7 +392,14 @@ const productIds = [...quantities.keys()];
       .add(taxAmount)
       .toDecimalPlaces(2);
 
-    const paymentRows: { method: "CASH" | "UPI" | "CARD"; amount: Prisma.Decimal }[] = [];
+    const paymentRows: { method: "CASH" | "UPI" | "CARD"; amount: Prisma.Decimal; transactionReference: string; confirmationStatus: "MANUAL_CONFIRMED"; confirmationMode: "MANUAL"; merchantDestination: string | null; confirmedByUserId: string; confirmedAt: Date }[] = [];
+    const paymentRow = (method: "CASH" | "UPI" | "CARD", amount: Prisma.Decimal) => ({
+      method, amount, transactionReference: createMerchantTransactionReference(),
+      confirmationStatus: "MANUAL_CONFIRMED" as const,
+      confirmationMode: "MANUAL" as const,
+      merchantDestination: method === "UPI" ? settings.merchantUpiVpa : null,
+      confirmedByUserId: userId, confirmedAt: new Date()
+    });
     if (input.paymentMethod === "SPLIT") {
       if (saleCurrency !== "INR" || !(await splitEnabledForStore(storeId, tx))) {
         throw new CheckoutConflictError("Split checkout is not enabled.");
@@ -405,13 +414,13 @@ const productIds = [...quantities.keys()];
         }
         const amount = new Prisma.Decimal(p.amount);
         if (!amount.isFinite() || amount.lte(0)) throw new CheckoutConflictError("Invalid split payment amount.");
-        paymentRows.push({method:p.method,amount});
+        paymentRows.push(paymentRow(p.method, amount));
       }
       if (!paymentRows.reduce((sum,p)=>sum.plus(p.amount),new Prisma.Decimal(0)).eq(totalAmount)) {
         throw new CheckoutConflictError("Split payment total differs from server invoice total.");
       }
     } else {
-      paymentRows.push({method:input.paymentMethod, amount:totalAmount});
+      paymentRows.push(paymentRow(input.paymentMethod, totalAmount));
     }
 
     const invoiceNumber =
@@ -613,6 +622,16 @@ const productIds = [...quantities.keys()];
         },
         payments: true,
       },
+    });
+
+    await tx.merchantPaymentAudit.createMany({
+      data: completedSale.payments.map(payment => ({
+        storeId,
+        paymentId: payment.id,
+        userId,
+        action: "MANUAL_PAYMENT_RECORDED",
+        details: { method: payment.method, amount: payment.amount.toString(), confirmationStatus: "MANUAL_CONFIRMED" }
+      }))
     });
 
     // Serial allocations must execute inside

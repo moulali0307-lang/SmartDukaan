@@ -1,5 +1,6 @@
 
 import { z } from "zod";
+import { isValidMerchantUpiVpa } from "./merchantPayments.validator.js";
 
 const optionalPhone = z.string().trim().refine(
   (value) => value === "" || /^[0-9]{10}$/.test(value),
@@ -47,5 +48,12 @@ export const updateSettingsSchema = z.object({
   (data) => Object.keys(data).length > 0,
   { message: "At least one setting must be provided" }
 );
+
+export const merchantUpiSettingsSchema = z.object({
+  upiVpa: z.string().trim().toLowerCase().max(100).refine(
+    value => value === "" || isValidMerchantUpiVpa(value),
+    "Enter a valid merchant UPI ID"
+  )
+}).strict();
 
 export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;

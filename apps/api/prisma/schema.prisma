@@ -61,6 +61,7 @@ model Store {
   updatedAt DateTime   @updatedAt
   sales     Sale[]
   suppliers Supplier[]
+  paymentAudits MerchantPaymentAudit[]
 
   purchases Purchase[]
   expenses  Expense[]
@@ -95,6 +96,10 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   sales     Sale[]
+  paymentAudits MerchantPaymentAudit[]
+  confirmedPayments Payment[] @relation("PaymentConfirmedBy")
+  settledPayments Payment[] @relation("PaymentSettledBy")
+  confirmedRefunds SaleRefund[] @relation("RefundConfirmedBy")
 
   purchases Purchase[]
   expenses  Expense[]
@@ -130,6 +135,7 @@ model StoreSetting {
   paymentCash      Boolean @default(true)
   paymentUPI       Boolean @default(true)
   paymentCard      Boolean @default(true)
+  merchantUpiVpa   String? @db.VarChar(100)
   salesAlerts      Boolean @default(true)
   expiryAlerts     Boolean @default(true)
   paymentReminders Boolean @default(true)
@@ -300,12 +306,59 @@ model Payment {
   method    PaymentMethod
   amount    Decimal       @db.Decimal(12, 2)
   reference String?
+  transactionReference String @unique @db.VarChar(80)
+  confirmationStatus PaymentConfirmationStatus @default(MANUAL_CONFIRMED)
+  settlementStatus PaymentSettlementStatus @default(UNRECONCILED)
+  confirmationMode String @default("MANUAL") @db.VarChar(30)
+  merchantDestination String? @db.VarChar(100)
+  confirmedByUserId String?
+  confirmedAt DateTime?
+  providerReference String? @db.VarChar(150)
+  settlementReference String? @db.VarChar(150)
+  settlementMode String @default("MANUAL") @db.VarChar(30)
+  settledByUserId String?
+  settledAt DateTime?
 
   sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  confirmedBy User? @relation("PaymentConfirmedBy", fields: [confirmedByUserId], references: [id], onDelete: SetNull)
+  settledBy User? @relation("PaymentSettledBy", fields: [settledByUserId], references: [id], onDelete: SetNull)
+  audits MerchantPaymentAudit[]
 
   createdAt DateTime @default(now())
 
   @@index([saleId])
+  @@index([confirmationStatus, createdAt])
+  @@index([settlementStatus, createdAt])
+}
+
+enum PaymentConfirmationStatus {
+  PENDING
+  VERIFIED
+  MANUAL_CONFIRMED
+  FAILED
+}
+
+enum PaymentSettlementStatus {
+  UNRECONCILED
+  SETTLED
+  RECONCILIATION_REQUIRED
+}
+
+model MerchantPaymentAudit {
+  id        String   @id @default(cuid())
+  storeId   String
+  paymentId String?
+  userId    String?
+  action    String   @db.VarChar(50)
+  details   Json?
+  createdAt DateTime @default(now())
+
+  store   Store   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([storeId, createdAt])
+  @@index([paymentId, createdAt])
 }
 
 enum StockMovementType {
@@ -725,6 +778,9 @@ model SaleRefund {
   amount         Decimal       @db.Decimal(12, 2)
   status         RefundStatus  @default(PENDING)
   reference      String?       @db.VarChar(150)
+  confirmationMode String      @default("MANUAL") @db.VarChar(30)
+  confirmedByUserId String?
+  confirmedAt DateTime?
   notes          String?
   refundedAt     DateTime?
   createdAt      DateTime      @default(now())
@@ -732,6 +788,7 @@ model SaleRefund {
 
   saleReturn   SaleReturn    @relation(fields: [saleReturnId], references: [id], onDelete: Restrict)
   cashRegister CashRegister? @relation(fields: [cashRegisterId], references: [id], onDelete: Restrict)
+  confirmedBy User? @relation("RefundConfirmedBy", fields: [confirmedByUserId], references: [id], onDelete: SetNull)
 
   @@index([saleReturnId])
   @@index([cashRegisterId])

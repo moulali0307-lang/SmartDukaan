@@ -580,6 +580,29 @@ router.get("/payments", authenticate, async (
         ORDER BY m.method
       `;
 
+      const merchantLedger = await tx.payment.findMany({
+        where: { sale: { storeId, status: "COMPLETED" }, createdAt: { gte: start, lt: end } },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 1000,
+        select: {
+          transactionReference: true, method: true, amount: true, confirmationStatus: true,
+          settlementStatus: true, confirmationMode: true, merchantDestination: true,
+          providerReference: true, settlementReference: true, settlementMode: true, settledAt: true, createdAt: true,
+          sale: { select: { invoiceNumber: true, currency: true } }
+        }
+      });
+
+      const paymentStateSummary = await tx.payment.groupBy({
+        by: ["confirmationStatus", "settlementStatus"],
+        where: { sale: { storeId, status: "COMPLETED" }, createdAt: { gte: start, lt: end } },
+        _count: { _all: true }, _sum: { amount: true }
+      });
+      const paymentAuditEvents = await tx.merchantPaymentAudit.findMany({
+        where: { storeId, createdAt: { gte: start, lt: end } },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1000,
+        select: { action: true, details: true, createdAt: true, user: { select: { name: true } } }
+      });
+
       const dailyPayments = await tx.$queryRaw<{
         date: string;
         collections: string;
@@ -651,6 +674,9 @@ router.get("/payments", authenticate, async (
         },
         summary,
         paymentMethods,
+        merchantLedger,
+        paymentStateSummary,
+        paymentAuditEvents,
         dailyPayments,
         scope: {
           includesSalePayments: true,

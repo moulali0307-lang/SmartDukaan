@@ -5,11 +5,21 @@ Smart retail billing, inventory and business management platform.
 Mana Business is a multi-tenant retail management application designed
 for small shops, supermarkets and growing businesses.
 
-## Development checkpoint, 29 December 2026
+## Development checkpoint, 31 December 2026
 
 **Local verification passed. Production launch remains on hold.** Live payments and production split billing remain disabled. The Vercel API rewrite targets staging.
 
 The application includes store registration, role-based access, POS billing, barcode inventory, customer and supplier ledgers, offline cash replay, returns, cash registers and financial reports. Public pages cover features, subscription pricing, company and founder information and contact details. The build generates search metadata, structured data, robots.txt and a sitemap. Set a verified public origin and contact address before indexing.
+
+### Merchant payment execution batch
+
+Shop owners can configure an India/INR merchant UPI ID. POS can render a local invoice-amount UPI QR addressed to that shop, and cash/UPI/card collections are explicitly recorded as manual confirmations. A unique payment reference, separate confirmation and settlement states, manual bank settlement reference, refund audit events, store ledger report fields, and Super Admin merchant/subscription revenue separation are implemented. Razorpay Route is disabled. API and web builds passed. Contract tests cover destination and settlement input validation; isolated database transaction, refund concurrency, and provider verification tests remain blocked because the active API environment resolves to the protected `manabusiness` database and no merchant provider test environment is approved. See [merchant payment and settlement behavior](docs/deployment/Merchant-payment-settlement.md).
+
+### Batch 2 verification
+
+First-time plan selection now enforces active-user and shop limits before writing a subscription. The API build and targeted tests passed. In the local payment sandbox, two synthetic failed-payment events verified durable inbox deduplication and retries without contacting Razorpay. AutoPay mandate and renewal tests used simulated records. They do not certify bank authorization or settlement.
+
+Set EXPO_PUBLIC_WEB_URL to the trusted HTTPS web origin for every packaged build, including internal previews. Manual address entry is available only in development. The WebView now routes requests through the app's navigation checks before handing off approved WhatsApp links. Mobile typecheck and offline Android and iOS exports passed. See the [Batch 2 checklist](docs/deployment/O-series-checklist.md#batch-2) for test boundaries and remaining device checks.
 
 ### Batch 1 verification
 
@@ -44,6 +54,7 @@ Verify hosting settings, mail delivery, trusted mobile URL, production API routi
 - Staff and role management
 - Invoice and receipt management
 - Subscription management foundations
+- Merchant-directed UPI payment requests and manual payment/settlement ledger
 - Super Admin and regional administration
 
 ## Global Business Architecture

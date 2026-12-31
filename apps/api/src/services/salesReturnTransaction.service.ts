@@ -348,7 +348,7 @@ export async function createSalesReturn(
         for (const allocation of allocations) {
           const isCash = allocation.method === "CASH";
 
-          await tx.saleRefund.create({
+          const refund = await tx.saleRefund.create({
             data: {
               saleReturnId: saleReturn.id,
               method: allocation.method,
@@ -359,6 +359,8 @@ export async function createSalesReturn(
               status: isCash
                 ? "COMPLETED"
                 : "PENDING",
+              confirmedByUserId: isCash ? userId : null,
+              confirmedAt: isCash ? new Date() : null,
               refundedAt: isCash
                 ? new Date()
                 : null,
@@ -369,6 +371,14 @@ export async function createSalesReturn(
                 ? "Cash refund recorded against open cash register."
                 : "Awaiting external refund confirmation.",
             },
+          });
+          await tx.merchantPaymentAudit.create({
+            data: {
+              storeId,
+              userId,
+              action: isCash ? "CASH_REFUND_RECORDED" : "EXTERNAL_REFUND_PENDING",
+              details: { refundId: refund.id, method: refund.method, amount: refund.amount.toString(), status: refund.status, confirmationMode: "MANUAL" }
+            }
           });
         }
 

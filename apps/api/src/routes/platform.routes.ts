@@ -80,6 +80,46 @@ router.get("/dashboard", async (_req, res, next) => {
   }
 });
 
+router.get("/merchant-payment-analytics", async (_req, res, next) => {
+  try {
+    const [merchantCollections, merchantRefunds, merchantStates, subscriptionRevenue] = await Promise.all([
+      prisma.$queryRaw<{ currency: string; count: number; amount: string }[]>`
+        SELECT COALESCE(s.currency, 'UNKNOWN') AS currency, COUNT(p.id)::int AS count,
+          COALESCE(SUM(p.amount), 0)::text AS amount
+        FROM "Payment" p INNER JOIN "Sale" s ON s.id = p."saleId"
+        WHERE s.status = 'COMPLETED'
+        GROUP BY s.currency ORDER BY s.currency` ,
+      prisma.$queryRaw<{ currency: string; count: number; amount: string }[]>`
+        SELECT COALESCE(s.currency, 'UNKNOWN') AS currency, COUNT(rf.id)::int AS count,
+          COALESCE(SUM(rf.amount), 0)::text AS amount
+        FROM "SaleRefund" rf INNER JOIN "SaleReturn" r ON r.id = rf."saleReturnId"
+        INNER JOIN "Sale" s ON s.id = r."saleId" AND s."storeId" = r."storeId"
+        WHERE rf.status = 'COMPLETED' AND s.status = 'COMPLETED'
+        GROUP BY s.currency ORDER BY s.currency`,
+      prisma.$queryRaw<{ currency: string; confirmationStatus: string; settlementStatus: string; method: string; count: number; amount: string }[]>`
+        SELECT COALESCE(s.currency, 'UNKNOWN') AS currency, p."confirmationStatus"::text AS "confirmationStatus",
+          p."settlementStatus"::text AS "settlementStatus", p.method::text AS method,
+          COUNT(*)::int AS count, COALESCE(SUM(p.amount), 0)::text AS amount
+        FROM "Payment" p INNER JOIN "Sale" s ON s.id = p."saleId"
+        WHERE s.status = 'COMPLETED'
+        GROUP BY s.currency, p."confirmationStatus", p."settlementStatus", p.method
+        ORDER BY s.currency, p."confirmationStatus", p."settlementStatus", p.method`,
+      prisma.subscriptionPayment.groupBy({
+        by: ["currency", "status"],
+        _count: { _all: true }, _sum: { totalAmount: true },
+        where: { status: "PAID" }
+      })
+    ]);
+    res.json({ success: true, data: {
+      merchantCollections,
+      merchantRefunds,
+      merchantStates,
+      platformSubscriptionRevenue: subscriptionRevenue.map(row => ({ currency: row.currency, status: row.status, count: row._count._all, amount: row._sum.totalAmount?.toString() ?? "0" })),
+      separation: "Merchant sale collections and platform subscription revenue are separate reports. Merchant funds are not collected by the platform."
+    } });
+  } catch (error) { next(error); }
+});
+
 router.get("/stores", async (req, res, next) => {
   try {
     const rawPage = Number(req.query.page ?? 1);

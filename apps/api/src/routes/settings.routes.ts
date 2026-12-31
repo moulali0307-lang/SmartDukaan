@@ -10,14 +10,42 @@ import {
 
 import {
   updateSettingsSchema,
+  merchantUpiSettingsSchema,
 } from "../validators/settings.validator.js";
 
 import {
   getStoreSettings,
+  getMerchantUpiSettings,
+  updateMerchantUpiSettings,
   updateStoreSettings,
 } from "../services/settings.service.js";
 
 const router = Router();
+
+router.get("/merchant-upi", authenticate, authorize("OWNER"), async (req: AuthenticatedRequest, res) => {
+  try {
+    return res.json({ success: true, data: await getMerchantUpiSettings(req.auth!.storeId) });
+  } catch (error) {
+    if (error instanceof Error && error.message === "STORE_SETTINGS_NOT_FOUND") {
+      return res.status(404).json({ success: false, message: "Store settings not found" });
+    }
+    return res.status(500).json({ success: false, message: "Unable to load merchant payment settings" });
+  }
+});
+
+router.put("/merchant-upi", authenticate, authorize("OWNER"), async (req: AuthenticatedRequest, res) => {
+  const parsed = merchantUpiSettingsSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, message: "Invalid merchant UPI settings" });
+  try {
+    const data = await updateMerchantUpiSettings(req.auth!.storeId, req.auth!.userId, parsed.data.upiVpa);
+    return res.json({ success: true, data });
+  } catch (error) {
+    if (error instanceof Error && error.message === "MERCHANT_UPI_COUNTRY_UNAVAILABLE") {
+      return res.status(409).json({ success: false, message: "Merchant UPI is available only for India INR shops" });
+    }
+    return res.status(500).json({ success: false, message: "Unable to save merchant payment settings" });
+  }
+});
 
 // GET /api/settings
 // Load settings for the authenticated store.

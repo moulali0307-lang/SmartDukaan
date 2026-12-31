@@ -71,6 +71,8 @@ export default function Settings() {
   const [active, setActive] = useState<SettingSection>("store");
   const [search, setSearch] = useState("");
   const [settings, setSettings] = useState(defaultSettings);
+  const [merchantUpi, setMerchantUpi] = useState("");
+  const [originalMerchantUpi, setOriginalMerchantUpi] = useState("");
   const [saved, setSaved] = useState(false);
 
   const { userRole, storeId } = useOutletContext<{
@@ -105,6 +107,12 @@ export default function Settings() {
     setRegionalError("");
     setSaveError("");
     setSaved(false);
+
+    if (userRole === "OWNER") {
+      apiRequest<{ data: { upiVpa: string } }>("/api/settings/merchant-upi")
+        .then(result => { if (active) { setMerchantUpi(result.data.upiVpa); setOriginalMerchantUpi(result.data.upiVpa); } })
+        .catch(() => { if (active) setSaveError("Unable to load merchant UPI settings."); });
+    }
 
     apiRequest<{
       data: Record<string, unknown> & {
@@ -249,7 +257,8 @@ export default function Settings() {
       }
     }
 
-    if (!Object.keys(payload).length) {
+    const merchantUpiChanged = userRole === "OWNER" && merchantUpi !== originalMerchantUpi;
+    if (!Object.keys(payload).length && !merchantUpiChanged) {
       setSaveError("No changes to save.");
       return;
     }
@@ -257,21 +266,22 @@ export default function Settings() {
     setSaving(true);
 
     try {
-      const result = await apiRequest<{
-        data: Record<string, unknown>;
-      }>("/api/settings", {
-        method: "PATCH",
-        body: JSON.stringify(payload)
-      });
-
-      const updated: Record<string, string> = {};
-
-      for (const key of Object.keys(defaultSettings)) {
-        updated[key] = String(result.data[key] ?? "");
+      if (Object.keys(payload).length) {
+        const result = await apiRequest<{ data: Record<string, unknown> }>("/api/settings", {
+          method: "PATCH", body: JSON.stringify(payload)
+        });
+        const updated: Record<string, string> = {};
+        for (const key of Object.keys(defaultSettings)) updated[key] = String(result.data[key] ?? "");
+        setSettings(updated);
+        setOriginal(updated);
       }
-
-      setSettings(updated);
-      setOriginal(updated);
+      if (merchantUpiChanged) {
+        const result = await apiRequest<{ data: { upiVpa: string } }>("/api/settings/merchant-upi", {
+          method: "PUT", body: JSON.stringify({ upiVpa: merchantUpi })
+        });
+        setMerchantUpi(result.data.upiVpa);
+        setOriginalMerchantUpi(result.data.upiVpa);
+      }
       setSaved(true);
 
     } catch (error) {
@@ -398,6 +408,13 @@ export default function Settings() {
              regional.currency === "INR"
               ? toggleField("UPI Payments", "paymentUPI")
               : <p>UPI is unavailable for this store region.</p>}
+            {userRole === "OWNER" && regional?.country === "India" && regional.currency === "INR" && (
+              <label className="sd-field">
+                <span>Shop merchant UPI ID (customer funds go directly to this merchant)</span>
+                <input value={merchantUpi} onChange={event => setMerchantUpi(event.target.value)} placeholder="merchant@bank" autoComplete="off" />
+              </label>
+            )}
+            {regional?.country === "India" && regional.currency === "INR" && <p>UPI QR payments require the cashier to check the merchant account and confirm manually. A scan or screenshot is not payment verification.</p>}
             {toggleField("Card Payments", "paymentCard")}
             <div className="sd-subheading">Invoice Footer</div>
             <textarea

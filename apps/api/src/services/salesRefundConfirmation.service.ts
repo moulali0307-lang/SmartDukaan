@@ -128,6 +128,9 @@ export async function confirmSalesRefund(
             status: "COMPLETED",
             reference: paymentReference,
             refundedAt: new Date(),
+            confirmationMode: "MANUAL",
+            confirmedByUserId: userId,
+            confirmedAt: new Date(),
             notes: `External refund manually confirmed by user ${userId}.`,
           },
         });
@@ -139,11 +142,18 @@ export async function confirmSalesRefund(
           );
         }
 
-        return tx.saleRefund.findUniqueOrThrow({
+        const confirmed = await tx.saleRefund.findUniqueOrThrow({
           where: {
             id: refundId,
           },
         });
+        await tx.merchantPaymentAudit.create({
+          data: {
+            storeId, userId, action: "EXTERNAL_REFUND_MANUALLY_CONFIRMED",
+            details: { refundId, method: confirmed.method, amount: confirmed.amount.toString() }
+          }
+        });
+        return confirmed;
       },
       {
         isolationLevel:

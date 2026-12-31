@@ -190,3 +190,36 @@ export async function updateStoreSettings(
 
   return getStoreSettings(storeId);
 }
+
+export async function getMerchantUpiSettings(storeId: string) {
+  const store = await prisma.store.findUnique({
+    where: { id: storeId },
+    select: { country: true, currency: true, settings: { select: { merchantUpiVpa: true } } }
+  });
+  if (!store?.settings) throw new Error("STORE_SETTINGS_NOT_FOUND");
+  return {
+    enabled: store.country === "India" && store.currency.toUpperCase() === "INR" && Boolean(store.settings.merchantUpiVpa),
+    upiVpa: store.country === "India" && store.currency.toUpperCase() === "INR" ? store.settings.merchantUpiVpa ?? "" : "",
+    countryAvailable: store.country === "India" && store.currency.toUpperCase() === "INR"
+  };
+}
+
+export async function updateMerchantUpiSettings(storeId: string, userId: string, upiVpa: string) {
+  const store = await prisma.store.findUnique({
+    where: { id: storeId }, select: { country: true, currency: true }
+  });
+  if (!store) throw new Error("STORE_SETTINGS_NOT_FOUND");
+  if (upiVpa && (store.country !== "India" || store.currency.toUpperCase() !== "INR")) {
+    throw new Error("MERCHANT_UPI_COUNTRY_UNAVAILABLE");
+  }
+  await prisma.$transaction(async tx => {
+    await tx.storeSetting.upsert({
+      where: { storeId }, create: { storeId, merchantUpiVpa: upiVpa || null },
+      update: { merchantUpiVpa: upiVpa || null }
+    });
+    await tx.merchantPaymentAudit.create({
+      data: { storeId, userId, action: "MERCHANT_UPI_DESTINATION_UPDATED", details: { configured: Boolean(upiVpa) } }
+    });
+  });
+  return getMerchantUpiSettings(storeId);
+}

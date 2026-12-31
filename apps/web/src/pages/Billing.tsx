@@ -36,6 +36,7 @@ import UnknownBarcodeRegistration from "./UnknownBarcodeRegistration";
 import { useOutletContext } from "react-router-dom";
 import BarcodeScanner from "../components/scanner/BarcodeScanner";
 import { useEffect, useState, useRef } from "react";
+import { BrowserQRCodeSvgWriter } from "@zxing/library";
 import {
   Search,
   Package,
@@ -74,6 +75,7 @@ interface ProductResponse {
 
 
 interface PosConfig {
+  storeName: string;
   checkoutEnabled: boolean;
   country: string;
   currency: string;
@@ -82,6 +84,7 @@ interface PosConfig {
   paymentCash: boolean;
   paymentUPI: boolean;
   paymentCard: boolean;
+  merchantUpiVpa?: string | null;
   splitPaymentEnabled?: boolean;
 }
 
@@ -161,6 +164,7 @@ export default function Billing() {
   const [cartError, setCartError] = useState("");
 
   const [config, setConfig] = useState<PosConfig | null>(null);
+  const upiQrRef = useRef<HTMLDivElement>(null);
 
   const { currency, money } = useStoreCurrency();
 
@@ -419,6 +423,28 @@ export default function Billing() {
   const taxRate = config?.taxEnabled ? config.taxRate : 0;
   const taxAmount = roundMoney(total * taxRate / 100);
   const finalTotal = roundMoney(total + taxAmount);
+
+  useEffect(() => {
+    const target = upiQrRef.current;
+    if (!target) return;
+    target.replaceChildren();
+    if (paymentMethod !== "UPI" || !config?.merchantUpiVpa || !validDiscount || finalTotal <= 0) return;
+    const params = new URLSearchParams({
+      pa: config.merchantUpiVpa,
+      pn: config.storeName,
+      am: finalTotal.toFixed(2),
+      cu: "INR",
+      tn: "Shop invoice payment"
+    });
+    try {
+      const svg = new BrowserQRCodeSvgWriter().write(`upi://pay?${params.toString()}`, 220, 220);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", `UPI payment QR for INR ${finalTotal.toFixed(2)}`);
+      target.append(svg);
+    } catch {
+      target.textContent = "Could not generate the UPI QR code.";
+    }
+  }, [paymentMethod, config?.merchantUpiVpa, finalTotal, validDiscount]);
 
   const singleAllowed = {
     CASH: !!config?.paymentCash,
@@ -1895,6 +1921,17 @@ function updateQuantity(id: string, quantity: number) {
               </button>
             )}
           </div>
+          {paymentMethod === "UPI" && config?.merchantUpiVpa && (
+            <section className="sd-offline-panel" aria-label="Merchant UPI payment">
+              <strong>Pay directly to shop merchant</strong>
+              <p>Amount: {money(finalTotal)} · UPI ID: {config.merchantUpiVpa}</p>
+              <div ref={upiQrRef} />
+              <p>After checking the merchant account for this exact amount, record the sale. QR scans and screenshots are not verified payments; this confirmation is manual.</p>
+            </section>
+          )}
+          {(paymentMethod === "CASH" || paymentMethod === "CARD" || (paymentMethod === "UPI" && !config?.merchantUpiVpa)) && (
+            <p className="sd-offline-panel">{paymentMethod} payment confirmation is recorded manually by the cashier. This app does not verify cash receipt or external card-terminal/UPI payment.</p>
+          )}
           {paymentMethod === "SPLIT" && config?.splitPaymentEnabled && (
             <div className="sd-offline-panel">
               <strong>Split payment â€” test only</strong>
