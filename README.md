@@ -22,7 +22,7 @@ Pricing and shared application surfaces now use theme-aware text, surface, accen
 
 The application includes store registration, role-based access, POS billing, barcode inventory, customer and supplier ledgers, offline cash replay, returns, cash registers and financial reports. Public pages cover features, subscription pricing, company and founder information and contact details. The build generates search metadata, structured data, robots.txt and a sitemap. Set a verified public origin and contact address before indexing.
 
-Railway staging remains preparation only. The runbook specifies static web, API and private PostgreSQL settings plus the read-only Super Admin lockdown. A verified ingress gate, Railway database identity/TLS, target-bound staging admin provisioning, secrets and disabled auto-deploy state are still required before staging access or a push to any Railway-linked branch.
+Railway staging remains preparation only. The runbook specifies static web, API and private PostgreSQL settings plus the read-only Super Admin lockdown. A target-bound one-time bootstrap script now verifies the Railway staging environment, private database host, DB/role and TLS before creating the first Super Admin. Its live target, ingress gate, secrets and disabled auto-deploy state still require operator verification before staging access or a push to any Railway-linked branch.
 
 ### Merchant payment execution batch
 

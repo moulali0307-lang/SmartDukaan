@@ -68,7 +68,7 @@ This audit classifies the evidence available in the repository and the local run
 4. Complete signed Android/iOS and real-device browser, camera/scanner, offline reconnect, printer and WhatsApp handoff tests.
 5. Verify a current encrypted hosted database plus uploads backup with an isolated restore, including roles, sequences, invoice continuity, inventory and cash balances; record recovery objectives.
 6. Establish monitoring, alert ownership, load limits, dependency review, rollback owner and a release window.
-7. Railway service access/target, ingress protection, TLS behavior, staging secrets, a target-bound Super Admin bootstrap path and branch auto-deploy disablement are unknown. See [private Railway staging preparation](Railway-private-staging.md).
+7. Railway service access/target, ingress protection, TLS behavior, staging secrets, runtime validation of the target-bound Super Admin bootstrap and branch auto-deploy disablement are unknown. See [private Railway staging preparation](Railway-private-staging.md).
 
 ## Remaining tasks, prioritized
 
@@ -96,7 +96,7 @@ This audit classifies the evidence available in the repository and the local run
 
 ## Staging and release recommendation
 
-**Private Railway staging readiness: PREPARED, NOT CONFIGURED.** The runbook now specifies Railway Website, API and PostgreSQL settings, exact environment variables, ingress protection requirements and read-only Super Admin lockdown. The Railway project, ingress gate, database SSL identity, secrets, admin provisioning path and disabled auto-deploy state have not been verified. No deployment occurred.
+**Private Railway staging readiness: PREPARED, NOT CONFIGURED.** The runbook now specifies Railway Website, API and PostgreSQL settings, exact environment variables, ingress protection and read-only Super Admin lockdown. A one-time bootstrap script requires an explicit staging opt-in and verifies private Railway hostname, DB/role and TLS before account creation, but its live staging target has not been available for runtime validation. The Railway project, ingress gate, secrets and disabled auto-deploy state have not been verified. No deployment occurred.
 
 **GitHub checkpoint readiness: code review and internal checks passed for the current changes, but push is held until Railway auto-deploy is confirmed disabled for the checkpoint branch.** Vercel explicitly disables this branch; Railway trigger configuration is unknown, and Railway documents that linked branches may deploy automatically on push.
 
