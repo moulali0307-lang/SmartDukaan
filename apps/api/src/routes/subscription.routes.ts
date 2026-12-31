@@ -286,11 +286,20 @@ router.post("/select", async (req: AuthenticatedRequest, res) => {
         ? price.monthlyPrice
         : price.yearlyPrice;
 
+      // Existing stores may already exceed the allowance on first selection.
+      const org = await tx.businessOrganization.findUnique({
+        where: { primaryStoreId: storeId },
+        select: { shops: { select: { id: true } } }
+      });
+      const ids = [...new Set([storeId, ...(org?.shops.map(s => s.id) ?? [])])];
+      const users = await tx.user.count({
+        where: { storeId: { in: ids }, isActive: true }
+      });
+      if (ids.length > price.plan.includedShops || users > price.plan.includedUsers) {
+        throw new Error("PLAN_CAPACITY_EXCEEDED");
+      }
+
       if (existing) {
-        const org = await tx.businessOrganization.findUnique({where:{primaryStoreId:storeId},select:{shops:{select:{id:true}}}});
-        const ids = [...new Set([storeId,...(org?.shops.map(s=>s.id) ?? [])])];
-        const users = await tx.user.count({where:{storeId:{in:ids},isActive:true}});
-        if (ids.length > price.plan.includedShops || users > price.plan.includedUsers) throw new Error("PLAN_CAPACITY_EXCEEDED");
         const updated = await tx.subscription.update({where:{id:existing.id},data:{
           planId:price.plan.id,billingCountryId:country.id,billingCycle,agreedPrice,
           shopLimit:price.plan.includedShops,userLimit:price.plan.includedUsers,

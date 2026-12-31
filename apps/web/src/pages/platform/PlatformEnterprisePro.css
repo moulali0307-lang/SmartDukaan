@@ -331,6 +331,13 @@ html.mb-super-admin-route {
   scrollbar-width: thin;
 }
 
+.pa-layout .pa-table-wrap {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
 .pa-layout .pa-table {
   width: 100%;
   min-width: 620px;

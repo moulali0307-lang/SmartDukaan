@@ -56,6 +56,19 @@ export default function App() {
     setActiveUrl(candidate);
   }
 
+  if (!activeUrl && !__DEV__) {
+    return (
+      <SafeAreaView style={styles.setup}>
+        <View style={styles.card}>
+          <Text style={styles.heading}>Mana Business</Text>
+          <Text style={styles.description}>
+            This build has no valid business address. Contact your administrator for a configured build.
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   if (!activeUrl) {
     return (
       <SafeAreaView style={styles.setup}>
@@ -170,7 +183,9 @@ export default function App() {
       <WebView<Record<never, never>>
         ref={webRef}
         source={{ uri: activeUrl }}
-        originWhitelist={["https://*"]}
+        // WebView opens unmatched schemes externally. Route every scheme
+        // through the restrictive callback below before allowing any handoff.
+        originWhitelist={["*"]}
         javaScriptEnabled
         domStorageEnabled
         mixedContentMode="never"
@@ -195,6 +210,7 @@ export default function App() {
         onShouldStartLoadWithRequest={(request: { url: string }) => {
           try {
             const target = new URL(request.url);
+            if (target.username || target.password) return false;
 
             if (
               target.protocol === "https:" &&
@@ -205,7 +221,7 @@ export default function App() {
 
             if (
               target.protocol === "https:" &&
-              ["wa.me", "api.whatsapp.com"].includes(
+              !target.port && ["wa.me", "api.whatsapp.com"].includes(
                 target.hostname
               )
             ) {

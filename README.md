@@ -9,6 +9,13 @@ for small shops, supermarkets and growing businesses.
 
 **Local verification passed. Production launch remains on hold.** Live payments and production split billing remain disabled. The Vercel API rewrite targets staging.
 
+### Final remaining batch — 31 December 2026
+
+- API typecheck/build and the 16-case country plan, monthly/yearly, and capacity regression passed. Existing subscription records are checked against plan limits before first selection as well as plan changes.
+- Edge tests passed the mocked Batch-2 registration/login, selection, dashboard states and all ten themes at 375/768/1366 px. A new mocked Super Admin browser check verified non-admin rejection, analytics separation and INR/USD display at those widths. It exposed and fixed horizontal overflow in the analytics table wrapper. The browser runner now records timestamped startup, stdout/stderr, exit and timeout diagnostics in the OS temporary directory.
+- Mobile typecheck and the mocked WebView navigation test passed. These checks do not certify signed builds, physical devices, camera, printer or external WhatsApp handoff.
+- A private Railway staging runbook is prepared, but no Railway project, credentials, database or deployment was accessed. Railway auto-deploy state is unknown; disable/verify it before pushing a branch connected to Railway. See the [V1.0 readiness audit](docs/deployment/V1-FINAL-READINESS-AUDIT.md) for the evidence-based GO/NO-GO and exact blockers.
+
 The application includes store registration, role-based access, POS billing, barcode inventory, customer and supplier ledgers, offline cash replay, returns, cash registers and financial reports. Public pages cover features, subscription pricing, company and founder information and contact details. The build generates search metadata, structured data, robots.txt and a sitemap. Set a verified public origin and contact address before indexing.
 
 ### Merchant payment execution batch

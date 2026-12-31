@@ -2,6 +2,18 @@
 
 **Hold deployment until the outstanding gates have evidence and release approval.**
 
+## Batch 2
+
+- [x] From apps/api after building, node scripts/test-country-plans.mjs exercised 16 mocked plan selections across INR and USD, monthly and yearly, first and pending plans, shop and user limits. A read-only local clone check found nine active price rows across three countries, all positive with matching currencies.
+- [x] node scripts/test-mandate-lifecycle.mjs exercised simulated consent, 14-day trial, cancellation replay, blocked renewals, success, failure, grace expiry, seat limits and feature mapping. The test uses in-memory service doubles only.
+- [x] node scripts/test-inbox-retry.mjs used the restricted local payment test runtime, synthetic signatures and disabled fetch. Two synthetic failed-payment events remain in the dedicated inbox. Concurrent delivery, reconnect, changed content, payload replay, active and expired claims and failed-state recovery passed. Supply the restricted test URL only through the process environment. Never reuse a hosted database.
+- [x] From apps/web, node scripts/test-pos-browser-local.mjs --batch2 exercised mocked registration and login, country, business type and pricing selection, dashboard loading, error, retry and empty states, empty checkout, and ten theme selections on Dashboard and POS at 375, 768 and 1366 px. Width and token assertions do not establish visual quality on every screen. Existing receipt and WhatsApp URL evidence remains applicable.
+- [x] From apps/mobile, node test-navigation.cjs exercised the installed WebView dispatcher with mocked native links. Confirmed blocking untrusted schemes, credential-bearing URLs and unconfigured release startup. Typecheck and both offline platform exports passed.
+- [x] Final remaining batch reran the loopback Edge Batch-2 fixture with captured timestamped stdout/stderr and passed all three result groups. A separate `--super-admin` fixture rejected a non-admin session, loaded separated merchant/subscription analytics, checked INR/USD and verified no horizontal overflow at 375, 768 and 1366 px. The test found and fixed the analytics table wrapper overflow.
+- [x] The API plan selection route now checks shop and active-user limits before either first subscription creation or pending-plan changes. API build/typecheck and `node scripts/test-country-plans.mjs` passed 16 synthetic cases.
+- [x] Private Railway API/database staging instructions are prepared in `Railway-private-staging.md`. No Railway project was accessed or deployed; verify private project, SSL identity, secrets and disabled branch auto-deploy before staging or push.
+- [ ] Verify signed devices, camera, offline reconnect, printers, WhatsApp app handoff and visual acceptance. Confirm provider-side UPI AutoPay consent, cancellation and settlement, genuine signed delivery and provider recovery in a separately approved environment. Live payments remain disabled.
+
 ## Local evidence
 
 - [x] API typecheck and build, web build and mobile typecheck.
