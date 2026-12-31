@@ -68,7 +68,7 @@ export const premiumThemes: PremiumTheme[] = [
     surface: "#FFFFFF",
     accent: "#059669",
     text: "#0F172A",
-    muted: "#64748B",
+    muted: "#566579",
     border: "#DCE5ED",
     dark: false
   },
@@ -128,7 +128,7 @@ export const premiumThemes: PremiumTheme[] = [
     surface: "#FFFFFF",
     accent: "#475569",
     text: "#0F172A",
-    muted: "#64748B",
+    muted: "#566579",
     border: "#CBD5E1",
     dark: false
   }
@@ -187,6 +187,10 @@ export function applyPremiumTheme(
     "--sdp-surface": theme.surface,
     "--sdp-accent": theme.accent,
     "--sdp-on-accent": readableAccent(theme.accent),
+    "--sdp-accent-ink": readableAccent(theme.surface),
+    "--sdp-positive-text": theme.dark ? "#86EFAC" : "#166534",
+    "--sdp-negative-text": theme.dark ? "#FCA5A5" : "#B91C1C",
+    "--sdp-warning-text": theme.dark ? "#FCD34D" : "#92400E",
     "--sdp-text": theme.text,
     "--sdp-muted": theme.muted,
     "--sdp-border": theme.border,

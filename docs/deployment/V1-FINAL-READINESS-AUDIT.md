@@ -30,11 +30,11 @@ This audit classifies the evidence available in the repository and the local run
 | 18 | WhatsApp invoice sharing | PARTIAL | Invoice URL generation and encoded preview passed. Current mobile navigation mock permits supported WhatsApp handoff. No message was sent and app handoff/delivery is unverified. |
 | 19 | Offline POS and synchronization | PARTIAL | Browser/API regression covers offline replay, account scoping, conflict and duplicate prevention. Signed-device close/reopen/reconnect is still pending. |
 | 20 | Mobile responsiveness and WebView | PARTIAL | Dashboard, POS and Super Admin mocks passed overflow checks at 375/768/1366 px; WebView navigation mock and mobile TypeScript pass. This is not an all-screen visual audit or physical device check. |
-| 21 | Themes and language support | PARTIAL | Ten premium themes were exercised on Dashboard and POS at three widths. Every screen and all supported language/currency/timezone combinations are not covered. |
+| 21 | Themes and language support | PARTIAL | The current browser contrast regression exercises Pricing and shared application controls, tables, badges, chart labels, invoice preview and dialogs across ten premium themes at 375/768/1366 px. Every route and all language/currency/timezone combinations are not covered. |
 | 22 | Security and sensitive-data protection | PARTIAL | Local role, tenant, CORS/security-header and secret-safety checks are recorded; proposed checkpoint still requires final scanner review. Hosted secrets, threat assessment and dependency advisories are not verified. |
 | 23 | Database backup and recovery | PARTIAL | Encrypted local backup integrity and isolated logical/schema restore rehearsals are recorded. Current hosted database and uploads recovery, roles, sequences and measured recovery objectives are not certified. |
 | 24 | Performance and concurrency | PARTIAL | Checkout, offline replay, last-stock-unit and refund races passed isolated tests. Representative staging load tests and capacity evidence are absent. |
-| 25 | Hosting, SSL and deployment | BLOCKED | Render/Vercel deployment runbooks exist; current dashboard settings are uninspected. Railway private staging is only prepared in documentation. No hosted health/TLS/config verification was performed in this batch. |
+| 25 | Hosting, SSL and deployment | BLOCKED | Render/Vercel runbooks exist; Railway frontend, API and database settings are prepared in the runbook only. Railway dashboard, ingress gate, auto-deploy state, TLS identity and hosted health remain unverified. |
 | 26 | Monitoring and error handling | BLOCKED | Local health endpoint and error/retry tests exist. Production log access, alert routing, SLOs and incident owner are not verified. |
 | 27 | Safe software updates and rollback | PARTIAL | Compatible migration/rollback guidance exists. No current hosted rollback rehearsal or approved rollback owner/evidence is available. |
 | 28 | Customer data preservation during upgrades | PARTIAL | Isolated clone data hash/count comparisons and migration integrity checks are documented. No current hosted backup or staging data comparison was performed in this batch. |
@@ -52,6 +52,14 @@ This audit classifies the evidence available in the repository and the local run
 - Browser tests used a loopback Vite fixture, isolated temporary Edge profiles and synthetic data. Their runner now records timestamped diagnostics and captured stdout/stderr. No database, API host, provider or external payment was contacted.
 - The mobile/WebView, Super Admin and subscription-capacity working-tree changes were included in this reviewed batch. Previously verified merchant-payment integration tests were not repeated.
 
+## Text visibility and theme compatibility
+
+- Fixed pricing cards to use active theme surface/text tokens, so prices no longer inherit pale theme text over fixed white cards. Country controls/options, currency figures, monthly/yearly selection, savings, labels, badges, disabled checkout copy and focus indicators now use theme-aware colors. Checkout remains disabled.
+- Darkened the muted token in Pearl White and Arctic Silver to meet 4.5:1 on page and card surfaces. Added readable semantic status text tokens for transaction/inventory badges, movement values, export labels, errors and chart labels. Preserved receipt/invoice paper styling.
+- Improved disabled controls without changing their state or behavior. Added theme surfaces and readable foregrounds for transaction tables, inputs, dialogs and disabled labels. Darkened the green/orange Inventory card gradients so white small text remains legible.
+- Edge contrast regression uses computed rendered colors. It checks Pricing plus shared app controls, tables, status badges, chart labels, invoice preview and dialog content under all ten themes: Signature Emerald, Royal Blue, Luxury Gold, Midnight Purple, Pearl White, Ocean Breeze, Rose Premium, Graphite Black, Sunset Orange and Arctic Silver. It checks widths 375, 768 and 1366 px, INR/USD and monthly/yearly amounts, selected/unselected controls, focus rings and disabled checkout. Every checked normal-text pair met 4.5:1; gradient-card text met at least 3:1. Theme hover rules were reviewed for token use.
+- The automated fixture checks shared style contracts and selected real pages; it is not a pixel-by-pixel audit of every route or physical/PWA standalone rendering. Printer output remains a manual check.
+
 ## Critical launch blockers
 
 1. Keep production launch on HOLD until authorized operators inspect target hosting, database identity/TLS, secret manager, mail, CORS and health status.
@@ -60,7 +68,7 @@ This audit classifies the evidence available in the repository and the local run
 4. Complete signed Android/iOS and real-device browser, camera/scanner, offline reconnect, printer and WhatsApp handoff tests.
 5. Verify a current encrypted hosted database plus uploads backup with an isolated restore, including roles, sequences, invoice continuity, inventory and cash balances; record recovery objectives.
 6. Establish monitoring, alert ownership, load limits, dependency review, rollback owner and a release window.
-7. Railway service access/target, TLS behavior, staging secrets and branch auto-deploy disablement are unknown. See [private Railway staging preparation](Railway-private-staging.md).
+7. Railway service access/target, ingress protection, TLS behavior, staging secrets, a target-bound Super Admin bootstrap path and branch auto-deploy disablement are unknown. See [private Railway staging preparation](Railway-private-staging.md).
 
 ## Remaining tasks, prioritized
 
@@ -88,7 +96,7 @@ This audit classifies the evidence available in the repository and the local run
 
 ## Staging and release recommendation
 
-**Private Railway staging readiness: PREPARED, NOT CONFIGURED.** The repository contains a safe runbook and service settings; the Railway project, database, SSL identity, secrets, private access, and disabled auto-deploy state have not been verified. No deployment occurred.
+**Private Railway staging readiness: PREPARED, NOT CONFIGURED.** The runbook now specifies Railway Website, API and PostgreSQL settings, exact environment variables, ingress protection requirements and read-only Super Admin lockdown. The Railway project, ingress gate, database SSL identity, secrets, admin provisioning path and disabled auto-deploy state have not been verified. No deployment occurred.
 
 **GitHub checkpoint readiness: code review and internal checks passed for the current changes, but push is held until Railway auto-deploy is confirmed disabled for the checkpoint branch.** Vercel explicitly disables this branch; Railway trigger configuration is unknown, and Railway documents that linked branches may deploy automatically on push.
 

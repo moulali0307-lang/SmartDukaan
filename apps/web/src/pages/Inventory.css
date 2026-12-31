@@ -66,11 +66,11 @@
 }
 
 .sd-inventory-card.green {
-  background: linear-gradient(135deg,#059669,#047857);
+  background: linear-gradient(135deg,#047857,#065f46);
 }
 
 .sd-inventory-card.orange {
-  background: linear-gradient(135deg,#d97706,#b45309);
+  background: linear-gradient(135deg,#b45309,#92400e);
 }
 
 .sd-inventory-card.red {

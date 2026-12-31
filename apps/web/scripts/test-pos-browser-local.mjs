@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 const nonce=randomUUID();
-const testClient=process.argv.includes('--super-admin')?'super-admin-browser.client.tsx':process.argv.includes('--batch2')?'batch2-browser.client.tsx':process.argv.includes('--public')?'public-browser.client.tsx':process.argv.includes('--checkout')?'checkout-browser.client.tsx':process.argv.includes('--scanner')?'scanner-browser.client.tsx':process.argv.includes('--returns')?'returns-browser.client.tsx':'pos-browser-regression.client.tsx';
+const testClient=process.argv.includes('--theme-contrast')?'theme-contrast-browser.client.tsx':process.argv.includes('--super-admin')?'super-admin-browser.client.tsx':process.argv.includes('--batch2')?'batch2-browser.client.tsx':process.argv.includes('--public')?'public-browser.client.tsx':process.argv.includes('--checkout')?'checkout-browser.client.tsx':process.argv.includes('--scanner')?'scanner-browser.client.tsx':process.argv.includes('--returns')?'returns-browser.client.tsx':'pos-browser-regression.client.tsx';
 const candidates=[process.env.MB_POS_EDGE_EXE,
  path.join(process.env['ProgramFiles(x86)']??'C:/Program Files (x86)','Microsoft/Edge/Application/msedge.exe'),
  path.join(process.env.ProgramFiles??'C:/Program Files','Microsoft/Edge/Application/msedge.exe'),

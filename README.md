@@ -16,7 +16,13 @@ for small shops, supermarkets and growing businesses.
 - Mobile typecheck and the mocked WebView navigation test passed. These checks do not certify signed builds, physical devices, camera, printer or external WhatsApp handoff.
 - A private Railway staging runbook is prepared, but no Railway project, credentials, database or deployment was accessed. Railway auto-deploy state is unknown; disable/verify it before pushing a branch connected to Railway. See the [V1.0 readiness audit](docs/deployment/V1-FINAL-READINESS-AUDIT.md) for the evidence-based GO/NO-GO and exact blockers.
 
+### Global text visibility and theme compatibility
+
+Pricing and shared application surfaces now use theme-aware text, surface, accent and semantic status tokens. Pearl White and Arctic Silver use darker muted text for WCAG AA normal-text contrast; transaction/inventory badges, charts, dialogs and disabled labels receive readable theme colors. A browser contrast regression passes all ten premium themes at 375, 768 and 1366 px, checking pricing, shared controls, tables, badges, chart labels, invoice preview, dialogs, focus and disabled states. Full-screen visual review and PWA/physical-device rendering remain manual. No checkout state or price values changed.
+
 The application includes store registration, role-based access, POS billing, barcode inventory, customer and supplier ledgers, offline cash replay, returns, cash registers and financial reports. Public pages cover features, subscription pricing, company and founder information and contact details. The build generates search metadata, structured data, robots.txt and a sitemap. Set a verified public origin and contact address before indexing.
+
+Railway staging remains preparation only. The runbook specifies static web, API and private PostgreSQL settings plus the read-only Super Admin lockdown. A verified ingress gate, Railway database identity/TLS, target-bound staging admin provisioning, secrets and disabled auto-deploy state are still required before staging access or a push to any Railway-linked branch.
 
 ### Merchant payment execution batch
 

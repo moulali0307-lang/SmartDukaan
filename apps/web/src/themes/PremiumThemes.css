@@ -159,6 +159,212 @@ html[data-sd-premium-theme] .app :is(
   textarea
 )::placeholder {
   color: var(--sdp-muted);
+  opacity: 1;
+}
+
+html[data-sd-premium-theme] .app :is(
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select
+):disabled,
+html[data-sd-premium-theme] .app button:disabled {
+  background: var(--sdp-soft) !important;
+  color: var(--sdp-text) !important;
+  border-color: var(--sdp-border) !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+html[data-sd-premium-theme] .app select option {
+  background: var(--sdp-surface);
+  color: var(--sdp-text);
+}
+
+html[data-sd-premium-theme] .app :is(dialog, [role="dialog"]) {
+  background: var(--sdp-surface) !important;
+  color: var(--sdp-text) !important;
+  border: 1px solid var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app :is(dialog, [role="dialog"]) :is(
+  h1, h2, h3, h4, p, label, small, td, th
+) {
+  color: var(--sdp-text) !important;
+}
+
+html[data-sd-premium-theme] .app :is(
+  .sd-history-badge,
+  .txn-method-badge,
+  .txn-direction
+) {
+  background: var(--sdp-soft) !important;
+  color: var(--sdp-text) !important;
+  border: 1px solid var(--sdp-border);
+}
+
+html[data-sd-premium-theme] .app :is(
+  .sd-history-badge.positive,
+  .sd-history-quantity.positive,
+  .txn-direction.incoming
+) {
+  color: var(--sdp-positive-text) !important;
+}
+
+html[data-sd-premium-theme] .app :is(
+  .sd-history-badge.negative,
+  .sd-history-quantity.negative,
+  .txn-direction.outgoing
+) {
+  color: var(--sdp-negative-text) !important;
+}
+
+html[data-sd-premium-theme] .app :is(
+  .recharts-cartesian-axis-tick-value,
+  .recharts-legend-item-text,
+  .recharts-label
+) {
+  color: var(--sdp-muted) !important;
+  fill: var(--sdp-muted) !important;
+}
+
+/* Dense operational pages keep their established layout but follow theme tokens. */
+html[data-sd-premium-theme] .app .txn-page {
+  color: var(--sdp-text) !important;
+}
+
+html[data-sd-premium-theme] .app .txn-page :is(
+  .txn-panel, .txn-card, .txn-method, .txn-export-toolbar
+) {
+  background: var(--sdp-surface) !important;
+  color: var(--sdp-text) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app .txn-page :is(p, small, .txn-card > span, .txn-table td small) {
+  color: var(--sdp-muted) !important;
+  opacity: 1 !important;
+}
+
+html[data-sd-premium-theme] .app .txn-page :is(input, select) {
+  background: var(--sdp-surface) !important;
+  color: var(--sdp-text) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app .txn-page :is(
+  button:not(.txn-primary):not(.active), .txn-tabs button:not(.active)
+) {
+  background: var(--sdp-soft) !important;
+  color: var(--sdp-text) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app .txn-page :is(.txn-primary, .txn-tabs button.active) {
+  background: var(--sdp-accent) !important;
+  color: var(--sdp-on-accent) !important;
+  border-color: var(--sdp-accent) !important;
+}
+
+html[data-sd-premium-theme] .app .txn-page .txn-table th {
+  background: var(--sdp-soft) !important;
+  color: var(--sdp-muted) !important;
+}
+
+html[data-sd-premium-theme] .app .txn-page :is(.txn-in, .txn-direction.incoming) {
+  color: var(--sdp-positive-text) !important;
+}
+
+html[data-sd-premium-theme] .app .txn-page :is(.txn-out, .txn-direction.outgoing) {
+  color: var(--sdp-negative-text) !important;
+}
+
+html[data-sd-premium-theme] .app .txn-page :is(.txn-method-badge, .txn-direction) {
+  background: var(--sdp-soft) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app .txn-page .txn-excel {
+  background: var(--sdp-soft) !important;
+  color: var(--sdp-positive-text) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app .txn-page .txn-pdf {
+  background: var(--sdp-soft) !important;
+  color: var(--sdp-negative-text) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app :is(
+  .sd-inventory, .sd-inventory-heading, .sd-inventory-panel
+) {
+  color: var(--sdp-text);
+}
+
+html[data-sd-premium-theme] .app .sd-inventory-panel {
+  background: var(--sdp-surface) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app :is(
+  .sd-inventory-heading p, .sd-stock-table td small,
+  .sd-stock-empty, .sd-stock-count, .sd-movement-product p
+) {
+  color: var(--sdp-muted) !important;
+  opacity: 1 !important;
+}
+
+html[data-sd-premium-theme] .app :is(.sd-stock-toolbar, .sd-stock-search) {
+  color: var(--sdp-text);
+}
+
+html[data-sd-premium-theme] .app .sd-stock-toolbar :is(input, select) {
+  background: var(--sdp-surface) !important;
+  color: var(--sdp-text) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app .sd-stock-table th {
+  background: var(--sdp-soft) !important;
+  color: var(--sdp-muted) !important;
+  opacity: 1 !important;
+}
+
+html[data-sd-premium-theme] .app .sd-stock-table td {
+  color: var(--sdp-text) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app :is(
+  .sd-stock-status, .sd-history-badge, .sd-stock-in, .sd-stock-out
+) {
+  background: var(--sdp-soft) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app :is(.sd-stock-status.in_stock, .sd-history-badge.positive, .sd-history-quantity.positive, .sd-movement-summary .sd-adjustment-positive) {
+  color: var(--sdp-positive-text) !important;
+}
+
+html[data-sd-premium-theme] .app :is(.sd-stock-status.low_stock) {
+  color: var(--sdp-warning-text) !important;
+}
+
+html[data-sd-premium-theme] .app :is(.sd-stock-status.out_of_stock, .sd-history-badge.negative, .sd-history-quantity.negative, .sd-export-error, .sd-inventory-error, .sd-movement-summary .sd-adjustment-negative) {
+  color: var(--sdp-negative-text) !important;
+}
+
+html[data-sd-premium-theme] .app :is(.sd-movement-modal, .sd-movement-product) {
+  background: var(--sdp-surface) !important;
+  color: var(--sdp-text) !important;
+  border-color: var(--sdp-border) !important;
+}
+
+html[data-sd-premium-theme] .app .sd-movement-modal :is(input, textarea) {
+  background: var(--sdp-bg) !important;
+  color: var(--sdp-text) !important;
+  border-color: var(--sdp-border) !important;
 }
 
 html[data-sd-premium-theme] .app :is(
